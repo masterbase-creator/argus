@@ -1,4 +1,4 @@
-"""Personas / modes (Regular and Fun modes like Grok, plus a few practical ones)."""
+"""Personas: how Argus talks (Witty, Fun, Regular, Researcher, Coder, Teacher, or your own)."""
 
 from __future__ import annotations
 

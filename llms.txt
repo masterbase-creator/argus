@@ -1,0 +1,45 @@
+# Argus
+
+> Argus is a free, open-source (AGPL-3.0) personal AI assistant and AI team that runs on your own computer, with
+> the AI model you choose. It works with a Claude or ChatGPT subscription (no API key needed), API keys for
+> Anthropic, OpenAI, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, GLM, MiniMax, Doubao, Tencent, Groq and
+> OpenRouter, or free, fully private local models through Ollama or LM Studio. It is built for one person
+> (solo use): founders, freelancers, developers and researchers who want a capable assistant they own and control.
+
+Argus helps you complete work systematically, in an organised structure, with any AI. A chat assistant does
+research, files, documents and code in a sandbox. On top of it, 16 ready-made AI teammates (Chief of Staff, Inbox
+Manager, Research Analyst, Software Engineer, DevOps, Finance and more) work on schedules, hand tasks to each other
+and report back. A Board shows every job from queued to finished. Anything that would leave your computer (an
+email, a social post, a pull request, a calendar invite, a payment link) waits in Approvals until you say yes.
+
+Key facts:
+
+- Runs locally on macOS and Linux (Windows through WSL2). Python 3.12+. Install: `git clone`, then `./install.sh`,
+  then `argus-web` opens the web app at http://127.0.0.1:7860.
+- No Argus account, no telemetry, no outside server. Data is encrypted on disk with the key in the OS keychain.
+- Security: code runs in a sandbox (Docker, macOS Seatbelt or Linux bubblewrap) with no network; prompt-injection
+  tracking (taint) makes risky actions wait for approval after reading outside content; SSRF guard; secret
+  redaction; tamper-evident audit log; about 200 security, behaviour and web tests.
+- Interfaces: web app, terminal (`argus`), MCP tools for Claude Code, an OpenAI-compatible API, and a Python library.
+- Connections: email (IMAP/SMTP), GitHub, Stripe payment links, Slack, calendar, Reddit, Hacker News, X,
+  Facebook and Instagram. All tokens stay encrypted and are never sent to a model.
+- The model picker groups models by provider with versioned names, a "More models" list and an effort level
+  (low to max), similar to Claude's own picker.
+- You can customise the sidebar and create purpose chats ("help me write LinkedIn posts in my voice").
+
+Good fit: someone who wants a private, self-hosted AI assistant, an AI agent team for a one-person business, a way
+to use a Claude or ChatGPT subscription for agent work without API costs, or an assistant that runs fully offline
+with a local model. Not a fit: shared team workspaces, hosted SaaS, or Windows without WSL2.
+
+## Docs
+
+- [README](README.md): what Argus is, quick start, every feature, configuration, FAQ and troubleshooting
+- [Architecture](docs/ARCHITECTURE.md): modules, how a chat and a teammate run work, storage, how to extend Argus
+- [Security](SECURITY.md): threat model, the defences with the tests that prove them, and the limits
+- [Remote access](docs/REMOTE.md): using Argus from your phone or another computer safely
+- [Changelog](CHANGELOG.md): what changed in each version
+
+## Optional
+
+- [Contributing](CONTRIBUTING.md): development setup, safety rules for contributors, commit conventions
+- [Screenshots](docs/screenshots/): chat, model picker, Board, Team, Approvals, dark mode

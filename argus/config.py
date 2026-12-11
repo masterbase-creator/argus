@@ -19,7 +19,7 @@ DEFAULTS: dict = {
     #   openrouter/<vendor>/<model>       -> OpenRouter
     "model": "ollama_chat/qwen3:4b",
     "persona": "witty",
-    "think": False,                  # Grok "Think" mode -> reasoning_effort
+    "think": False,                  # Think mode -> reasoning_effort
     "reasoning_effort": "medium",
     "max_tool_rounds": 12,
     "temperature": None,

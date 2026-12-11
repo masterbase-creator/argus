@@ -10,12 +10,17 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/<your-org>/argus/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/<your-org>/argus/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7c6cff"></a>
-  <img alt="Python 3.10+" src="https://img.shields.io/badge/python-3.10%2B-2dd4bf">
+  <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-2dd4bf">
   <img alt="macOS and Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux-64748b">
 </p>
 
 <p align="center"><sub>Supported by <a href="https://recentriq.com">recentriq</a></sub></p>
+
+<p align="center">
+  <img src="docs/screenshots/demo.gif" width="860" alt="Argus in action: a chat with a launch plan, the model picker, the Board, the AI team, Approvals and dark mode">
+</p>
 
 > In Greek myth, **Argus Panoptes** was the hundred-eyed giant who never slept. Some of his eyes always stayed open, so
 > nothing escaped him. This Argus keeps an eye on the web, your inbox, your projects and your code, and never acts
@@ -74,7 +79,7 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 
 | | |
 |---|---|
-| 🧠 **Any model** | Claude, OpenAI, Gemini, xAI, OpenRouter, Groq, Ollama, LM Studio, any OpenAI-compatible server, or your Claude Code login |
+| 🧠 **Any model** | Your Claude or ChatGPT subscription (no API key), API keys for Anthropic, OpenAI, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, GLM, MiniMax, Doubao, Tencent, Groq and OpenRouter, or free local models in Ollama and LM Studio |
 | 🔎 **Real-time research** | Web, news, images, X, multi-round DeepSearch with sources, any link or file |
 | 🗂️ **Knows you** | Profile, long-term memory, your taste, your own notes and documents, all encrypted locally |
 | 👥 **AI team** | 16 teammates on schedules, your own custom teammates and teams, each with its own chat thread |
@@ -90,7 +95,7 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 ### What you need
 
 - **macOS or Linux.** (Windows: use WSL2, see the [FAQ](#does-argus-work-on-windows).)
-- **Python 3.10 or newer** (3.12 recommended) and **git**.
+- **Python 3.12 or newer** and **git**.
 - **A brain**, any one of: a Claude Pro/Max login through [Claude Code](https://docs.anthropic.com/en/docs/claude-code),
   an API key (Anthropic, OpenAI, Gemini, xAI, OpenRouter, Groq...), or [Ollama](https://ollama.com) for a free,
   private local model.
@@ -396,6 +401,17 @@ web tools are disabled in this mode, so everything goes through Argus' guards.
 ---
 
 ## A tour of the web app
+
+| | |
+|---|---|
+| ![Chat with a finished answer](docs/screenshots/chat.png) | ![Model picker grouped by provider, with an effort level](docs/screenshots/model-picker.png) |
+| **Chat** with tool steps, sources and tables | **Model picker**: every connected AI, versions and effort |
+| ![Board with To do, Working, Needs you and Done](docs/screenshots/board.png) | ![Your AI company: teammates and their schedules](docs/screenshots/team.png) |
+| **Board**: every job from queued to finished | **Team**: your AI teammates and what they're doing |
+| ![Approvals: a question and an email waiting](docs/screenshots/approvals.png) | ![Dark mode](docs/screenshots/chat-dark.png) |
+| **Approvals**: nothing goes out until you say yes | **Dark mode** follows your system |
+
+<sub>Screenshots use sample data.</sub>
 
 | Area | What you'll find |
 |---|---|
@@ -746,7 +762,9 @@ argus/
   webapp/           the web app (FastAPI backend, vendored front end)
 sandbox/Dockerfile  the code sandbox image
 deploy/             systemd units and a Caddyfile for servers
-docs/               architecture guide, remote access guide, logo
+docs/               architecture guide, remote access guide, logo, screenshots
+.github/            CI (tests on macOS and Linux), issue and pull request templates
+llms.txt            a short summary of Argus for AI assistants and search tools
 tests/              207 security, behaviour and web tests
 ```
 
