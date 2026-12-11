@@ -1,7 +1,7 @@
 [project]
 name = "argus"
-version = "0.1.2"
-description = "Argus, the all-seeing personal assistant you run your way: Claude Code, any API (Claude, xAI, OpenAI...), or a local LLM."
+version = "0.2.0"
+description = "Your own AI assistant and AI team, on your computer, with any AI: your Claude or ChatGPT subscription, any API, or a local model. Desktop app for Mac, Windows and Linux."
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]
@@ -11,6 +11,7 @@ classifiers = [
     "Programming Language :: Python :: 3",
     "Operating System :: MacOS",
     "Operating System :: POSIX :: Linux",
+    "Operating System :: Microsoft :: Windows",
 ]
 dependencies = [
     "litellm",            # one interface to 100+ LLM providers (Anthropic, xAI, OpenAI, Ollama, LM Studio...)
@@ -36,6 +37,12 @@ dependencies = [
     "openpyxl",           # make_xlsx: Excel workbooks
     "python-pptx",        # make_pptx: PowerPoint decks
 ]
+
+[project.urls]
+Homepage = "https://github.com/<your-org>/argus"
+Download = "https://github.com/<your-org>/argus/releases/latest"
+Documentation = "https://github.com/<your-org>/argus#readme"
+Changelog = "https://github.com/<your-org>/argus/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "pip-audit"]

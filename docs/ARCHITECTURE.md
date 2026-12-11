@@ -117,7 +117,38 @@ All modules live in `argus/`.
 | `cli.py` | ~580 | The `argus` command and its subcommands |
 | `mcp_server.py` | ~100 | All skills as an MCP server (stdio) for Claude Code and other MCP clients |
 | `api.py` | ~150 | OpenAI-compatible API (`argus-api`) with a bearer token |
-| `webapp/server.py` | ~1400 | FastAPI backend of the web app |
+| `webapp/server.py` | ~1430 | FastAPI backend of the web app |
+| `runtime.py` | ~150 | Everything that differs between macOS, Linux, Windows and the desktop app: file locks, detached processes, killing a process tree, opening the browser, and which command starts Python, the CLI or the MCP server |
+| `desktop.py` | ~60 | Entry point of the desktop app; the same executable also acts as the CLI, the MCP server and the sandbox's Python |
+
+---
+
+## The desktop app
+
+The downloads (`.dmg` for Mac, `Argus-Windows-Setup.exe`, `.AppImage` for Linux) are one PyInstaller bundle of the
+same code, with Python and every dependency included (`packaging/argus.spec`). A bundle has no separate `python`,
+`argus` or `argus-mcp` programs, so the app's own executable plays every role, chosen by its first argument:
+
+| Started as | Acts as |
+|---|---|
+| `Argus` (double-click) | `argus-web`: starts the server on port 7860 and opens the browser with a one-time sign-in link. If Argus already runs, it only opens the browser |
+| `Argus team start`, `Argus doctor`, … | the `argus` CLI (background team runs start this way) |
+| `Argus --argus-mcp` | the MCP server that Claude Code talks to |
+| `Argus --argus-python -I -` | a Python interpreter, used by the Seatbelt and bubblewrap sandboxes and the resource-limit shim |
+
+`runtime.py` hides these differences, so the rest of the code asks `runtime.python_cmd()` or
+`runtime.argus_cmd("team", "start")` and works the same from source or from the app. Apps opened from Finder or the
+Start menu get a minimal `PATH`, so `runtime.gui_path()` adds the usual places for `claude`, `docker` and `ollama`.
+
+**Building.** `python packaging/build.py` builds the download for the computer it runs on. The release workflow
+(`.github/workflows/release.yml`) does it on GitHub's machines for all four targets when a `vX.Y.Z` tag is pushed,
+runs `packaging/smoke.py` against each build (Python mode, documents, CLI, MCP server, web app), then publishes them
+with SHA-256 checksums. The README links use `/releases/latest/download/<file>`, so they always point at the newest
+release.
+
+**Windows.** File locks use `msvcrt` instead of `fcntl`, background processes get their own process group, a timed-out
+sandbox is stopped with `taskkill /T`, and the code sandbox is Docker only. The app runs in UTF-8 mode on every
+platform.
 
 ---
 

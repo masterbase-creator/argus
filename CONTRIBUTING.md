@@ -46,6 +46,19 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. It maps every module an
 - Keep the user-facing text short and clear.
 - When you change `favicon.svg`, bump the `?v=` on its links in `index.html`, `login.html` and `app.js`.
 
+## Building the desktop app
+
+```bash
+.venv/bin/pip install "pyinstaller==6.22.*"
+.venv/bin/python packaging/build.py            # builds the download for this computer, in dist/
+python3 packaging/smoke.py dist/Argus.app/Contents/MacOS/Argus   # macOS; Windows: dist/Argus/Argus.exe
+```
+
+Windows also needs [Inno Setup](https://jrsoftware.org/isinfo.php) (`iscc`), Linux needs `appimagetool`. You don't
+have to build all four: pushing a `vX.Y.Z` tag runs `.github/workflows/release.yml`, which builds, tests and publishes
+every download. If you add a dependency that loads data files at runtime (templates, models, fonts), add it to the
+`collect_data_files` list in `packaging/argus.spec` and to `packaging/smoke.py`.
+
 ## Commits and versions
 
 - Commit messages: a short summary line (imperative, under 72 characters), a blank line, then what changed and why.

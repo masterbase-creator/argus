@@ -13,7 +13,7 @@
   <a href="https://github.com/<your-org>/argus/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/<your-org>/argus/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7c6cff"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-2dd4bf">
-  <img alt="macOS and Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Linux-64748b">
+  <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Linux-64748b">
 </p>
 
 <p align="center"><sub>Supported by <a href="https://recentriq.com">recentriq</a></sub></p>
@@ -21,6 +21,17 @@
 <p align="center">
   <img src="docs/screenshots/demo.gif" width="860" alt="Argus in action: a chat with a launch plan, the model picker, the Board, the AI team, Approvals and dark mode">
 </p>
+
+<h3 align="center">Download Argus</h3>
+
+<p align="center">
+  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg"><img alt="Download for Mac (Apple Silicon)" src="https://img.shields.io/badge/Mac-Apple%20Silicon%20(M1%E2%80%93M5)-111827?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-Intel.dmg"><img alt="Download for Mac (Intel)" src="https://img.shields.io/badge/Mac-Intel-374151?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white"></a>
+  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-Linux-x86_64.AppImage"><img alt="Download for Linux" src="https://img.shields.io/badge/Linux-AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white"></a>
+</p>
+
+<p align="center"><sub>Free and open source. One click, nothing else to install. <a href="#download-the-app">Which one do I need?</a> · <a href="https://github.com/<your-org>/argus/releases">All versions</a></sub></p>
 
 > In Greek myth, **Argus Panoptes** was the hundred-eyed giant who never slept. Some of his eyes always stayed open, so
 > nothing escaped him. This Argus keeps an eye on the web, your inbox, your projects and your code, and never acts
@@ -31,6 +42,8 @@
 ## Contents
 
 - [What is Argus?](#what-is-argus)
+- [Who uses Argus](#who-uses-argus)
+- [Download the app](#download-the-app)
 - [Quick start (10 minutes)](#quick-start-10-minutes)
 - [Choose a brain (AI model)](#choose-a-brain-ai-model)
 - [Everything Argus can do](#everything-argus-can-do)
@@ -90,11 +103,79 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 
 ---
 
+## Who uses Argus
+
+One assistant and an AI team that you shape to your work. Some examples (the [use-case guide](docs/USE_CASES.md) has the setup and
+prompts for each):
+
+| You are… | Argus helps you… | Try asking |
+|---|---|---|
+| 🎓 **[Student](docs/USE_CASES.md#student)** | Turn lecture notes into flashcards and summaries, research with real sources, keep deadlines | *"Quiz me on thermodynamics, harder each time I'm right."* |
+| 💼 **[Solo worker / freelancer](docs/USE_CASES.md#solo-worker--freelancer)** | Tame your inbox, write proposals, chase unpaid invoices | *"Which clients haven't paid? Draft a polite reminder for each."* |
+| 🚀 **[Entrepreneur](docs/USE_CASES.md#entrepreneur)** | Validate ideas, map competitors, build an early pipeline | *"Top 10 competitors, pricing and gaps, as a spreadsheet."* |
+| 👩‍💻 **[Solo developer](docs/USE_CASES.md#solo-developer)** | Get issues fixed as pull requests you approve, watch advisories and uptime | *"Fix issue #42 and open a pull request."* |
+| 🧑‍🚀 **[Solopreneur](docs/USE_CASES.md#solopreneur)** | Run content, community, sales and support on schedules | *"Find people asking for a tool like mine and draft helpful replies."* |
+| 🏢 **[Business owner](docs/USE_CASES.md#business-owner)** | Get a morning brief, a self-sorting inbox, an eye on money and deadlines | *"What needs my decision today?"* |
+| 🧑‍💼 **[Employee](docs/USE_CASES.md#employee)** | Prep meetings, write reports, analyse spreadsheets, privately | *"Turn these notes into a status update for my manager."* |
+| 🧾 **[Accountant](docs/USE_CASES.md#accountant)** | Read invoices into Excel, reconcile exports, draft client emails | *"List transactions that don't match between these two CSVs."* |
+| ⚖️ **[Lawyer](docs/USE_CASES.md#lawyer)** | Summarise and compare contracts, draft first versions, on a local model | *"Compare version 2 and 3 of this contract, every change."* |
+| 🔬 **[Researcher](docs/USE_CASES.md#researcher)** | Literature search with citations, data analysis in a sandbox | *"State of the art in protein folding since 2024, cited."* |
+| 📈 **[Online trader](docs/USE_CASES.md#online-trader-crypto-forex)** | Summarise news and sentiment, keep a trading journal, analyse your history | *"My win rate and worst drawdown from this CSV."* |
+| 📊 **[Stock trader](docs/USE_CASES.md#stock-trader)** | Research companies, summarise earnings, review your portfolio data | *"Summarise the latest earnings call: guidance and risks."* |
+
+Also in the guide: [content creators](docs/USE_CASES.md#content-creator), [online sellers](docs/USE_CASES.md#online-seller-e-commerce),
+[consultants](docs/USE_CASES.md#consultant), [teachers](docs/USE_CASES.md#teacher), [job seekers](docs/USE_CASES.md#job-seeker) and
+[real estate agents](docs/USE_CASES.md#real-estate-agent). Not on the list? Tell Argus what you do and it designs a team for you to
+review.
+
+> Argus doesn't place trades or give financial, legal or medical advice. For confidential work (client files, legal
+> documents), use a local model so nothing leaves your computer.
+
+---
+
+## Download the app
+
+The easiest way to use Argus: download it, open it, and it opens in your browser. Python is included; you don't need
+to install anything else.
+
+| Your computer | Download | Then |
+|---|---|---|
+| **Mac with Apple Silicon** (M1, M2, M3, M4, M5) | [Argus-macOS-AppleSilicon.dmg](https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg) | Open it, drag **Argus** to **Applications** |
+| **Mac with Intel** | [Argus-macOS-Intel.dmg](https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-Intel.dmg) | Open it, drag **Argus** to **Applications** |
+| **Windows 10 or 11** (64-bit) | [Argus-Windows-Setup.exe](https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe) | Run it; Argus is added to the Start menu |
+| **Linux** (x86-64, most distributions) | [Argus-Linux-x86_64.AppImage](https://github.com/<your-org>/argus/releases/latest/download/Argus-Linux-x86_64.AppImage) | `chmod +x` it, then double-click or run it |
+
+**Which Mac do I have?** Apple menu > **About This Mac**. "Chip: Apple M…" means Apple Silicon; "Processor: Intel"
+means Intel.
+
+**The first time you open it:** Argus isn't signed with a paid Apple or Microsoft developer certificate yet, so your
+computer asks once.
+- **Mac:** right-click **Argus** in Applications > **Open** > **Open**.
+- **Windows:** if "Windows protected your PC" appears, click **More info** > **Run anyway**.
+
+**Using it:** Argus opens in your browser at `http://127.0.0.1:7860`, already signed in, and asks you to choose a
+password. Opening the app again while it runs just brings the page back. To stop Argus, click the **power button**
+next to your name (bottom left). On Windows you can also close the Argus window.
+
+**Code sandbox:** on Mac and Linux, code runs in the system's built-in sandbox. On **Windows**, install
+[Docker Desktop](https://www.docker.com/products/docker-desktop/) so Argus can run code safely; without it, chat,
+research, documents and your team all work, but running code is turned off.
+
+Every download is built from this repository by GitHub Actions and listed with its SHA-256 checksum on the
+[releases page](https://github.com/<your-org>/argus/releases). Prefer the terminal, or want to change the code? Use the
+quick start below.
+
+---
+
 ## Quick start (10 minutes)
+
+This is the developer install, from the source code. Most people should [download the app](#download-the-app)
+instead.
 
 ### What you need
 
-- **macOS or Linux.** (Windows: use WSL2, see the [FAQ](#does-argus-work-on-windows).)
+- **macOS, Linux or Windows.** (On Windows, the app above is the easiest; this terminal install is written for macOS
+  and Linux, or WSL2.)
 - **Python 3.12 or newer** and **git**.
 - **A brain**, any one of: a Claude Pro/Max login through [Claude Code](https://docs.anthropic.com/en/docs/claude-code),
   an API key (Anthropic, OpenAI, Gemini, xAI, OpenRouter, Groq...), or [Ollama](https://ollama.com) for a free,
@@ -613,8 +694,15 @@ Argus is built for one owner. Each person should run their own copy, on their ow
 data and password. A shared multi-user workspace isn't a goal of this project.
 
 #### Does Argus work on Windows?
-Not natively, because the code sandbox needs macOS Seatbelt, Linux bubblewrap or Docker. Use **WSL2** (Ubuntu) and
-follow the Linux steps, with Docker Desktop for the strongest sandbox.
+Yes. [Download Argus-Windows-Setup.exe](https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe) and run it (Windows 10 or 11, 64-bit). To let
+Argus run code, install [Docker Desktop](https://www.docker.com/products/docker-desktop/): Windows has no built-in
+sandbox like macOS and Linux do, so without Docker, running code stays off and everything else works. Developers
+can also use WSL2 and follow the Linux steps.
+
+#### Is there a desktop app?
+Yes, for Mac (Apple Silicon and Intel), Windows and Linux: see [Download the app](#download-the-app). It's the same
+Argus with Python included, and it opens in your browser. Updates: download the new version and replace the old one;
+your data stays in your Argus folder.
 
 #### Does it work offline?
 Yes, with a local model (Ollama or LM Studio). Chat, memory, your notes, documents and code all work. Web search,
@@ -756,6 +844,8 @@ argus/
   agentskills.py    Anthropic's open-source agent skills
   auth.py           brain sign-in (Claude Code, ChatGPT, API keys, local)
   models.py         model picker: providers, featured models, full catalogs
+  runtime.py        macOS / Linux / Windows and desktop-app differences in one place
+  desktop.py        the desktop app's entry point
   mcp_server.py     MCP server for Claude Code
   api.py            OpenAI-compatible API
   cli.py            the `argus` command
@@ -763,7 +853,8 @@ argus/
 sandbox/Dockerfile  the code sandbox image
 deploy/             systemd units and a Caddyfile for servers
 docs/               architecture guide, remote access guide, logo, screenshots
-.github/            CI (tests on macOS and Linux), issue and pull request templates
+.github/            CI (tests on macOS, Linux and Windows), desktop app releases, issue and PR templates
+packaging/          desktop app build: PyInstaller recipe, Windows installer, icons, smoke test
 llms.txt            a short summary of Argus for AI assistants and search tools
 tests/              207 security, behaviour and web tests
 ```

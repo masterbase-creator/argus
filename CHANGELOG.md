@@ -4,6 +4,21 @@ All notable changes to Argus are listed here. The format follows [Keep a Changel
 and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Before 1.0, minor versions may
 include breaking changes.
 
+## [0.2.0] - 2026-12-11
+
+### Added
+- **Desktop app for Mac (Apple Silicon and Intel), Windows and Linux**: one-click downloads with Python included.
+  Double-click and Argus opens in your browser, signed in. Built, smoke-tested and published by GitHub Actions on
+  every version tag, with SHA-256 checksums. Download buttons in the README.
+- **Windows support**: Argus now runs natively on Windows 10 and 11. The code sandbox there is Docker Desktop.
+- Quit Argus (power button, bottom left) in the desktop app.
+- App icons for macOS, Windows and Linux.
+- Use-case guide (`docs/USE_CASES.md`) for 18 kinds of users, and a "Who uses Argus" table in the README.
+
+### Changed
+- Platform differences (file locks, background processes, opening the browser) live in one module, `runtime.py`.
+- Tests also run on Windows in CI.
+
 ## [0.1.2] - 2026-12-11
 
 ### Added
@@ -59,6 +74,7 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
+[0.2.0]: https://github.com/<your-org>/argus/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/<your-org>/argus/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/<your-org>/argus/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/<your-org>/argus/releases/tag/v0.1.0
