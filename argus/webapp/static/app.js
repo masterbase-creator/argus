@@ -344,7 +344,7 @@ function userMsg(t) {
 }
 function assistantMsg(t) {
   const body = h("div", { class: "body" });
-  const el = h("div", { class: "msg assistant" }, h("img", { class: "who", src: "/favicon.svg", alt: "" }), body);
+  const el = h("div", { class: "msg assistant" }, h("img", { class: "who", src: "/favicon.svg?v=0.1.1", alt: "" }), body);
   const stepsBox = h("div", { class: "steps hidden" }); const stepsHead = h("button", { class: "steps-head" });
   const stepsBody = h("div", { class: "steps-body" }); stepsBox.append(stepsHead, stepsBody);
   stepsHead.onclick = () => stepsBox.classList.toggle("open");
@@ -658,7 +658,7 @@ function openPasswordSetup(then) {
       h("div", { class: "row-actions" }, show, suggest), hint,
       h("div", { class: "modal-actions" },
         h("button", { class: "btn ghost", type: "button", onclick: () => { try { sessionStorage.setItem("argus-skip-pw", "1"); } catch (_) {} close(); then?.(); }, text: "Later" }), save));
-    box.append(h("div", { class: "setup-icon" }, h("img", { src: "/favicon.svg", alt: "" })),
+    box.append(h("div", { class: "setup-icon" }, h("img", { src: "/favicon.svg?v=0.1.1", alt: "" })),
       h("h2", { text: "Welcome! Choose your password" }),
       h("p", { class: "sub", text: "You came in with the one-time link. Pick a password so you can sign in from this or another browser. Argus keeps it encrypted on this computer." }),
       form);

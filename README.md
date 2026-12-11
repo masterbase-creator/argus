@@ -80,7 +80,7 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 | 👥 **AI team** | 16 teammates on schedules, your own custom teammates and teams, each with its own chat thread |
 | 📋 **Board** | A kanban view of every job: to do, working, needs you, done |
 | ✅ **Approvals** | Nothing goes out without you: emails, posts, PRs, invites, payment links |
-| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 204 tests |
+| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 207 tests |
 | 🧩 **Plugs in anywhere** | Web app, terminal, MCP tools in Claude Code, an OpenAI-compatible API, or a Python library |
 
 ---
@@ -117,6 +117,8 @@ to register Argus with Claude Code, and finally runs `argus doctor`, a security 
 ```
 
 1. Your browser opens with a **one-time sign-in link** (it's also printed in the terminal; valid for 10 minutes).
+   Opened Argus in another browser instead? Click **Show my password** on the sign-in page (first visit, this
+   computer only), or copy the ready-made Terminal command shown there and press Enter.
 2. Argus greets you and asks you to **choose your password**. Type your own, or click **Suggest a passphrase** for a
    few random words that are easy to remember. Your browser can save it. You'll use it to sign in from other browsers.
 3. **Choose a brain:** Claude, ChatGPT, an API key or a local model. Each one has a short guided flow.
@@ -667,7 +669,9 @@ For remote use, put Tailscale, Caddy with authentication or Cloudflare Access in
 
 #### I forgot my web password.
 Run `argus-web --set-password` in the terminal to choose a new one (this signs out every browser), or
-`argus-web --show-password` to see the current one.
+`argus-web --show-password` to see the current one. The sign-in page shows the exact command for your install with a
+Copy button, which matters if you run Argus with its own `ARGUS_DATA_DIR`: the plain command reads `~/.argus` and
+would show a different install's password. **Print a new sign-in link** puts a fresh one-time link in the terminal.
 
 #### How do I sign in from another browser or my phone?
 On the same computer, open http://127.0.0.1:7860 and use your password. From another device, set up remote access
@@ -743,7 +747,7 @@ argus/
 sandbox/Dockerfile  the code sandbox image
 deploy/             systemd units and a Caddyfile for servers
 docs/               architecture guide, remote access guide, logo
-tests/              204 security, behaviour and web tests
+tests/              207 security, behaviour and web tests
 ```
 
 ---

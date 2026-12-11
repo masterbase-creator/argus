@@ -4,6 +4,19 @@ All notable changes to Argus are listed here. The format follows [Keep a Changel
 and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Before 1.0, minor versions may
 include breaking changes.
 
+## [0.1.1] - 2026-12-11
+
+### Added
+- Sign-in page helpers on this computer: **Show my password** on the first visit, the exact Terminal command for
+  this install with a Copy button, and **Print a new sign-in link** in the terminal. Off for remote access, behind
+  proxies and tunnels, rate-limited and audited.
+
+### Fixed
+- The sign-in help pointed at `argus-web --show-password`, which shows the wrong password for installs that use
+  their own `ARGUS_DATA_DIR`. The page now shows the command for the running install.
+- Browsers that had cached the old logo kept showing it. Logo links now carry the version, so an update always
+  shows the current logo.
+
 ## [0.1.0] - 2026-12-11
 
 First public release.
@@ -36,4 +49,5 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
+[0.1.1]: https://github.com/<your-org>/argus/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/<your-org>/argus/releases/tag/v0.1.0
