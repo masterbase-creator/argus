@@ -41,7 +41,8 @@ GITHUB = ["gh_issues", "gh_read"]
 CODE = ["repo_checkout", "repo_files", "repo_read", "repo_search", "repo_edit", "repo_write", "repo_run", "propose_pr"]
 CAL = ["calendar_agenda", "propose_meeting"]
 BROWSE = ["browser_open", "browser_snapshot", "browser_read", "browser_click", "browser_type", "browser_select",
-          "browser_scroll", "browser_back", "browser_wait", "browser_tabs", "browser_screenshot"]
+          "browser_scroll", "browser_back", "browser_wait", "browser_tabs", "browser_screenshot", "browser_observe",
+          "browser_session"]
 SCOUT = ["reddit_watch", "reddit_search", "reddit_read", "reddit_draft_reply", "hn_search", "x_search", "x_find"]
 SOCIAL = ["x_mentions", "x_find", "x_draft_post", "x_dms", "x_draft_dm", "fb_overview", "fb_comments", "fb_messages",
           "ig_comments", "meta_draft"]

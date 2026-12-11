@@ -38,6 +38,7 @@ dependencies = [
     "python-pptx",        # make_pptx: PowerPoint decks
     "playwright",         # the real browser Argus operates (uses your Chrome or Edge)
     "pywebview",          # the desktop app's own window (WebKit on macOS, WebView2 on Windows)
+    "websockets",         # BIP's live channel (watch and drive a browser session)
 ]
 
 [project.urls]

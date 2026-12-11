@@ -24,7 +24,7 @@ for pkg in ("litellm", "tiktoken", "tokenizers", "ddgs", "trafilatura", "justext
     except Exception:
         pass
 for pkg in ("argus", "litellm", "uvicorn", "keyring.backends", "tiktoken_ext", "ddgs", "mcp", "markitdown", "magika",
-            "playwright", "webview"):
+            "playwright", "webview", "websockets"):
     try:
         hidden += collect_submodules(pkg)
     except Exception:

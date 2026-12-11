@@ -31,7 +31,7 @@ from pathlib import Path
 
 import uvicorn
 from fastapi import FastAPI, File, Request, UploadFile
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 
 from .. import agentskills, auth, business, connectors, documents, limits, models, reports, runtime, sandbox, security, skills, social, team
 from ..agent import Agent
@@ -349,12 +349,12 @@ def _brain(groups: list[dict] | None = None) -> str | None:
 
 # The sidebar menu is yours: show, hide and reorder the built-in pages, and add your own entries, such as a chat
 # with Argus for one purpose (its own persona and opening instructions), a teammate, or one project's board.
-BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads")
+BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads", "browser")
 DEFAULT_MENU = [{"id": v, "kind": "view", "show": v != "leads"} for v in BUILTIN_MENU]
 MENU_KINDS = {"view", "chat", "mate", "board"}
 
 
-def _clean_menu(items) -> list[dict] | None:
+def _clean_menu(items, new_shown: bool = False) -> list[dict] | None:
     import re
 
     if not isinstance(items, list) or len(items) > 30:
@@ -387,13 +387,13 @@ def _clean_menu(items) -> list[dict] | None:
             e["project"] = word(it.get("project"), 40)
         out.append(e)
     for v in BUILTIN_MENU:  # built-ins can be hidden, never lost
-        if v not in seen:
-            out.append({"id": v, "kind": "view", "show": False})
+        if v not in seen:  # missing from a menu you save: hidden. Missing from one saved by an older Argus: new, shown
+            out.append({"id": v, "kind": "view", "show": new_shown and v != "leads"})
     return out
 
 
 def _menu() -> list[dict]:
-    return _clean_menu((st().get("prefs", {}) or {}).get("menu")) or [dict(m) for m in DEFAULT_MENU]
+    return _clean_menu((st().get("prefs", {}) or {}).get("menu"), new_shown=True) or [dict(m) for m in DEFAULT_MENU]
 
 
 @app.post("/api/menu")
@@ -778,6 +778,113 @@ def output_file(name: str):
     if p.suffix.lower() in (".html", ".htm", ".svg", ".xml"):  # agent-made pages must never run as this app
         resp.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
     return resp
+
+
+# --------------------------------------------------------------------------- browser (BIP): watch, pause, take over
+
+def _bip(autostart: bool = False):
+    from ..bip.client import BIP
+
+    return BIP(agent="owner", autostart=autostart)
+
+
+@app.get("/api/browser")
+def browser_overview():
+    from ..bip.engine import BipError
+
+    bip = _bip()
+    conn = bip._read()
+    if not (conn and bip._alive(conn)):
+        return {"running": False, "sessions": [], "metrics": None, "profiles": []}
+    try:
+        return {"running": True, "sessions": bip.sessions(), "metrics": bip.metrics(), "profiles": bip.profiles(),
+                "usage": bip.usage(14)}
+    except BipError as e:
+        return {"running": False, "error": str(e), "sessions": []}
+
+
+@app.post("/api/browser/new")
+async def browser_new(request: Request):
+    from ..bip.engine import BipError
+
+    body = await request.json()
+    url = str(body.get("url") or "").strip()
+    try:
+        bip = _bip(autostart=True)
+        s = await asyncio.to_thread(bip.create, task=str(body.get("task") or "opened by you")[:120],
+                                    profile=str(body.get("profile") or "default"))
+        await asyncio.to_thread(bip.take_over, s["id"])
+        if url:
+            await asyncio.to_thread(bip.human_input, s["id"], type="open", url=url if "://" in url else "https://" + url)
+        return await asyncio.to_thread(bip.session, s["id"])
+    except BipError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+
+
+@app.get("/api/browser/{sid}/frame")
+def browser_frame(sid: str):
+    from ..bip.engine import BipError
+
+    if not re.fullmatch(r"[a-f0-9]{12}", sid):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    try:
+        data, info = _bip().frame(sid)
+    except BipError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+    headers = {"Cache-Control": "no-store", "X-Session": json.dumps(info, default=str)[:4000]}
+    if data is None:
+        return Response(status_code=204, headers=headers)
+    return Response(data, media_type="image/jpeg", headers=headers)
+
+
+@app.get("/api/browser/{sid}/events")
+def browser_events(sid: str):
+    from ..bip.engine import BipError
+
+    if not re.fullmatch(r"[a-f0-9]{12}", sid):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    try:
+        return _bip().events(sid)[-300:]
+    except BipError as e:
+        return JSONResponse({"error": str(e)}, status_code=404)
+
+
+@app.get("/api/browser/{sid}/frames/{name}")
+def browser_frame_file(sid: str, name: str):
+    if not (re.fullmatch(r"[a-f0-9]{12}", sid) and re.fullmatch(r"\d{4}\.jpg", name)):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    data = _bip().frame_file(sid, name)
+    return Response(data, media_type="image/jpeg") if data else JSONResponse({"error": "not found"}, status_code=404)
+
+
+@app.post("/api/browser/{sid}/{op}")
+async def browser_op(sid: str, op: str, request: Request):
+    from ..bip.engine import BipError
+
+    if not re.fullmatch(r"[a-f0-9]{12}", sid) or op not in ("pause", "takeover", "handback", "suspend", "resume",
+                                                             "close", "replay", "input"):
+        return JSONResponse({"error": "not found"}, status_code=404)
+    try:
+        body = await request.json() if op == "input" else {}
+    except Exception:
+        body = {}
+    bip = _bip(autostart=op == "replay")
+    try:
+        fn = {"pause": bip.pause, "takeover": bip.take_over, "handback": bip.hand_back, "suspend": bip.suspend,
+              "resume": bip.resume, "close": bip.close, "replay": bip.replay}.get(op)
+        if op == "input":
+            return await asyncio.to_thread(lambda: bip.human_input(sid, **{k: v for k, v in body.items() if k in
+                                                                            ("type", "x", "y", "dy", "key", "text", "url")}))
+        return await asyncio.to_thread(fn, sid)
+    except BipError as e:
+        return JSONResponse({"error": str(e)}, status_code=409)
+
+
+@app.delete("/api/browser/profiles/{name}")
+def browser_forget_profile(name: str):
+    if not re.fullmatch(r"[a-z0-9_-]{1,40}", name):
+        return JSONResponse({"error": "bad name"}, status_code=400)
+    return _bip(autostart=True).forget_profile(name)
 
 
 @app.get("/api/images/{name}")

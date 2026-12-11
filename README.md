@@ -301,7 +301,7 @@ straightforward choice.
 | Read aloud | `/speak` | macOS `say` or espeak |
 | Personas | witty (default), fun, regular, researcher, coder, teacher | Add your own in the config, e.g. one that always answers in Bangla |
 
-#### A real browser: Argus clicks, types and fills in for you
+#### A real browser: Argus clicks, types and fills in for you (BIP)
 
 Ask "find me three flights to Lisbon under €200 next month", "fill in this supplier form with my company details", or
 "check my dashboard on example.com and summarise it". Argus opens a real browser (your installed **Chrome** or
@@ -310,6 +310,8 @@ Ask "find me three flights to Lisbon under €200 next month", "fill in this sup
 | What it does | Tool | How |
 |---|---|---|
 | Open pages, tabs | `browser_open`, `browser_tabs`, `browser_back` | Full JavaScript, cookies and logins |
+| Sessions | `browser_session` | Each agent gets its own session; list, switch, **hand over to a teammate (signed in, mid-task)**, suspend, close, replay |
+| Other views | `browser_observe` | `accessibility`, `text`, `dom`, `screenshot`, `network`, `console` or `combined`: the agent picks the cheapest that answers |
 | See the page | `browser_snapshot` | Every visible link, button and field numbered `[1]`, `[2]`... including inside frames and shadow DOM |
 | Read it | `browser_read` | The main text as markdown, tables included |
 | Act | `browser_click`, `browser_type`, `browser_select`, `browser_press`, `browser_scroll`, `browser_wait` | By number, so it acts on what is really there; every action returns the page afterwards |
@@ -317,9 +319,27 @@ Ask "find me three flights to Lisbon under €200 next month", "fill in this sup
 | Maps, canvas apps | `browser_click_xy` | Click at a point |
 | Downloads | automatic | Saved to `workspace/downloads` |
 
-**Sites that need you to sign in:** run `argus browser login` (or `argus browser login https://site.com`). A window opens
-on Argus' own browser profile; sign in yourself, close it, and Argus can use those sites. That profile is separate
-from your everyday browser, and Argus never sees or types your passwords.
+**BIP, the Browser Infrastructure Platform.** One browser host per Argus install owns every browser, so the chat,
+every teammate and your own scripts share it safely:
+- **Watch, pause, take over.** The **Browser** page streams any session live. Pause an agent; take over and drive the
+  page yourself (click in the picture, type, go to an address); hand it back and the agent continues from there.
+- **Sessions that last.** Sign-ins live in encrypted *profiles*. A session can be suspended (no memory used) and
+  resumes on the same pages, also after a restart or a browser crash. One agent holds a session at a time (a lease);
+  `browser_session(action="handoff", to="leadgen")` passes it on, signed in.
+- **Recording and replay.** Every step is recorded with timing, the page before and after, the element and a small
+  screenshot. Replay re-runs a recording in a fresh session to debug it, and always stops before anything that would
+  need your approval.
+- **Capacity and metering.** At most `browser.max_sessions` at once (idle ones are suspended to make room, others
+  wait); actions, pages, browser-minutes, data and errors are counted per agent per day.
+- **Policy.** Allowed, blocked and "always ask" site lists, download rules and extra "ask first" words in the
+  `browser:` section of the config. Chrome, Edge, Chromium, Firefox or WebKit.
+- **SDK.** `from argus.bip.client import BIP` gives your scripts the same sessions (REST + WebSocket on 127.0.0.1,
+  token-protected); `argus bip status|sessions|usage|stop` in the terminal.
+
+**Sites that need you to sign in:** run `argus browser login` (or `argus browser login https://site.com`, with
+`--profile=work` for a separate set of sign-ins). A window opens; sign in yourself, then close it or press Enter, and
+the sign-ins are saved, encrypted, to that profile. It's separate from your everyday browser, and Argus never sees or
+types your passwords. Forget a profile on the Browser page.
 
 **What Argus asks you first:** clicking buttons like Buy, Pay, Order, Send, Post, Delete, Submit, Sign up or Book;
 submitting a form (other than a search); and typing into a page after it has read untrusted content (search boxes
@@ -878,7 +898,8 @@ argus/
   models.py         model picker: providers, featured models, full catalogs
   runtime.py        macOS / Linux / Windows and desktop-app differences in one place
   desktop.py        the desktop app: its own window and menu bar
-  browser.py        the real browser Argus operates (Playwright)
+  browser.py        the browser tools agents use (clients of BIP)
+  bip/              BIP: browser host, sessions, policy, recording, live view API, SDK
   mcp_server.py     MCP server for Claude Code
   api.py            OpenAI-compatible API
   cli.py            the `argus` command

@@ -252,7 +252,7 @@ TOOL_RISK = {
     "browser_open": "net", "browser_snapshot": "net", "browser_read": "net", "browser_scroll": "net",
     "browser_back": "net", "browser_wait": "net", "browser_tabs": "net", "browser_screenshot": "net",
     "browser_click": "browse", "browser_type": "browse", "browser_select": "browse", "browser_press": "browse",
-    "browser_click_xy": "browse", "browser_close": "read",
+    "browser_click_xy": "browse", "browser_close": "read", "browser_observe": "net", "browser_session": "browse",
 }
 # record = writes to shared team records (CRM, delegated tasks). Safe after taint because every read-back of
 #          those records is fenced as untrusted, and delegated work inherits the taint.

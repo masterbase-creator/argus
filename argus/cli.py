@@ -21,6 +21,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import os
 import re
 import shutil
 import subprocess
@@ -387,8 +388,10 @@ def cmd_browser(rest: list[str]) -> None:
     from . import browser
 
     action = rest[0] if rest else "status"
-    if action == "login":
-        browser.login(rest[1] if len(rest) > 1 else "https://accounts.google.com")
+    if action == "login":  # argus browser login [url] [--profile NAME]
+        args = [a for a in rest[1:] if not a.startswith("--profile")]
+        prof = next((a.split("=", 1)[1] for a in rest if a.startswith("--profile=")), "default")
+        browser.login(args[0] if args else "https://accounts.google.com", profile=prof)
     elif action == "install":
         sys.exit(browser.install())
     else:
@@ -396,6 +399,41 @@ def cmd_browser(rest: list[str]) -> None:
         console.print(f"Playwright: {'installed' if st['installed'] else 'missing (pip install playwright)'}. "
                       "Argus uses your Chrome or Edge, or Chromium after `argus browser install`. "
                       "Sign in to sites for Argus: `argus browser login`.")
+
+
+def cmd_bip(rest: list[str]) -> None:
+    """argus bip serve | status | stop | sessions | usage"""
+    import json as _json
+
+    from .bip import client, host
+
+    action = rest[0] if rest else "status"
+    if action == "serve":
+        host.serve()
+        return
+    bip = client.BIP(autostart=False)
+    conn = bip._read()
+    if not (conn and bip._alive(conn)):
+        console.print("BIP host: not running (it starts by itself when an agent opens a browser).")
+        return
+    if action == "stop":
+        pid = _json.loads(host.host_file(bip.data).read_text())["pid"]
+        from . import runtime
+
+        if runtime.is_our_process(pid, "bip"):
+            import signal
+
+            os.kill(pid, signal.SIGTERM)
+            console.print(f"Stopped the BIP host (pid {pid}).")
+        return
+    if action == "sessions":
+        for s in bip.sessions():
+            console.print(f"{s['id']}  {s['status']:<10} {s['owner']:<12} {s['task'] or s['name']}  {s['url'][:80]}")
+        return
+    if action == "usage":
+        console.print_json(_json.dumps(bip.usage()))
+        return
+    console.print_json(_json.dumps(bip.metrics()))
 
 
 def cmd_sandbox(action: str) -> None:
@@ -492,7 +530,7 @@ def cmd_outbox(rest: list[str]) -> None:
         console.print("argus outbox approve <id>   ·   argus outbox reject <id> [feedback]")
 
 
-SUBCOMMANDS = {"browser", "skills", "team", "outbox", "leads", "sandbox", "learn", "unlearn", "notes", "profile", "memory", "forget", "brief", "doctor", "audit", "rotate-key", "wipe"}
+SUBCOMMANDS = {"bip", "browser", "skills", "team", "outbox", "leads", "sandbox", "learn", "unlearn", "notes", "profile", "memory", "forget", "brief", "doctor", "audit", "rotate-key", "wipe"}
 
 
 def cmd_skills(rest: list[str]) -> None:
@@ -536,6 +574,8 @@ def main(argv: list[str] | None = None) -> None:
             cmd_sandbox(rest[0] if rest else "status")
         elif cmd == "browser":
             cmd_browser(rest)
+        elif cmd == "bip":
+            cmd_bip(rest)
         elif cmd == "learn":
             for t in rest or ["."]:
                 cmd_learn(t)

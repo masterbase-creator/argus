@@ -710,3 +710,42 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 
 /* desktop app: shown after Quit Argus */
 .stopped-card { margin: 20vh auto; text-align: center; }
+
+/* ---------------------------------------------------------------- Browser page (BIP) */
+.br-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 4px 0 16px; }
+.br-stat { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 2px; }
+.br-stat b { font-size: 18px; color: var(--text); }
+.br-stat span { font-size: 12px; color: var(--muted); }
+.br-grid { display: grid; grid-template-columns: 260px 1fr; gap: 14px; align-items: start; }
+@media (max-width: 900px) { .br-grid { grid-template-columns: 1fr; } }
+.br-list { display: flex; flex-direction: column; gap: 6px; max-height: 72vh; overflow: auto; }
+.br-item { display: flex; gap: 10px; align-items: flex-start; text-align: left; padding: 10px; border-radius: var(--radius); border: 1px solid var(--line); background: var(--bg-2); color: var(--text); cursor: pointer; }
+.br-item:hover { border-color: var(--line-2); }
+.br-item.active { border-color: var(--accent); background: var(--accent-soft); }
+.br-item-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.br-item-main b, .br-item-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.br-dot { width: 9px; height: 9px; border-radius: 50%; margin-top: 5px; flex: none; background: var(--muted); }
+.br-dot.st-active { background: var(--ok); box-shadow: 0 0 0 3px var(--ok-soft); }
+.br-dot.st-paused, .br-dot.st-crashed { background: var(--warn); }
+.br-dot.st-taken_over { background: var(--accent); }
+.br-detail { background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-lg); padding: 12px; min-width: 0; }
+.br-detail-head { display: flex; justify-content: space-between; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; }
+.br-controls { display: flex; gap: 6px; flex-wrap: wrap; }
+.br-tabs { margin-bottom: 10px; }
+.br-stage { position: relative; background: #000; border-radius: var(--radius); overflow: hidden; }
+.br-screen { display: block; width: 100%; height: auto; min-height: 240px; cursor: crosshair; }
+.br-note { padding: 6px 8px; font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; background: var(--bg-2); }
+.br-drive { margin-top: 10px; display: flex; flex-direction: column; gap: 8px; }
+.br-row { display: flex; gap: 6px; align-items: center; }
+.br-row .input { flex: 1; }
+.br-keys { flex-wrap: wrap; }
+.br-events { display: flex; flex-direction: column; gap: 6px; max-height: 70vh; overflow: auto; }
+.br-ev { display: flex; gap: 10px; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); }
+.br-ev.bad { border-color: var(--danger); background: var(--danger-soft); }
+.br-ev-main { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.br-ev-main small { overflow-wrap: anywhere; }
+.br-thumb { width: 120px; height: 80px; object-fit: cover; border-radius: 6px; border: 1px solid var(--line); flex: none; display: flex; align-items: center; justify-content: center; }
+.br-profiles { margin-top: 16px; }
+.br-profiles:hover { transform: none; }
+.br-prof { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
+.br-prof small { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

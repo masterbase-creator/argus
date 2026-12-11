@@ -4,6 +4,21 @@ All notable changes to Argus are listed here. The format follows [Keep a Changel
 and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Before 1.0, minor versions may
 include breaking changes.
 
+## [Unreleased]
+
+### Added
+- **BIP, the Browser Infrastructure Platform**: one browser host per install (`argus/bip/`) that the chat, every
+  teammate and your scripts share. Sessions with leases and handoff between agents, pause and take-over from the new
+  **Browser** page (live view, click and type into the page yourself), suspend/resume and crash recovery from saved
+  state, encrypted sign-in profiles, capacity limits with queueing, recording with per-step screenshots, replay
+  (stops before anything that needs your OK), observation modes (accessibility, text, DOM, screenshot, network,
+  console, combined), metrics and per-agent usage metering, Firefox and WebKit engines, REST + WebSocket API and a
+  Python SDK. New tools `browser_session` and `browser_observe`; `argus bip status|sessions|usage|stop`.
+- `browser:` config section: allowed, blocked and "always ask" sites, extra "ask first" words, download rules.
+
+### Fixed
+- Claude Code's tool server and Argus no longer fight over one Chrome profile: every process is a client of the host.
+
 ## [0.3.0] - 2026-12-12
 
 ### Added

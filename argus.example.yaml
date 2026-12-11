@@ -44,6 +44,21 @@ taint_escalation: true   # after untrusted content: exec/persist/egress always a
 disabled_tools: []
 file_roots: ["~", "/tmp", "/private/tmp", "/Volumes"]   # secrets (.ssh, .env, keychains...) are always blocked
 
+browser:                 # the real browser (BIP). Private addresses, file:// and typing passwords/cards: always refused
+  engine: auto           # auto (Chrome > Edge > Chromium) | chrome | msedge | chromium | firefox | webkit
+  headless: true         # false = you see agents' windows (you can always watch on the Browser page)
+  max_sessions: 4        # live browser sessions at once; idle ones are suspended to make room
+  allowed_domains: []    # if set, ONLY these sites (and subdomains)
+  blocked_domains: []    # never these
+  ask_domains: []        # every click/typing here asks you first, e.g. [mybank.com, admin.mysite.com]
+  ask_words: []          # extra button words that ask first, e.g. [Proceed, Freigeben]
+  downloads: allow       # or block
+  download_types: []     # e.g. [.pdf, .csv]; empty = any
+  max_download_mb: 50
+  record: true           # keep each session's steps (Browser page > Recording; replays)
+  record_frames: true    # with a small screenshot per step
+  idle_minutes: 30       # the browser host stops after this long with nothing open
+
 # ---- Personal ----
 auto_memory: false       # learn facts from YOUR messages automatically (uses helper_model)
 save_sessions: true      # encrypted transcripts

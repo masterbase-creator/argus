@@ -779,7 +779,7 @@ document.addEventListener("keydown", (e) => {
   setThink(store.get("think", false));
   await loadState(); await loadConvs();
   const m = location.hash.match(/^#c\/([a-f0-9]{16})$/);
-  const v = location.hash.match(/^#(team|board|approvals|leads)(\?.*)?$/);
+  const v = location.hash.match(/^#(team|board|approvals|leads|browser)(\?.*)?$/);
   const mate = location.hash.match(/^#mate\/([a-z0-9_-]{1,40})$/);
   if (m) openConv(m[1]);
   else if (mate && window.openMate) { showWelcome(true); openMate(mate[1]); }
