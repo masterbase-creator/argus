@@ -16,10 +16,10 @@ Key facts:
 
 - Runs locally on macOS (Apple Silicon and Intel), Windows 10/11 and Linux. One-click desktop downloads with Python
   included (it opens in the browser at http://127.0.0.1:7860):
-  - Mac, Apple Silicon (M1-M5): https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg
-  - Mac, Intel: https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-Intel.dmg
-  - Windows: https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe
-  - Linux (x86-64 AppImage): https://github.com/<your-org>/argus/releases/latest/download/Argus-Linux-x86_64.AppImage
+  - Mac, Apple Silicon (M1-M5): https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg
+  - Mac, Intel: https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-Intel.dmg
+  - Windows: https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe
+  - Linux (x86-64 AppImage): https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Linux-x86_64.AppImage
 - Developer install from source: Python 3.12+, `git clone`, `./install.sh`, then `argus-web`.
 - No Argus account, no telemetry, no outside server. Data is encrypted on disk with the key in the OS keychain.
 - Security: code runs in a sandbox (Docker, macOS Seatbelt or Linux bubblewrap) with no network; prompt-injection
@@ -48,7 +48,7 @@ with a local model. Not a fit: shared team workspaces or hosted SaaS.
 - [Security](SECURITY.md): threat model, the defences with the tests that prove them, and the limits
 - [Remote access](docs/REMOTE.md): using Argus from your phone or another computer safely
 - [Changelog](CHANGELOG.md): what changed in each version
-- [Downloads](https://github.com/<your-org>/argus/releases/latest): the desktop app for Mac, Windows and Linux
+- [Downloads](https://github.com/masterbase-creator/argus/releases/latest): the desktop app for Mac, Windows and Linux
 
 ## Optional
 

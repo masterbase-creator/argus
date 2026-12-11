@@ -21,6 +21,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.lock
           pip install --no-deps -e .
+      - name: Build the Docker sandbox image (Linux has Docker, so the Docker sandbox tests run there)
+        if: runner.os == 'Linux'
+        run: docker build -q -t argus-sandbox:latest sandbox/
       - name: Run tests
         env:
           ARGUS_KEY_BACKEND: file

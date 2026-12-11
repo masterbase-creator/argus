@@ -39,10 +39,10 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/<your-org>/argus"
-Download = "https://github.com/<your-org>/argus/releases/latest"
-Documentation = "https://github.com/<your-org>/argus#readme"
-Changelog = "https://github.com/<your-org>/argus/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/masterbase-creator/argus"
+Download = "https://github.com/masterbase-creator/argus/releases/latest"
+Documentation = "https://github.com/masterbase-creator/argus#readme"
+Changelog = "https://github.com/masterbase-creator/argus/blob/main/CHANGELOG.md"
 
 [project.optional-dependencies]
 dev = ["pytest", "pip-audit"]

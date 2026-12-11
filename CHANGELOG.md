@@ -74,7 +74,7 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
-[0.2.0]: https://github.com/<your-org>/argus/compare/v0.1.2...v0.2.0
-[0.1.2]: https://github.com/<your-org>/argus/compare/v0.1.1...v0.1.2
-[0.1.1]: https://github.com/<your-org>/argus/compare/v0.1.0...v0.1.1
-[0.1.0]: https://github.com/<your-org>/argus/releases/tag/v0.1.0
+[0.2.0]: https://github.com/masterbase-creator/argus/compare/v0.1.2...v0.2.0
+[0.1.2]: https://github.com/masterbase-creator/argus/compare/v0.1.1...v0.1.2
+[0.1.1]: https://github.com/masterbase-creator/argus/compare/v0.1.0...v0.1.1
+[0.1.0]: https://github.com/masterbase-creator/argus/releases/tag/v0.1.0

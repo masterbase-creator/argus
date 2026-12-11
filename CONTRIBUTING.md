@@ -5,7 +5,7 @@ Thanks for helping. Bug reports, fixes, new tools, new connections, docs and tra
 ## Set up
 
 ```bash
-git clone https://github.com/<your-org>/argus.git
+git clone https://github.com/masterbase-creator/argus.git
 cd argus
 ./install.sh                     # virtual environment, pinned dependencies, config, sandbox image
 .venv/bin/pip install -e ".[dev]"

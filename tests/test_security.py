@@ -334,7 +334,17 @@ def test_config_in_current_directory_is_ignored(tmp_path, monkeypatch):
 
 # ----------------------------------------------------------------------------- docker sandbox (Colima / Docker Desktop)
 
-needs_docker = pytest.mark.skipif(not sandbox.docker_available(), reason="no running Docker daemon")
+def _sandbox_image_ready() -> bool:
+    """Docker is running AND the sandbox image is built (`argus sandbox build`, or CI builds it)."""
+    import subprocess
+
+    if not sandbox.docker_available():
+        return False
+    cmd = [*sandbox.docker_base({"docker_context": sandbox.ARGUS_CONTEXT}), "image", "inspect", "argus-sandbox:latest"]
+    return subprocess.run(cmd, capture_output=True, timeout=30).returncode == 0
+
+
+needs_docker = pytest.mark.skipif(not _sandbox_image_ready(), reason="no running Docker daemon with the argus-sandbox image")
 
 
 @pytest.fixture

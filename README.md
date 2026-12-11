@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/<your-org>/argus/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/<your-org>/argus/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="https://github.com/masterbase-creator/argus/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/masterbase-creator/argus/actions/workflows/tests.yml/badge.svg"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7c6cff"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-2dd4bf">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Linux-64748b">
@@ -25,13 +25,13 @@
 <h3 align="center">Download Argus</h3>
 
 <p align="center">
-  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg"><img alt="Download for Mac (Apple Silicon)" src="https://img.shields.io/badge/Mac-Apple%20Silicon%20(M1%E2%80%93M5)-111827?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-Intel.dmg"><img alt="Download for Mac (Intel)" src="https://img.shields.io/badge/Mac-Intel-374151?style=for-the-badge&logo=apple&logoColor=white"></a>
-  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white"></a>
-  <a href="https://github.com/<your-org>/argus/releases/latest/download/Argus-Linux-x86_64.AppImage"><img alt="Download for Linux" src="https://img.shields.io/badge/Linux-AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white"></a>
+  <a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg"><img alt="Download for Mac (Apple Silicon)" src="https://img.shields.io/badge/Mac-Apple%20Silicon%20(M1%E2%80%93M5)-111827?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-Intel.dmg"><img alt="Download for Mac (Intel)" src="https://img.shields.io/badge/Mac-Intel-374151?style=for-the-badge&logo=apple&logoColor=white"></a>
+  <a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe"><img alt="Download for Windows" src="https://img.shields.io/badge/Windows-10%20%2F%2011-0078D4?style=for-the-badge&logo=windows&logoColor=white"></a>
+  <a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Linux-x86_64.AppImage"><img alt="Download for Linux" src="https://img.shields.io/badge/Linux-AppImage-E95420?style=for-the-badge&logo=linux&logoColor=white"></a>
 </p>
 
-<p align="center"><sub>Free and open source. One click, nothing else to install. <a href="#download-the-app">Which one do I need?</a> · <a href="https://github.com/<your-org>/argus/releases">All versions</a></sub></p>
+<p align="center"><sub>Free and open source. One click, nothing else to install. <a href="#download-the-app">Which one do I need?</a> · <a href="https://github.com/masterbase-creator/argus/releases">All versions</a></sub></p>
 
 > In Greek myth, **Argus Panoptes** was the hundred-eyed giant who never slept. Some of his eyes always stayed open, so
 > nothing escaped him. This Argus keeps an eye on the web, your inbox, your projects and your code, and never acts
@@ -140,10 +140,10 @@ to install anything else.
 
 | Your computer | Download | Then |
 |---|---|---|
-| **Mac with Apple Silicon** (M1, M2, M3, M4, M5) | [Argus-macOS-AppleSilicon.dmg](https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg) | Open it, drag **Argus** to **Applications** |
-| **Mac with Intel** | [Argus-macOS-Intel.dmg](https://github.com/<your-org>/argus/releases/latest/download/Argus-macOS-Intel.dmg) | Open it, drag **Argus** to **Applications** |
-| **Windows 10 or 11** (64-bit) | [Argus-Windows-Setup.exe](https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe) | Run it; Argus is added to the Start menu |
-| **Linux** (x86-64, most distributions) | [Argus-Linux-x86_64.AppImage](https://github.com/<your-org>/argus/releases/latest/download/Argus-Linux-x86_64.AppImage) | `chmod +x` it, then double-click or run it |
+| **Mac with Apple Silicon** (M1, M2, M3, M4, M5) | [Argus-macOS-AppleSilicon.dmg](https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg) | Open it, drag **Argus** to **Applications** |
+| **Mac with Intel** | [Argus-macOS-Intel.dmg](https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-Intel.dmg) | Open it, drag **Argus** to **Applications** |
+| **Windows 10 or 11** (64-bit) | [Argus-Windows-Setup.exe](https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe) | Run it; Argus is added to the Start menu |
+| **Linux** (x86-64, most distributions) | [Argus-Linux-x86_64.AppImage](https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Linux-x86_64.AppImage) | `chmod +x` it, then double-click or run it |
 
 **Which Mac do I have?** Apple menu > **About This Mac**. "Chip: Apple M…" means Apple Silicon; "Processor: Intel"
 means Intel.
@@ -162,7 +162,7 @@ next to your name (bottom left). On Windows you can also close the Argus window.
 research, documents and your team all work, but running code is turned off.
 
 Every download is built from this repository by GitHub Actions and listed with its SHA-256 checksum on the
-[releases page](https://github.com/<your-org>/argus/releases). Prefer the terminal, or want to change the code? Use the
+[releases page](https://github.com/masterbase-creator/argus/releases). Prefer the terminal, or want to change the code? Use the
 quick start below.
 
 ---
@@ -186,7 +186,7 @@ instead.
 ### Install
 
 ```bash
-git clone https://github.com/<your-org>/argus.git
+git clone https://github.com/masterbase-creator/argus.git
 cd argus
 ./install.sh
 ```
@@ -694,7 +694,7 @@ Argus is built for one owner. Each person should run their own copy, on their ow
 data and password. A shared multi-user workspace isn't a goal of this project.
 
 #### Does Argus work on Windows?
-Yes. [Download Argus-Windows-Setup.exe](https://github.com/<your-org>/argus/releases/latest/download/Argus-Windows-Setup.exe) and run it (Windows 10 or 11, 64-bit). To let
+Yes. [Download Argus-Windows-Setup.exe](https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe) and run it (Windows 10 or 11, 64-bit). To let
 Argus run code, install [Docker Desktop](https://www.docker.com/products/docker-desktop/): Windows has no built-in
 sandbox like macOS and Linux do, so without Docker, running code stays off and everything else works. Developers
 can also use WSL2 and follow the Linux steps.
