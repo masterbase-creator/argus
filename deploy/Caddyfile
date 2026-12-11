@@ -1,0 +1,19 @@
+# Public HTTPS in front of Argus with Caddy (automatic Let's Encrypt certificates).
+# Prefer Tailscale if only you need access: then nothing is exposed to the internet at all.
+#
+#   1. Point a DNS A record (argus.example.com) at the server.
+#   2. Open ports 80 and 443 only (ufw allow 80,443/tcp). Argus itself stays on 127.0.0.1:7860.
+#   3. Start Argus with ARGUS_PUBLIC_URL=https://argus.example.com
+#   4. sudo cp deploy/Caddyfile /etc/caddy/Caddyfile && sudo systemctl reload caddy
+
+argus.example.com {
+	# A second lock in front of Argus' own password. Generate the hash with: caddy hash-password
+	basic_auth {
+		owner $2a$14$REPLACE_WITH_OUTPUT_OF_caddy_hash-password
+	}
+	reverse_proxy 127.0.0.1:7860 {
+		# Streamed chat replies (server-sent events) must not be buffered
+		flush_interval -1
+	}
+	header -Server
+}

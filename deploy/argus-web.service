@@ -1,0 +1,23 @@
+# Argus web app as a systemd *user* service (Linux server).
+#   mkdir -p ~/.config/systemd/user && cp deploy/argus-web.service ~/.config/systemd/user/
+#   edit ARGUS_PUBLIC_URL and the paths below, then:
+#   systemctl --user daemon-reload && systemctl --user enable --now argus-web
+#   sudo loginctl enable-linger $USER     # keep running when you're logged out
+[Unit]
+Description=Argus web app
+After=network-online.target
+
+[Service]
+# Listen only on loopback. Tailscale (tailscale serve) or Caddy provides HTTPS in front.
+ExecStart=%h/argus/.venv/bin/argus-web --port 7860 --no-browser
+Environment=ARGUS_PUBLIC_URL=https://argus.your-tailnet.ts.net
+# Headless servers have no keychain: the data key lives in ~/.argus/.key (0600). Use an encrypted disk.
+Environment=ARGUS_KEY_BACKEND=file
+Environment=PATH=%h/argus/.venv/bin:/usr/local/bin:/usr/bin:/bin
+Restart=always
+RestartSec=10
+NoNewPrivileges=yes
+PrivateTmp=yes
+
+[Install]
+WantedBy=default.target

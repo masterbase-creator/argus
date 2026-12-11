@@ -1,0 +1,39 @@
+# Changelog
+
+All notable changes to Argus are listed here. The format follows [Keep a Changelog](https://keepachangelog.com),
+and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Before 1.0, minor versions may
+include breaking changes.
+
+## [0.1.0] - 2026-12-11
+
+First public release.
+
+### Assistant
+- Chat with any model: Claude and ChatGPT subscriptions (no API key), API keys for Anthropic, OpenAI, Gemini, xAI,
+  Mistral, DeepSeek, Qwen, Kimi, GLM, MiniMax, Doubao, Tencent, Groq and OpenRouter, or local models in Ollama.
+- Model picker grouped by provider, with versioned names, featured models, "More models" and an effort level.
+- Real-time research: web, news, images, X, DeepSearch with citations, any link or file.
+- Code in a sandbox, documents (PDF, Word, Excel, PowerPoint), image generation, Think mode, personas.
+- Personal layer: profile, ranked long-term memory, feedback, your own knowledge base, daily briefing.
+
+### Team
+- 16 ready-made teammates on schedules, custom teammates and teams, hand-offs, one chat thread per teammate.
+- Board: To do, Working, Needs you and Done, filtered by project.
+- Approvals for everything that leaves your computer; minor requests from unattended runs are declined, not queued.
+- Connections: email, GitHub (coding teammate with sandboxed clones and reviewed PRs), Stripe, Slack, calendar,
+  Reddit, X, Facebook and Instagram.
+- Usage-limit handling: pause until reset, resume, optional fallback brain.
+
+### Web app
+- Local web app with a first-run password setup, magic-link sign-in, light and dark themes.
+- Your own sidebar menu: hide, reorder, and add purpose chats, teammates or project boards.
+- Animated owl logo.
+
+### Security
+- Policy per risk class, taint tracking, fenced outside content, SSRF guard, secret redaction.
+- Sandbox: Docker, macOS Seatbelt or Linux bubblewrap, with no network and resource limits.
+- Encrypted storage with the key in the OS keychain, key rotation, wipe, hash-chained audit log.
+- No telemetry; LiteLLM's model list is read from the bundled copy.
+- About 200 security, behaviour and web tests.
+
+[0.1.0]: https://github.com/<your-org>/argus/releases/tag/v0.1.0
