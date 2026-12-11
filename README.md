@@ -928,7 +928,7 @@ tests/              207 security, behaviour and web tests
 ## Contributing
 
 Contributions are welcome: bug reports, fixes, new skills, new connections, docs and translations. Start with
-[CONTRIBUTING.md](CONTRIBUTING.md) and the code map in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). Release notes are
+[CONTRIBUTING.md](CONTRIBUTING.md) and the code map in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md). What comes next: [docs/ROADMAP.md](docs/ROADMAP.md). Release notes are
 in [CHANGELOG.md](CHANGELOG.md).
 
 ---
