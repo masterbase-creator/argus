@@ -192,6 +192,7 @@ const S = { purpose: null, state: null, conv: null, convs: [], streaming: false,
 
 async function loadState() {
   S.state = await api("/api/state");
+  $("quitBtn").classList.toggle("hidden", !S.state.desktop);
   S.brain = S.state.brain; S.persona = S.state.persona || "witty";
   renderBrain(); renderPersona(); renderMe(); if (!S.purpose) renderWelcome(); window.renderNav?.();
   const sb = S.state.sandbox;
@@ -344,7 +345,7 @@ function userMsg(t) {
 }
 function assistantMsg(t) {
   const body = h("div", { class: "body" });
-  const el = h("div", { class: "msg assistant" }, h("img", { class: "who", src: "/favicon.svg?v=0.1.2", alt: "" }), body);
+  const el = h("div", { class: "msg assistant" }, h("img", { class: "who", src: "/favicon.svg?v=0.2.0", alt: "" }), body);
   const stepsBox = h("div", { class: "steps hidden" }); const stepsHead = h("button", { class: "steps-head" });
   const stepsBody = h("div", { class: "steps-body" }); stepsBox.append(stepsHead, stepsBody);
   stepsHead.onclick = () => stepsBox.classList.toggle("open");
@@ -658,7 +659,7 @@ function openPasswordSetup(then) {
       h("div", { class: "row-actions" }, show, suggest), hint,
       h("div", { class: "modal-actions" },
         h("button", { class: "btn ghost", type: "button", onclick: () => { try { sessionStorage.setItem("argus-skip-pw", "1"); } catch (_) {} close(); then?.(); }, text: "Later" }), save));
-    box.append(h("div", { class: "setup-icon" }, h("img", { src: "/favicon.svg?v=0.1.2", alt: "" })),
+    box.append(h("div", { class: "setup-icon" }, h("img", { src: "/favicon.svg?v=0.2.0", alt: "" })),
       h("h2", { text: "Welcome! Choose your password" }),
       h("p", { class: "sub", text: "You came in with the one-time link. Pick a password so you can sign in from this or another browser. Argus keeps it encrypted on this computer." }),
       form);
@@ -748,6 +749,11 @@ function applyTheme(t) {
 }
 applyTheme(store.get("theme", matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+$("quitBtn").onclick = async () => {
+  if (!confirm("Quit Argus? Your AI team stops until you open the app again.")) return;
+  await api("/api/quit", { method: "POST", body: {} }).catch(() => {});
+  document.body.innerHTML = '<main class="login-card stopped-card"><h1>Argus has stopped</h1><p class="sub">Open the Argus app again to continue.</p></main>';
+};
 $("logoutBtn").onclick = async () => { await api("/api/logout", { method: "POST", body: {} }); location.href = "/login"; };
 $("collapseBtn").onclick = () => { $("app").classList.add("collapsed"); $("expandBtn").classList.remove("hidden"); };
 $("expandBtn").onclick = () => { $("app").classList.remove("collapsed"); $("expandBtn").classList.add("hidden"); };

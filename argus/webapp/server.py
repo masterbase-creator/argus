@@ -33,7 +33,7 @@ import uvicorn
 from fastapi import FastAPI, File, Request, UploadFile
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, RedirectResponse, StreamingResponse
 
-from .. import agentskills, auth, business, connectors, documents, limits, models, reports, sandbox, security, skills, social, team
+from .. import agentskills, auth, business, connectors, documents, limits, models, reports, runtime, sandbox, security, skills, social, team
 from ..agent import Agent
 from ..config import load_config
 from ..personal import PROFILE_FIELDS
@@ -193,6 +193,15 @@ def logout(request: Request):
     return resp
 
 
+@app.post("/api/quit")
+def quit_app():
+    """Desktop app only: stop Argus (it has no terminal to press Ctrl+C in). Needs a signed-in, same-origin request."""
+    if not STATE.get("desktop"):
+        return JSONResponse({"error": "Only the desktop app can be quit from here."}, status_code=403)
+    threading.Timer(0.5, lambda: os._exit(0)).start()
+    return {"ok": True}
+
+
 MIN_PASSWORD = 12
 
 
@@ -248,8 +257,17 @@ def terminal_command(flag: str = "--show-password") -> str:
     import shlex
     import sys
 
-    exe = Path(sys.argv[0]).resolve() if Path(sys.argv[0]).name.startswith("argus-web") else Path(sys.executable).parent / "argus-web"
-    env = " ".join(f"{k}={shlex.quote(os.environ[k])}" for k in ("ARGUS_DATA_DIR", "ARGUS_CONFIG") if os.environ.get(k))
+    if runtime.FROZEN:  # the desktop app: its own executable takes the same flags
+        exe = Path(sys.executable)
+    elif Path(sys.argv[0]).name.startswith("argus-web"):
+        exe = Path(sys.argv[0]).resolve()
+    else:
+        exe = Path(sys.executable).parent / ("argus-web.exe" if runtime.WINDOWS else "argus-web")
+    envs = {k: os.environ[k] for k in ("ARGUS_DATA_DIR", "ARGUS_CONFIG") if os.environ.get(k)}
+    if runtime.WINDOWS:  # PowerShell
+        q = lambda s: "'" + str(s).replace("'", "''") + "'"
+        return "".join(f"$env:{k}={q(v)}; " for k, v in envs.items()) + f"& {q(exe)} {flag}"
+    env = " ".join(f"{k}={shlex.quote(v)}" for k, v in envs.items())
     return f"{env + ' ' if env else ''}{shlex.quote(str(exe))} {flag}"
 
 
@@ -410,7 +428,7 @@ def state():
         "kb_count": len(skills.personal().kb_sources()),
         "memory_count": len(skills.personal().memories()),
         "outbox_pending": sum(1 for i in business.outbox() if i["status"] == "pending"),
-        "password_chosen": password_chosen(),
+        "password_chosen": password_chosen(), "desktop": bool(STATE.get("desktop")),
         "effort": (st().get("prefs", {}) or {}).get("effort", ""),
         "efforts": list(auth.EFFORTS),
         "menu": _menu(),
@@ -1450,8 +1468,8 @@ def main() -> None:
         first = "" if password_chosen() else "  First time? Open the link and Argus asks you to choose your password.\n"
         print(f"\n  👁  Argus is running at {STATE['base']}\n\n  One-click sign-in (valid 10 min, single use):\n  {link}\n\n{first}"
               f"  Or use the password: argus-web --show-password (choose your own: argus-web --set-password)\n", flush=True)
-    if not a.no_browser and sys.platform == "darwin" and not a.public_url:
-        threading.Timer(1.2, lambda: subprocess.run(["open", link], check=False)).start()
+    if not a.no_browser and not a.public_url:
+        threading.Timer(1.2, lambda: runtime.open_browser(link)).start()
     agentskills.ensure_installed()  # first run: Anthropic's open-source skills, pinned (in the background)
     uvicorn.run(app, host=a.host, port=a.port, server_header=False, log_level="warning")
 

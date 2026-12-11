@@ -707,3 +707,6 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .more-list { display: flex; flex-direction: column; gap: 2px; margin-top: 12px; max-height: 55vh; overflow: auto; }
 .more-list .menu-item small { display: block; color: var(--muted); font-size: 11.5px; }
 #brainMenu { max-height: 75vh; overflow-y: auto; min-width: 320px; }
+
+/* desktop app: shown after Quit Argus */
+.stopped-card { margin: 20vh auto; text-align: center; }
