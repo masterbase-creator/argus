@@ -260,8 +260,11 @@ ROLES: dict[str, dict] = {
                    "of guessing. Report what you changed and the test result.",
     },
 }
-for _spec in ROLES.values():
-    _spec["tools"] = _spec["tools"] + [t for t in GRAPH if t not in _spec["tools"]]
+EVIDENCE = ["evidence_for", "check_claims", "goal_status"]  # every teammate can check claims and see the goals
+LEAD_TOOLS = ["start_goal", "watch_create", "watch_alerts", "draft_skill"]  # the chief of staff runs the engine
+for _id, _spec in ROLES.items():
+    _extra = GRAPH + EVIDENCE + (LEAD_TOOLS if _id in ("chief", "assistant") else [])
+    _spec["tools"] = _spec["tools"] + [t for t in _extra if t not in _spec["tools"]]
 
 SCHEDULE_PRESETS = ["manual", "every 15m", "every 30m 08-20", "hourly", "hourly 08-20", "every 2h 08-22", "every 4h",
                     "daily 07:00", "daily 08:00",
@@ -640,10 +643,13 @@ def pick_brain(agent: dict) -> str | None:
     order = _preferred(agent)
     if not order:
         return None
-    if not limits.resting(order[0]):
+    from . import router
+
+    if not limits.resting(order[0]) and not (router.failing(order[0]) and settings().get("fallback_brain")):
         return order[0]
-    if settings().get("fallback_brain"):
-        return next((b for b in order[1:] if not limits.resting(b)), None)
+    if settings().get("fallback_brain"):  # the router keeps a model that just failed out of the way for a few minutes
+        return (next((b for b in order[1:] if not limits.resting(b) and not router.failing(b)), None)
+                or next((b for b in order[1:] if not limits.resting(b)), None))
     return None
 
 
@@ -784,7 +790,8 @@ def _prompt(agent: dict, kind: str, task: dict | None) -> str:
     return f"It is {now}. This is your scheduled {agent['schedule']} run.\n\nYour routine: {agent['routine']}"
 
 
-def run_agent(agent_id: str, *, kind: str = "manual", task: dict | None = None, stop: threading.Event | None = None) -> dict:
+def run_agent(agent_id: str, *, kind: str = "manual", task: dict | None = None, stop: threading.Event | None = None,
+              _retried: bool = False) -> dict:
     agent = get_agent(agent_id)
     run = {"id": uuid.uuid4().hex[:12], "agent": agent_id, "kind": kind, "task_id": task["id"] if task else None,
            "started": datetime.now().isoformat(timespec="seconds"), "status": "running", "steps": [], "report": "",
@@ -823,6 +830,9 @@ def run_agent(agent_id: str, *, kind: str = "manual", task: dict | None = None, 
     cfg.update(model=model, team_agent=agent_id, team_run=run["id"], team_depth=int(task["depth"]) if task else 0,
                only_tools=tools, save_sessions=False, auto_memory=False, think=False, max_tool_rounds=30)
     cfg.update(authority_cfg(business.authority(agent_id), cfg))
+    if task and task.get("goal"):
+        cfg["goal_tag"] = f"goal:{task['goal']}"  # model spend counts against the goal's budget
+        cfg["hold_review"] = bool(task.get("review"))  # drafts wait for the reviewer before they reach Approvals
     prompt = _prompt(agent, kind, task)
     bot = TeamAgent(cfg, agent)
     bot.approver = _deferred_approver(agent_id, run["id"], prompt, is_tainted=lambda: bot.tainted, cfg=cfg)
@@ -836,9 +846,11 @@ def run_agent(agent_id: str, *, kind: str = "manual", task: dict | None = None, 
         elif res.get("messages"):
             bot.messages = res["messages"]
             prompt = "You were interrupted by a usage limit. It has reset: continue where you left off, then report."
-    business.set_context(agent=agent_id, tainted=bot.tainted, run_id=run["id"], depth=cfg["team_depth"])
+    business.set_context(agent=agent_id, tainted=bot.tainted, run_id=run["id"], depth=cfg["team_depth"],
+                         hold=bool(cfg.get("hold_review")))
 
     deadline = time.monotonic() + st["run_timeout"]
+    t0 = time.monotonic()
     text, narration, errors = [], [], []
     events = bot.chat(prompt)
     try:
@@ -887,6 +899,18 @@ def run_agent(agent_id: str, *, kind: str = "manual", task: dict | None = None, 
     elif run["status"] == "running":
         run["status"] = "ok" if report else "error"
         limits.ok(model)
+    from . import router
+
+    if bot.is_claude_code:  # API models are metered per call in the agent loop; a subscription run is one call
+        router.record(model, "agent", ok=run["status"] == "ok", ms=(time.monotonic() - t0) * 1000, tag=cfg.get("goal_tag", ""))
+    if run["status"] == "error" and not limit_text and not (stop is not None and stop.is_set()):
+        router.fail(model, run.get("error", ""))
+        if not _retried and settings().get("fallback_brain") and pick_brain(agent) not in (None, model):
+            _save_run(run | {"status": "error", "report": run["report"] or f"{model} failed; retried on another brain."})
+            _heartbeat(current=None)
+            return run_agent(agent_id, kind=kind, task=task, stop=stop, _retried=True)
+    elif run["status"] == "ok":
+        router.ok(model)
     _finish(run, agent, task)
     _heartbeat(current=None)
     if run["outbox"]:
@@ -1025,6 +1049,7 @@ def serve(stop: threading.Event | None = None, poll: float = 15) -> None:
             pass
     log(f"team started (pid {os.getpid()})")
     last_uptime = 0.0
+    ticks = {}
     pending_scheduled: list[str] = []
     while not stop.is_set():
         _heartbeat(current=None)
@@ -1036,6 +1061,7 @@ def serve(stop: threading.Event | None = None, poll: float = 15) -> None:
             except Exception as e:
                 log(f"uptime check failed: {type(e).__name__}")
         if not st["paused"]:
+            engine_tick(ticks)
             for a in due_agents():
                 if a not in pending_scheduled:
                     pending_scheduled.append(a)
@@ -1056,6 +1082,23 @@ def serve(stop: threading.Event | None = None, poll: float = 15) -> None:
         stop.wait(poll)
     log("team stopped")
     lock.close()
+
+
+def engine_tick(state: dict | None = None) -> None:
+    """Goals (move each one step along), watches (check the due ones) and evidence (claims from new reports).
+    Each is cheap when there's nothing to do; a failure in one never stops the daemon."""
+    from . import evidence, goals, watches
+
+    state = {} if state is None else state
+    jobs = [("goals", goals.tick, 0), ("watches", watches.tick, 60), ("evidence", evidence.tick, 300)]
+    for name, fn, every in jobs:
+        if time.time() - state.get(name, 0) < every:
+            continue
+        state[name] = time.time()
+        try:
+            fn()
+        except Exception as e:
+            log(f"{name} tick failed: {type(e).__name__}: {security.redact(str(e))[:200]}")
 
 
 def _run_task(task: dict, stop: threading.Event | None = None) -> dict:
@@ -1105,6 +1148,12 @@ def drain(max_wait: float = 6 * 3600) -> int:
         while not settings()["paused"] and n < 50:
             if status()["running"]:
                 break  # the daemon took over
+            try:  # a finished goal step queues the next one, so goals move on without the daemon too
+                from . import goals
+
+                goals.tick()
+            except Exception as e:
+                log(f"goals tick failed: {type(e).__name__}")
             task = business.claim_task()
             if task:
                 _run_task(task)

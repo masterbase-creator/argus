@@ -58,7 +58,8 @@
   - [The coding teammate](#7-the-coding-teammate)
   - [Finding and winning clients](#8-finding-and-winning-clients)
   - [Agent skills](#9-agent-skills)
-  - [Five ways to use Argus](#10-five-ways-to-use-argus)
+  - [Autopilot: goals, watches, evidence, skills, models](#10-autopilot-goals-watches-evidence-skills-models)
+  - [Five ways to use Argus](#11-five-ways-to-use-argus)
 - [A tour of the web app](#a-tour-of-the-web-app)
 - [Terminal reference](#terminal-reference)
 - [Configuration](#configuration)
@@ -107,9 +108,10 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 | 🕸️ **Personal Intelligence Graph** | People, companies, projects, documents, sites, facts and events, connected, each with its sources; agents query it, you correct it |
 | 🗂️ **Knows you** | Profile, long-term memory, your taste, your own notes and documents, all encrypted locally |
 | 👥 **AI team** | 16 teammates on schedules, your own custom teammates and teams, each with its own chat thread |
+| 🛰️ **Autopilot** | Multi-day goals with checkpoints and budgets, watches that score changes for relevance, evidence with confidence and conflicts, a skill factory, and a model router |
 | 📋 **Board** | A kanban view of every job: to do, working, needs you, done |
 | ✅ **Approvals** | Nothing goes out without you: emails, posts, PRs, invites, payment links |
-| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 230+ tests |
+| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 290+ tests |
 | 🧩 **Plugs in anywhere** | Web app, terminal, MCP tools in Claude Code, an OpenAI-compatible API, or a Python library |
 
 ---
@@ -512,7 +514,32 @@ license doesn't allow copying are never downloaded; Argus has its own tools for 
 argus skills install    # or: sync / update
 ```
 
-### 10. Five ways to use Argus
+### 10. Autopilot: goals, watches, evidence, skills, models
+
+The **Autopilot** page is where Argus works on its own for days, and shows you why you can trust the result.
+
+- **Goals.** Give an objective ("Win 3 Berlin agency clients"). Argus plans it as steps, can form a temporary team
+  for it, and works through the steps in the background. The plan and progress are saved after every step, so a
+  crash, reboot or usage limit only pauses it. Each goal has a budget (runs, hours, model spend) and can wait for
+  things: a reply from someone, a number of hours, or your OK on its drafts. With review on, another teammate checks
+  each step; drafts stay held until the reviewer approves, then reach Approvals as usual. Goals show on the Board.
+- **Watches.** Watch a page, the news, a web search, your inbox or the graph ("new RFPs for brand design in
+  Germany"). The daemon checks them; every change is scored for relevance to your people, companies and goals. High
+  scores notify you; any alert can become a goal.
+- **Evidence.** Facts in reports and notes are kept as claims with their sources. Confidence grows when independent,
+  strong sources agree; disagreements are flagged ("2 sources disagree on Studio Nord's headcount"). Confirm or
+  reject a claim yourself. Reports and graph entries show their evidence.
+- **Skill factory.** Turn a finished run, a browser recording or a description into a reusable skill: a `SKILL.md`,
+  a helper script and its test. Argus tests it in the sandbox and installs it only after you approve it. Your 👎
+  feedback can improve a skill, and tasks you repeat show up as suggestions.
+- **Models.** The router picks a cheap, strong or local model for each kind of work, rests models that keep failing,
+  falls back to another, and shows calls and cost per model, kind and goal. "Local only" keeps private work on your
+  computer.
+
+Agents can use this too: `start_goal`, `goal_status`, `watch_create`, `watch_alerts`, `evidence_for`, `check_claims`
+and `draft_skill`. Starting a goal, creating a watch and drafting a skill need your OK after outside content.
+
+### 11. Five ways to use Argus
 
 | Way | Start it | Good for |
 |---|---|---|
@@ -910,6 +937,12 @@ argus/
   desktop.py        the desktop app: its own window and menu bar
   browser.py        the browser tools agents use (clients of BIP)
   bip/              BIP: browser host, sessions, policy, recording, live view API, SDK
+  graph.py          the Personal Intelligence Graph
+  goals.py          long-running goals: plans, checkpoints, budgets, waits, review, temporary teams
+  watches.py        monitoring: watches, relevance scoring, alerts
+  evidence.py       claims, sources, confidence and conflicts
+  skillfactory.py   drafting, testing and installing new skills
+  router.py         model routing: tiers, privacy, cooldowns, usage and cost
   mcp_server.py     MCP server for Claude Code
   api.py            OpenAI-compatible API
   cli.py            the `argus` command

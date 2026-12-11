@@ -10,6 +10,7 @@ const BUILTIN = {
   leads: { label: "Leads", icon: "target" },
   browser: { label: "Browser", icon: "globe" },
   graph: { label: "Graph", icon: "share" },
+  autopilot: { label: "Autopilot", icon: "radar" },
 };
 const MENU_ICONS = ["message", "sparkles", "bulb", "book", "edit", "code", "chart", "globe", "mail", "megaphone", "microscope",
   "target", "wallet", "calendar", "users", "user", "kanban", "clipboard", "news", "heart", "shield", "terminal", "layers", "bookmark"]

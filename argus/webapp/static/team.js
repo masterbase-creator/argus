@@ -62,7 +62,7 @@ function until(iso) {
   if (s < 86400 && d.getDate() === new Date().getDate()) return "today " + d.toTimeString().slice(0, 5);
   return d.toLocaleDateString(undefined, { weekday: "short" }) + " " + d.toTimeString().slice(0, 5);
 }
-const agentById = (id) => (T.data?.agents || []).find(a => a.id === id);
+const agentById = (id) => (T.data?.agents || []).find(a => a.id === id) || (T.mates || []).find(a => a.id === id);
 const agentName = (id) => agentById(id)?.title || (id === "monitor" ? "Uptime monitor" : id === "owner" ? "You" : id);
 function agentIcon(a, size) { return h("span", { class: "ag-ic " + (HUES[a?.dept] || "h-slate") + (size ? " " + size : "") }, icon(a?.icon || "activity", size === "lg" ? null : "sm")); }
 function switchEl(on, onchange, title) {
@@ -103,6 +103,7 @@ async function render(soft) {
   if (T.view === "leads") return renderLeads(soft);
   if (T.view === "browser" && window.renderBrowser) return renderBrowser(soft);
   if (T.view === "graph" && window.renderGraph) return renderGraph(soft);
+  if (T.view === "autopilot" && window.renderAutopilot) return renderAutopilot(soft);
   if (T.view === "mate") return renderMate(soft);
 }
 function pageHead(title, sub, ...right) {
@@ -636,7 +637,7 @@ async function renderApprovals(soft) {
 const AUTO_TAG = (it) => it.auto ? h("span", { class: "pilltag allow", title: "Carried out automatically under full authority", text: "auto" }) : null;
 const KIND = { email: ["mail", "Email"], post: ["megaphone", "Post"], tool: ["terminal", "Action"], question: ["help", "Question"], alert: ["bell", "Alert"],
   github: ["git", "GitHub"], pr: ["git", "Pull request"], slack: ["hash", "Slack"], event: ["calendar", "Meeting"],
-  reddit: ["radar", "Reddit"], x: ["x2", "X"], meta: ["share", "Facebook/Instagram"], payment: ["card", "Payment link"] };
+  reddit: ["radar", "Reddit"], x: ["x2", "X"], meta: ["share", "Facebook/Instagram"], payment: ["card", "Payment link"], skill: ["sparkles", "New skill"] };
 
 function approvalItem(it) {
   const a = agentById(it.agent); const p = it.payload; const [kic, klabel] = KIND[it.kind] || ["sparkles", it.kind];
@@ -734,6 +735,14 @@ function approvalItem(it) {
       h("div", { class: "mail" }, h("label", { class: "mrow" }, h("span", { text: `Price (${p.currency.toUpperCase()})` }), amt), h("small", { class: "muted", text: `Quantity ${p.quantity}.` + (p.lead_id ? ` For lead #${p.lead_id}.` : "") + " Creates a link in Stripe; no money moves until the customer pays. The agent then sends it to them." })),
       h("div", { class: "ob-actions" }, h("button", { class: "btn primary", onclick: () => approve({ amount: amt.value }, "Payment link created ✓") }, icon("card", "sm"), "Approve & create link"), h("button", { class: "btn ghost", onclick: reject }, "Reject"),
         h("span", { class: "sandbox-note" }, icon("shield", "sm"), "Payment links always wait for you")));
+  } else if (it.kind === "skill") {
+    const TEST = { passed: "Its test passed in the sandbox.", not_run: "Not tested: no sandbox here.", none: "A procedure: no code to test." };
+    card.append(h("div", { class: "ob-title", text: it.title }), h("p", { class: "muted small", text: p.description }),
+      h("p", { class: "small" }, icon(p.test === "passed" ? "check" : "alert", "sm"), " " + (TEST[p.test] || p.test), ` Files: ${(p.files || []).join(", ")}.`),
+      h("details", { class: "pr-diff" }, h("summary", {}, icon("file", "sm"), "SKILL.md"), h("pre", { class: "ob-pre", text: p.skill_md || "" })),
+      h("div", { class: "ob-actions" }, h("button", { class: "btn primary", onclick: () => approve({}, "Skill installed ✓") }, icon("sparkles", "sm"), "Approve & install"),
+        h("button", { class: "btn ghost", onclick: reject }, "Reject"),
+        h("button", { class: "btn ghost", onclick: () => window.apOpen && apOpen("factory") }, "Open in Skill factory")));
   } else {
     card.append(h("div", { class: "ob-title", text: it.title }), h("p", { class: "muted", text: p.summary || "" }),
       h("div", { class: "ob-actions" }, h("button", { class: "btn", onclick: () => approve({}, "Acknowledged") }, icon("check", "sm"), "Acknowledge")));

@@ -45,7 +45,9 @@ function boardCard(c) {
   const status = c.status === "failed" ? h("span", { class: "pilltag deny", text: "Didn't finish" })
     : c.status === "running" ? h("span", { class: "pilltag running" }, h("span", { class: "spin" }), "Working")
     : c.status === "pending" ? h("span", { class: "pilltag ask", text: c.tainted ? "Review carefully" : "Waiting" })
-    : c.status === "ok" ? h("span", { class: "pilltag allow" }, icon("check", "sm"), "Done") : null;
+    : c.status === "ok" ? h("span", { class: "pilltag allow" }, icon("check", "sm"), "Done")
+    : c.kind === "goal" ? h("span", { class: "pilltag " + (c.status === "needs_you" ? "ask" : c.status === "done" ? "allow" : "running") },
+        `${c.progress.done}/${c.progress.total} steps`) : null;
   const meta = h("div", { class: "card-meta" },
     h("span", { class: "muted", text: c.status === "queued" && c.when > new Date().toISOString() ? until(c.when) : ago(c.when) }),
     c.files?.length ? h("span", { class: "pilltag muted-pill", title: c.files.join(", ") }, icon("file", "sm"), String(c.files.length)) : null,
@@ -60,6 +62,7 @@ function boardCard(c) {
 function openCard(c) {
   if (c.kind === "approval") return showView("approvals");
   if (c.kind === "task") return window.openMate ? openMate(c.agent) : null;
+  if (c.kind === "goal") return window.apOpen ? apOpen("goals", c.goal) : null;
   modal(async (box, close) => {
     box.classList.add("wide");
     const body = h("div", { class: "md" }, h("p", { class: "muted", text: "Loading…" }));
@@ -67,8 +70,19 @@ function openCard(c) {
       h("h2", { text: c.title }), body);
     const r = await api("/api/team/runs/" + encodeURIComponent(c.id));
     renderMd(body, r.report || r.error || "_No report._");
-    box.append(...[fileChips(r.files),
+    const ev = h("div", {});
+    box.append(...[fileChips(r.files), ev,
       h("div", { class: "modal-actions" },
+        h("button", { class: "btn ghost", title: "The claims in this report, their sources and confidence, and any conflicts", onclick: async (e) => {
+          e.currentTarget.disabled = true; ev.replaceChildren(h("p", { class: "muted", text: "Finding the claims…" }));
+          const d = await api(`/api/evidence/report/${encodeURIComponent(c.id)}`, { method: "POST", body: {} });
+          ev.replaceChildren(h("div", { class: "section-title", text: "Evidence" }), ...(d.claims?.length ? d.claims.map(x => apClaim(x, true))
+            : [h("p", { class: "muted", text: d.error || "No checkable claims found (or no model to read them)." })])); } }, icon("shield", "sm"), "Evidence"),
+        h("button", { class: "btn ghost", title: "Turn this job into a reusable skill (you approve it first)", onclick: async (e) => {
+          e.currentTarget.disabled = true; toast("Writing a skill from this run…");
+          const d = await api("/api/factory", { method: "POST", body: { run: c.id } });
+          if (d.error) return toast(d.error, true);
+          close(); apOpen("factory"); apDraft(d); } }, icon("sparkles", "sm"), "Save as skill"),
         r.outbox?.length ? h("button", { class: "btn", onclick: () => { close(); showView("approvals"); } }, icon("inbox", "sm"), `${r.outbox.length} in Approvals`) : null,
         window.openMate ? h("button", { class: "btn primary", onclick: () => { close(); openMate(c.agent); } }, icon("message", "sm"), "Open chat with " + c.agent_title) : null)].filter(Boolean));
   });

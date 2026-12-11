@@ -51,7 +51,7 @@ def build_server() -> FastMCP:
             if not ok:
                 return f"Refused by Argus policy: {reason}"
             business.set_context(agent=cfg.get("team_agent") or "owner", tainted=state["tainted"],
-                                 run_id=cfg.get("team_run"), depth=int(cfg.get("team_depth") or 0))
+                                 run_id=cfg.get("team_run"), depth=int(cfg.get("team_depth") or 0), hold=bool(cfg.get("hold_review")))
             result = skills.call_skill(name, kwargs)
             if security.TOOL_RISK.get(name) in security.UNTRUSTED_OUTPUT:
                 state["tainted"] = True

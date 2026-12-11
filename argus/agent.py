@@ -35,7 +35,7 @@ IMAGE_EXT = {".png", ".jpg", ".jpeg", ".gif", ".webp"}
 # (tool, args_json, reason) -> True to approve, False to refuse, or a message meaning "not now" (team agents run
 # unattended, so their approver queues the request in the owner's outbox and returns where it went).
 Approver = Callable[[str, str, str], "bool | str"]
-AGENT_CFG_KEYS = ("team_agent", "team_run", "team_depth", "only_tools", "policy", "tool_policy", "exec_after_taint", "taint_escalation")
+AGENT_CFG_KEYS = ("team_agent", "team_run", "goal_tag", "hold_review", "team_depth", "only_tools", "policy", "tool_policy", "exec_after_taint", "taint_escalation")
 
 
 class Agent:
@@ -137,7 +137,8 @@ class Agent:
         from . import business
 
         business.set_context(agent=self.cfg.get("team_agent") or "owner", tainted=self.tainted,
-                             run_id=self.cfg.get("team_run"), depth=int(self.cfg.get("team_depth") or 0))
+                             run_id=self.cfg.get("team_run"), depth=int(self.cfg.get("team_depth") or 0),
+                             hold=bool(self.cfg.get("hold_review")))
 
     # ------------------------------------------------------------------ LiteLLM backend
     def _user_content(self, text: str, attachments: list[str]):
@@ -207,6 +208,7 @@ class Agent:
                 return
 
             full = litellm.stream_chunk_builder(chunks, messages=kw["messages"])
+            self._meter(full)
             msg = full.choices[0].message
             calls = msg.tool_calls or []
             entry = {"role": "assistant", "content": msg.content or ""}
@@ -252,6 +254,24 @@ class Agent:
         except Exception:
             return False
 
+    def _meter(self, resp) -> None:
+        """Count tokens and cost per model for the router's usage view (and a goal's budget)."""
+        try:
+            import litellm
+
+            from . import router
+
+            u = getattr(resp, "usage", None)
+            try:
+                cost = float(litellm.completion_cost(completion_response=resp) or 0)
+            except Exception:
+                cost = 0.0
+            router.record(self.model, "agent" if self.cfg.get("team_agent") else "chat", tag=self.cfg.get("goal_tag") or "",
+                          tokens_in=getattr(u, "prompt_tokens", 0) or 0, tokens_out=getattr(u, "completion_tokens", 0) or 0,
+                          cost=cost)
+        except Exception:
+            pass
+
     # ------------------------------------------------------------------ auto memory
     def _auto_memory(self, user_text: str) -> None:
         """Extract lasting facts from the USER's own words only (never from tool/web content)."""
@@ -259,7 +279,7 @@ class Agent:
                   "for future conversations (identity, preferences, goals, ongoing projects, constraints). Ignore "
                   "one-off requests. Reply with a JSON array of short strings, or [] if none.\n\n"
                   f"User message:\n{user_text[:4000]}")
-        out = skills.helper_llm(prompt, max_tokens=300)
+        out = skills.helper_llm(prompt, max_tokens=300, private=True)  # your own words: a local model if you have one
         if not out:
             return
         try:

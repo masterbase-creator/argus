@@ -20,9 +20,26 @@ include breaking changes.
   browsing and your chats (plus "Learn from chats" with the helper model). Browse, search, see a connection map, and
   correct it: edit, merge, link, unlink, delete (never re-added). Tools `graph_search`, `graph_about`, `graph_path`,
   `graph_remember` for the chat and every teammate.
+- **Autopilot** page and engine:
+  - **Goals** (`argus/goals.py`): objectives planned as steps and worked through by the daemon for days, with a
+    checkpoint after every step, budgets (runs, hours, model spend), waits (hours, your OK, an email from someone),
+    pause/resume/cancel/skip/re-plan, and Goal cards on the Board. Tools `start_goal`, `goal_status`.
+  - **Dynamic teams and review**: a goal can form a temporary team, retired when it ends; with review on, another
+    teammate checks each step and its drafts are held until approved, or sent back once with feedback.
+  - **Watches** (`argus/watches.py`): pages, news, web searches, inbox and graph, scored for relevance to your graph,
+    goals and company; alerts notify you and can become goals. Tools `watch_create`, `watch_alerts`.
+  - **Evidence** (`argus/evidence.py`): claims with sources, confidence and conflicts, extracted from reports and
+    notes; confirm or reject. Tools `evidence_for`, `check_claims`; Evidence on reports and in the graph.
+  - **Skill factory** (`argus/skillfactory.py`): skills from a run, a browser recording, a description or feedback,
+    tested in the sandbox and installed after your approval. Tool `draft_skill`; "Save as skill" on reports and in
+    the Browser.
+  - **Model router** (`argus/router.py`, `router:` config): cheap/strong/local tiers by kind of work, privacy modes,
+    rest for failing models, fall-back, and usage and cost per model, kind and goal. The helper model now goes
+    through it, and a team run that fails retries once on another brain when fall-back is on.
 - Argus is now positioned as a Personal Digital Workforce + Personal Intelligence Graph.
 
 ### Fixed
+- Tests never start a real `argus team drain` any more.
 - Claude Code's tool server and Argus no longer fight over one Chrome profile: every process is a client of the host.
 
 ## [0.3.0] - 2026-12-12

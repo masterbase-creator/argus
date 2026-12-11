@@ -86,25 +86,18 @@ def helper_model() -> str | None:
     return None if not m or m.startswith("claude-code") else m
 
 
-def helper_llm(prompt: str, model: str | None = None, max_tokens: int = 800) -> str | None:
-    """Ask the helper model a one-shot question. Returns None if no usable model."""
+def helper_llm(prompt: str, model: str | None = None, max_tokens: int = 800, kind: str = "extract",
+               private: bool = False) -> str | None:
+    """Ask a model a one-shot question. Without `model`, the router picks one for `kind` (cheap for extraction, strong
+    for planning, local for private text) and falls back to the next on an error. Returns None if no usable model."""
+    from . import router
+
+    if model is None and router.settings()["enabled"]:
+        return router.complete(kind, prompt, private=private, max_tokens=max_tokens)
     model = model or helper_model()
     if not model:
         return None
-    import litellm
-
-    try:
-        r = litellm.completion(
-            model=model,
-            messages=[{"role": "user", "content": prompt}],
-            max_tokens=max_tokens,
-            api_base=_cfg().get("api_base") if model == _cfg().get("model") else None,
-            drop_params=True,
-        )
-        text = r.choices[0].message.content or ""
-        return re.sub(r"<think>.*?</think>", "", text, flags=re.S).strip()
-    except Exception:
-        return None
+    return router.complete(kind, prompt, private=private, max_tokens=max_tokens, model=model)
 
 
 # --------------------------------------------------------------------------- search (ddgs)
@@ -638,3 +631,7 @@ def call_skill(name: str, args: dict | str | None) -> str:
 from . import business  # noqa: E402,F401  (registers the CRM, email, outbox and team skills)
 from . import browser  # noqa: E402,F401  (registers the real-browser tools)
 from . import graph  # noqa: E402,F401  (registers the Personal Intelligence Graph tools)
+from . import goals  # noqa: E402,F401  (long-running goals)
+from . import watches  # noqa: E402,F401  (watches and alerts)
+from . import evidence  # noqa: E402,F401  (claims, confidence, contradictions)
+from . import skillfactory  # noqa: E402,F401  (drafting and testing new skills)

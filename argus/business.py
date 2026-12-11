@@ -90,12 +90,15 @@ FAIL_RE = re.compile(r"^(Unknown or disabled tool|Invalid JSON|Bad arguments|Arg
 _ctx = threading.local()
 
 
-def set_context(agent: str = "owner", tainted: bool = False, run_id: str | None = None, depth: int = 0) -> None:
-    _ctx.v = {"agent": agent, "tainted": bool(tainted), "run_id": run_id, "depth": depth}
+def set_context(agent: str = "owner", tainted: bool = False, run_id: str | None = None, depth: int = 0,
+                hold: bool = False) -> None:
+    """`hold`: the run is a goal step that a teammate reviews first, so what it drafts waits for that review before
+    it reaches Approvals."""
+    _ctx.v = {"agent": agent, "tainted": bool(tainted), "run_id": run_id, "depth": depth, "hold": bool(hold)}
 
 
 def ctx() -> dict:
-    return getattr(_ctx, "v", None) or {"agent": "owner", "tainted": False, "run_id": None, "depth": 0}
+    return getattr(_ctx, "v", None) or {"agent": "owner", "tainted": False, "run_id": None, "depth": 0, "hold": False}
 
 
 def _clean(value, limit: int = 300) -> str:
@@ -158,6 +161,7 @@ def outbox_add(kind: str, title: str, payload: dict, agent: str | None = None, t
     agent = agent or c["agent"]
     tainted = c["tainted"] if tainted is None else tainted
     run_id = run_id if run_id is not None else c["run_id"]
+    held = bool(c.get("hold")) and kind != "question" and run_id == c["run_id"]
 
     def add(box):
         box.setdefault("next", 1)
@@ -167,7 +171,7 @@ def outbox_add(kind: str, title: str, payload: dict, agent: str | None = None, t
         if sum(1 for i in items if i["agent"] == agent and i["status"] == "pending") >= MAX_PENDING_PER_AGENT:
             raise BusinessError(f"{agent} already has {MAX_PENDING_PER_AGENT} items waiting for the owner")
         item = {"id": box["next"], "kind": kind, "agent": agent, "title": title[:200], "payload": payload,
-                "status": "pending", "tainted": bool(tainted), "run_id": run_id, "created": _now()}
+                "status": "review" if held else "pending", "tainted": bool(tainted), "run_id": run_id, "created": _now()}
         box["next"] += 1
         items.append(item)
         done = [i for i in items if i["status"] != "pending"]
@@ -177,12 +181,27 @@ def outbox_add(kind: str, title: str, payload: dict, agent: str | None = None, t
         return item
 
     item = store().update("outbox", add, {})
-    if kind in AUTO_KINDS and agent != "owner" and authority(agent) == "full" and not payload.get("manual"):
+    if kind in AUTO_KINDS and agent != "owner" and authority(agent) == "full" and not payload.get("manual") and not held:
         try:
             item = approve(item["id"], auto=True)
         except Exception:
             item = outbox_item(item["id"]) or item  # left pending, with the error, for you to look at
     return item
+
+
+def release_held(run_ids: list[str], ok: bool, note: str = "") -> list[int]:
+    """A reviewer passed (or sent back) a goal step: its drafts move on to Approvals, or are withdrawn."""
+    out = []
+
+    def upd(box):
+        for i in box.get("items", []):
+            if i.get("run_id") in run_ids and i["status"] == "review":
+                i.update(status="pending", reviewed=note[:300] or "Checked by a teammate") if ok else \
+                    i.update(status="rejected", decided=_now(), result=("Sent back in review: " + note)[:500])
+                out.append(i["id"])
+
+    store().update("outbox", upd, {})
+    return out
 
 
 def _set_item(item_id: int, **fields) -> dict:
@@ -258,6 +277,11 @@ def approve(item_id: int, edits: dict | None = None, auto: bool = False) -> dict
                        f"Owner's answer: {answer_text}\n\nContinue your work with this answer.",
                        source="owner", tainted=item["tainted"], depth=0)
             return outbox_item(item_id)
+        if item["kind"] == "skill":  # a drafted skill (skillfactory): approving installs that version
+            from . import skillfactory
+
+            sk = skillfactory.install(int(p["draft"]), int(p.get("version") or 0))
+            return _set_item(item_id, status="done", decided=_now(), result=f"Installed the skill {sk['name']}.")
         from . import connectors
 
         if item["kind"] in connectors.KINDS:
@@ -274,6 +298,13 @@ def reject(item_id: int, note: str = "") -> dict:
     note = _clean(note, 500)
     security.AuditLog(store()).record("outbox_reject", item=item_id, kind=item["kind"], agent=item["agent"], title=item["title"])
     _set_item(item_id, status="rejected", decided=_now(), result=note)
+    if item["kind"] == "skill":
+        from . import skillfactory
+
+        try:
+            skillfactory.reject(int(item["payload"]["draft"]))
+        except Exception:
+            pass
     if note and item["kind"] in ("email", "post", "tool", "github", "pr", "slack", "event", "reddit", "x", "meta", "payment"):
         queue_task(item["agent"], f"The owner rejected your {item['kind']} #{item_id} ({item['title']}) with this "
                    f"feedback: {note}\nLearn from it; redo the work if it still makes sense.",
@@ -289,7 +320,7 @@ def tasks() -> list[dict]:
 
 def queue_task(agent: str, text: str, source: str = "owner", tainted: bool = False, depth: int = 0,
                run_id: str | None = None, *, not_before: str | None = None, resume: dict | None = None,
-               thread: bool = False) -> dict:
+               thread: bool = False, extra: dict | None = None) -> dict:
     def add(q):
         q.setdefault("next", 1)
         items = q.setdefault("items", [])
@@ -303,6 +334,9 @@ def queue_task(agent: str, text: str, source: str = "owner", tainted: bool = Fal
             t["resume"] = resume
         if thread:
             t["thread"] = True
+        for k, v in (extra or {}).items():  # goal steps: {"goal": id, "review": bool}
+            if k in ("goal", "review", "watch", "skill"):
+                t[k] = v
         q["next"] += 1
         items.append(t)
         finished = [x for x in items if x["status"] in ("done", "failed", "cancelled")]

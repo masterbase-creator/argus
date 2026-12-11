@@ -29,8 +29,8 @@ from .skills import skill
 TYPES = ("person", "company", "project", "document", "site", "topic", "fact", "event", "place")
 RELATIONS = ("works_at", "knows", "owns", "member_of", "part_of", "about", "mentions", "visited", "wrote",
              "attended", "located_in", "customer_of", "competitor_of", "interested_in", "related_to")
-SOURCE_KINDS = ("you", "chat", "email", "crm", "note", "memory", "browse", "report", "agent")
-UNTRUSTED = {"browse", "report", "agent", "email", "crm"}
+SOURCE_KINDS = ("you", "chat", "email", "crm", "note", "memory", "browse", "report", "agent", "watch")
+UNTRUSTED = {"browse", "report", "agent", "email", "crm", "watch"}
 ME = "me"
 MAX_SOURCES = 12
 KEY = "graph"
@@ -597,12 +597,12 @@ TEXT:
 """
 
 
-def learn(text: str, src: dict, model: str | None = None) -> dict:
+def learn(text: str, src: dict, model: str | None = None, private: bool = False) -> dict:
     """Have the helper model pull entities, relations and facts out of a text and add them, with provenance."""
     text = str(text or "")[:12000]
     if not text.strip():
         return {"entities": 0, "relations": 0, "facts": 0}
-    raw = skills.helper_llm(LEARN_PROMPT + text, model=model, max_tokens=1500)
+    raw = skills.helper_llm(LEARN_PROMPT + text, model=model, max_tokens=1500, kind="extract", private=private)
     if not raw:
         raise GraphError("no helper model is set up (helper_model in the config, or a main model)")
     m = re.search(r"\{.*\}", raw, re.S)
@@ -658,7 +658,8 @@ def learn_from_chats(limit: int = 10) -> dict:
         key = f"learned:{c['id']}:{c['updated']}"
         if key in done:
             continue
-        r = learn(c["text"], source("chat", f"conv:{c['id']}", c.get("title") or "A chat", c["text"][:300], "owner"))
+        r = learn(c["text"], source("chat", f"conv:{c['id']}", c.get("title") or "A chat", c["text"][:300], "owner"),
+                  private=True)
         _update(lambda g: g["synced"].__setitem__(key, 1))
         for k in ("entities", "relations", "facts"):
             total[k] += r[k]
@@ -757,6 +758,17 @@ def graph_remember(name: str, type: str = "topic", relation: str = "", to: str =
         return None
 
     err = _update(go)
+    if fact and not err:  # the evidence engine records it as a claim and says if it contradicts what's known
+        try:
+            from . import evidence
+
+            for c in evidence.learn(f"{name}: {fact}", src):
+                if c["status"] == "conflict":
+                    out.append("WARNING: this disagrees with " + ", ".join(
+                        f"claim #{r['id']} ({c['attribute']}: {r['value']})" for r in c.get("rivals", []))
+                        + "; check the sources (evidence_for) before relying on it")
+        except Exception:
+            pass
     return err or "Saved to the graph: " + "; ".join(out)
 
 

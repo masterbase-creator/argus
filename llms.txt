@@ -26,7 +26,11 @@ Key facts:
 - No Argus account, no telemetry, no outside server. Data is encrypted on disk with the key in the OS keychain.
 - Security: code runs in a sandbox (Docker, macOS Seatbelt or Linux bubblewrap) with no network; prompt-injection
   tracking (taint) makes risky actions wait for approval after reading outside content; SSRF guard; secret
-  redaction; tamper-evident audit log; about 200 security, behaviour and web tests.
+  redaction; tamper-evident audit log; about 300 security, behaviour and web tests.
+- Autopilot: multi-day goals with checkpoints, budgets, waits, temporary teams and peer review; watches that score
+  page, news, search, inbox and graph changes for relevance; evidence with sources, confidence and conflicts; a skill
+  factory that tests new skills in the sandbox and installs them after your approval; a model router (cheap, strong
+  and local tiers, privacy modes, fall-back, cost per goal).
 - Interfaces: web app, terminal (`argus`), MCP tools for Claude Code, an OpenAI-compatible API, and a Python library.
 - Connections: email (IMAP/SMTP), GitHub, Stripe payment links, Slack, calendar, Reddit, Hacker News, X,
   Facebook and Instagram. All tokens stay encrypted and are never sent to a model.

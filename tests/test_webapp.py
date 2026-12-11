@@ -218,7 +218,7 @@ def test_claude_status_is_cached_and_survives_a_failed_check(monkeypatch):
 def test_menu_is_yours_and_leads_is_hidden_by_default(web):
     login(web)
     menu = web.get("/api/state").json()["menu"]
-    assert [m["id"] for m in menu if m["show"]] == ["chat", "team", "board", "approvals", "browser", "graph"]
+    assert [m["id"] for m in menu if m["show"]] == ["chat", "team", "board", "approvals", "browser", "graph", "autopilot"]
     items = [{"id": "board", "kind": "view", "show": True},
              {"id": "c_writer1", "kind": "chat", "label": "Writing coach", "icon": "edit", "persona": "teacher",
               "prompt": "Help me write LinkedIn posts in my voice."},

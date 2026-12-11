@@ -82,9 +82,11 @@ web app, the terminal, Claude Code or the API.
    (`business.outbox_add`) instead of running, and minor requests (memory, profile, images) are declined on the spot.
    Code runs in the sandbox only if nothing untrusted is in the conversation.
 4. **Hand-offs.** A teammate can `delegate` to another (max 3 hops, 5 per run).
-5. **Report.** The final answer becomes a run report in `reports.py`, appears in the teammate's chat thread and on the
+5. **Goals.** If the task belongs to a goal, its model use is tagged with the goal (budgets), and with review on its
+   drafts are held (`review` status) until `goals.tick()` has the reviewer approve them.
+6. **Report.** The final answer becomes a run report in `reports.py`, appears in the teammate's chat thread and on the
    Board, and stays searchable forever.
-6. **Approval.** When you approve an item, `business.approve()` performs it exactly once (atomic status change).
+7. **Approval.** When you approve an item, `business.approve()` performs it exactly once (atomic status change).
 
 ---
 
@@ -125,6 +127,11 @@ All modules live in `argus/`.
 | `bip/host.py` | ~300 | The one browser host per install: REST + WebSocket on 127.0.0.1 with a token; started on demand, stops when idle |
 | `bip/client.py` | ~200 | The SDK (tools, web app, your scripts); starts the host under a lock so there is only ever one |
 | `bip/policy.py` | ~180 | Network guard, allowed/blocked/ask site lists, download rules, card detection, the "asks first" rules |
+| `goals.py` | ~730 | Long-running goals: a planned list of steps, a checkpoint saved after every step, budgets (runs, hours, model spend), waits (hours, approvals, an email from someone), review by another teammate with drafts held until approved, temporary teams; `tick()` advances them from the daemon |
+| `watches.py` | ~480 | Monitoring: page, news, web search, inbox and graph watches; diffs against the last check; relevance scoring from the graph, goals and company profile (plus the helper model); alerts that become graph events or goals |
+| `evidence.py` | ~400 | Claims (subject, attribute, value) with sources; confidence from independent sources weighted by kind; conflict detection with number and synonym normalisation; your confirm/reject; extraction from reports and notes |
+| `skillfactory.py` | ~350 | Drafts skills from a run, a browser recording, a description or feedback; tests the helper script in the sandbox; installs only after approval through the outbox |
+| `router.py` | ~290 | Model routing: cheap/strong/local tiers per kind of work, privacy modes, cooldown of failing models, fall-back, and metering of calls, tokens and cost per day, model, kind and goal |
 | `desktop.py` | ~150 | Entry point of the desktop app; the same executable also acts as the CLI, the MCP server and the sandbox's Python |
 
 ---

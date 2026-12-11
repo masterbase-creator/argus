@@ -186,6 +186,10 @@ const TOOLS = {
   browser_screenshot: ["image", "Took a screenshot", "Taking a screenshot"], browser_close: ["globe", "Closed the browser", "Closing the browser"],
   graph_search: ["share", "Searched your graph", "Searching your graph"], graph_about: ["share", "Looked up your graph", "Looking it up in your graph"],
   graph_path: ["share", "Traced a connection", "Tracing a connection"], graph_remember: ["share", "Added to your graph", "Adding to your graph"],
+  start_goal: ["target", "Started a goal", "Starting a goal"], goal_status: ["target", "Checked the goals", "Checking the goals"],
+  watch_create: ["radar", "Set a watch", "Setting a watch"], watch_alerts: ["radar", "Read the alerts", "Reading the alerts"],
+  evidence_for: ["shield", "Looked at the evidence", "Looking at the evidence"], check_claims: ["shield", "Checked the claims", "Checking the claims"],
+  draft_skill: ["sparkles", "Drafted a skill", "Drafting a skill"],
 };
 const toolInfo = (n) => TOOLS[n] || ["sparkles", n || "Used a tool", "Working"];
 const VERB = { run_python: "run Python code", run_shell: "run a shell command", remember: "save this to your memory",
@@ -781,7 +785,7 @@ document.addEventListener("keydown", (e) => {
   setThink(store.get("think", false));
   await loadState(); await loadConvs();
   const m = location.hash.match(/^#c\/([a-f0-9]{16})$/);
-  const v = location.hash.match(/^#(team|board|approvals|leads|browser|graph)(\?.*)?$/);
+  const v = location.hash.match(/^#(team|board|approvals|leads|browser|graph|autopilot)(\?.*)?$/);
   const mate = location.hash.match(/^#mate\/([a-z0-9_-]{1,40})$/);
   if (m) openConv(m[1]);
   else if (mate && window.openMate) { showWelcome(true); openMate(mate[1]); }

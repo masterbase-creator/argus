@@ -67,7 +67,7 @@ def _menu(win) -> list:
                       MenuAction("Reload", js("location.reload()"))]),
         Menu("Go", [MenuAction("Chat", view("chat")), MenuAction("Team", view("team")),
                     MenuAction("Board", view("board")), MenuAction("Approvals", view("approvals")),
-                    MenuAction("Leads", view("leads")), MenuAction("Browser", view("browser")), MenuAction("Graph", view("graph"))]),
+                    MenuAction("Leads", view("leads")), MenuAction("Browser", view("browser")), MenuAction("Graph", view("graph")), MenuAction("Autopilot", view("autopilot"))]),
         Menu("You", [MenuAction("Profile", drawer("profile")), MenuAction("Memory", drawer("memory")),
                      MenuAction("Knowledge", drawer("notes")), MenuAction("Skills", drawer("skills")),
                      MenuSeparator(), MenuAction("Security and privacy", js("openSecurity()"))]),

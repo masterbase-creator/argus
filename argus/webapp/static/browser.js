@@ -80,6 +80,11 @@ function brControls(info) {
   if (st === "suspended" || st === "crashed") kids.push(b("Resume", "play", "resume", true));
   if (st !== "closed") kids.push(b("Suspend", "moon", "suspend", false, "Free its memory; it resumes where it was"), b("Close", "x", "close"));
   kids.push(b("Replay", "clock", "replay", false, "Re-run its recording in a new session, stopping before anything that needs your OK"));
+  kids.push(h("button", { class: "btn small ghost", title: "Turn this recording into a reusable skill (you approve it first)", onclick: async (e) => {
+    e.currentTarget.disabled = true; toast("Writing a skill from this recording…");
+    const d = await api("/api/factory", { method: "POST", body: { recording: info.id } });
+    if (d.error) { e.currentTarget.disabled = false; return toast(d.error, true); }
+    apOpen("factory"); apDraft(d); } }, icon("sparkles", "sm"), "Save as skill"));
   ctl.replaceChildren(...kids);
   const title = $("brTitle");
   if (title) title.replaceChildren(h("b", { text: info.task || info.name }),

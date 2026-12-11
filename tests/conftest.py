@@ -17,6 +17,12 @@ def isolated(tmp_path, monkeypatch):
 
     skills._STORE = None
     security._REGISTERED.clear()
+    from argus import router
+
+    monkeypatch.setattr(router, "_available", lambda: [])  # no real Claude/Ollama checks: just the configured model
+    from argus import team
+
+    monkeypatch.setattr(team, "kick", lambda: None)  # never start a real `argus team drain` (it would run real brains)
     cfg = load_config(model="test/model")
     skills.configure(cfg)
     yield cfg

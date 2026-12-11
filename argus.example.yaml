@@ -59,6 +59,16 @@ browser:                 # the real browser (BIP). Private addresses, file:// an
   record_frames: true    # with a small screenshot per step
   idle_minutes: 30       # the browser host stops after this long with nothing open
 
+# ---- Model router (also on Autopilot → Models) ----
+router:
+  enabled: true
+  cheap:                 # extract, classify, summarize, score. Empty = picked from your connected models
+  strong:                # plan, write, review, agent work
+  local:                 # e.g. ollama_chat/qwen3:4b, for private work
+  private: prefer_local  # prefer_local | local_only | any: where private work (your chats, memory) may go
+  cooldown_minutes: 5    # a failing model rests this long, doubling each time it fails again
+  kinds: {}              # per kind of work, e.g. {summarize: ollama_chat/qwen3:4b}
+
 # ---- Personal ----
 auto_memory: false       # learn facts from YOUR messages automatically (uses helper_model)
 save_sessions: true      # encrypted transcripts

@@ -228,6 +228,10 @@ TOOL_RISK = {
     "generate_image": "egress",
     # business / team tools (business.py)
     "graph_search": "net", "graph_about": "net", "graph_path": "net", "graph_remember": "record",
+    # goals, watches, evidence, skill factory: starting long-running work or a schedule is "persist" (asks after
+    # outside content); reading alerts and evidence returns outside text ("net")
+    "start_goal": "persist", "goal_status": "net", "watch_create": "persist", "watch_alerts": "net",
+    "evidence_for": "net", "check_claims": "net", "draft_skill": "persist",
     "check_inbox": "net", "read_email": "net", "crm_find": "net", "team_reports": "net", "check_site": "net",
     "crm_add_lead": "record", "crm_update_lead": "record", "delegate": "record",
     "draft_email": "queue", "draft_post": "queue", "ask_owner": "queue",

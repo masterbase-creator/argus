@@ -349,7 +349,7 @@ def _brain(groups: list[dict] | None = None) -> str | None:
 
 # The sidebar menu is yours: show, hide and reorder the built-in pages, and add your own entries, such as a chat
 # with Argus for one purpose (its own persona and opening instructions), a teammate, or one project's board.
-BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads", "browser", "graph")
+BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads", "browser", "graph", "autopilot")
 DEFAULT_MENU = [{"id": v, "kind": "view", "show": v != "leads"} for v in BUILTIN_MENU]
 MENU_KINDS = {"view", "chat", "mate", "board"}
 
@@ -1339,6 +1339,16 @@ def board(project: str = "", q: str = "", limit: int = 60):
             break
         before = page["next"]
 
+    from argus import goals as _goals
+
+    for c in _goals.board_cards():  # goals sit on the Board too, in the column of what they're doing now
+        if (not project or c.get("team") == project or (project == "company" and not c.get("team"))) and match(c["title"], c["summary"]):
+            c["project"] = c.get("team") or "company"
+            if c["col"] == "done":
+                done.insert(0, c)
+            else:
+                {"todo": todo, "working": working, "needs": needs}[c["col"]].insert(0, c)
+
     counts = {}
     for c in done:
         counts[c["project"]] = counts.get(c["project"], 0) + 1
@@ -1513,6 +1523,287 @@ async def graph_learn(request: Request):
         return await asyncio.to_thread(graph.learn_from_chats, 10)
     except graph.GraphError as e:
         return _graph_err(e)
+
+
+# --------------------------------------------------------------------------- engine: goals, router, watches, evidence, skill factory
+
+def _err(e: Exception, code: int = 400):
+    return JSONResponse({"error": security.redact(str(e))[:500]}, status_code=code)
+
+
+@app.get("/api/goals")
+def goals_list():
+    from argus import goals
+
+    return {"goals": [goals.view(g["id"]) for g in goals.goals()][:100], "teams": [t["id"] for t in team.teams()]}
+
+
+@app.post("/api/goals")
+async def goals_create(request: Request):
+    from argus import goals
+
+    b = await request.json()
+    steps = b.get("steps") if isinstance(b.get("steps"), list) else None
+    try:
+        g = goals.create(str(b.get("text") or ""), title=str(b.get("title") or ""), form_team=bool(b.get("form_team")),
+                         review=bool(b.get("review")), budget=b.get("budget") if isinstance(b.get("budget"), dict) else None,
+                         steps=steps)
+    except (goals.GoalError, ValueError) as e:
+        return _err(e)
+    if steps:
+        goals.tick()
+        team.kick()
+    return goals.view(g["id"])
+
+
+@app.get("/api/goals/{gid}")
+def goals_get(gid: int):
+    from argus import goals
+
+    try:
+        return goals.view(gid)
+    except goals.GoalError as e:
+        return _err(e, 404)
+
+
+@app.post("/api/goals/{gid}/{action}")
+async def goals_action(gid: int, action: str, request: Request):
+    from argus import goals
+
+    b = await request.json() if (await request.body()) else {}
+    try:
+        if action == "pause":
+            goals.pause(gid)
+        elif action == "resume":
+            goals.resume(gid)
+            team.kick()
+        elif action == "cancel":
+            goals.cancel(gid)
+        elif action == "skip":
+            goals.skip_step(gid, int(b.get("step") or 0))
+            team.kick()
+        elif action == "budget":
+            goals.set_budget(gid, b.get("budget") or {})
+        elif action == "replan":
+            await asyncio.to_thread(goals.plan, gid)
+            goals.tick()
+            team.kick()
+        elif action == "steps":
+            goals.set_plan(gid, b.get("steps") or [])
+            goals.tick()
+            team.kick()
+        else:
+            return _err(ValueError("unknown action"), 404)
+    except (goals.GoalError, ValueError) as e:
+        return _err(e)
+    return goals.view(gid)
+
+
+@app.delete("/api/goals/{gid}")
+def goals_delete(gid: int):
+    from argus import goals
+
+    try:
+        goals.delete(gid)
+    except goals.GoalError as e:
+        return _err(e, 404)
+    return {"ok": True}
+
+
+@app.get("/api/router")
+async def router_get():
+    from argus import router
+
+    return await asyncio.to_thread(router.overview)
+
+
+@app.patch("/api/router")
+async def router_set(request: Request):
+    from argus import router
+
+    try:
+        router.save_settings(await request.json())
+    except ValueError as e:
+        return _err(e)
+    return await asyncio.to_thread(router.overview)
+
+
+@app.get("/api/watches")
+def watches_list():
+    from argus import watches
+
+    return {"watches": watches.watches(), "alerts": watches.alerts(limit=150), "unread": watches.unread(),
+            "kinds": watches.KINDS}
+
+
+@app.post("/api/watches")
+async def watches_create(request: Request):
+    from argus import watches
+
+    b = await request.json()
+    try:
+        w = await asyncio.to_thread(watches.create, str(b.get("text") or ""), kind=str(b.get("kind") or ""),
+                                    target=str(b.get("target") or ""), every=int(b.get("every") or 0),
+                                    threshold=int(b.get("threshold") or watches.DEFAULT_THRESHOLD))
+    except (watches.WatchError, ValueError) as e:
+        return _err(e)
+    return w
+
+
+@app.patch("/api/watches/{wid}")
+async def watches_edit(wid: int, request: Request):
+    from argus import watches
+
+    try:
+        return watches.edit(wid, await request.json())
+    except (watches.WatchError, ValueError) as e:
+        return _err(e)
+
+
+@app.post("/api/watches/{wid}/check")
+async def watches_check(wid: int):
+    from argus import watches
+
+    try:
+        out = await asyncio.to_thread(watches.check, wid)
+    except watches.WatchError as e:
+        return _err(e, 404)
+    return {"alerts": out, "watch": watches.get(wid)}
+
+
+@app.delete("/api/watches/{wid}")
+def watches_delete(wid: int):
+    from argus import watches
+
+    watches.delete(wid)
+    return {"ok": True}
+
+
+@app.post("/api/alerts/{aid}/{action}")
+async def alerts_action(aid: int, action: str):
+    from argus import watches
+
+    try:
+        if action == "goal":
+            g = await asyncio.to_thread(watches.alert_to_goal, aid)
+            return {"goal": g["id"]}
+        if action in ("seen", "dismissed", "new"):
+            return watches.set_alert(aid, action)
+    except (watches.WatchError, ValueError) as e:
+        return _err(e)
+    return _err(ValueError("unknown action"), 404)
+
+
+@app.get("/api/evidence")
+def evidence_get(subject: str = "", report: str = ""):
+    from argus import evidence
+
+    if subject:
+        return {"claims": evidence.for_subject(subject[:200]), "stats": evidence.stats()}
+    if report:
+        return {"claims": evidence.for_report(report[:40]), "stats": evidence.stats()}
+    return {"conflicts": evidence.conflicts(), "stats": evidence.stats()}
+
+
+@app.post("/api/evidence/check")
+async def evidence_check(request: Request):
+    from argus import evidence
+
+    b = await request.json()
+    return {"results": await asyncio.to_thread(evidence.check, str(b.get("text") or "")[:12000])}
+
+
+@app.post("/api/evidence/claim")
+async def evidence_add(request: Request):
+    from argus import evidence, graph
+
+    b = await request.json()
+    try:
+        return evidence.add(str(b.get("subject") or ""), str(b.get("attribute") or ""), str(b.get("value") or ""),
+                            graph.source("you", "page", "You added this", str(b.get("value") or "")[:200], "owner"))
+    except ValueError as e:
+        return _err(e)
+
+
+@app.post("/api/evidence/claim/{cid}")
+async def evidence_verify(cid: int, request: Request):
+    from argus import evidence
+
+    b = await request.json()
+    try:
+        return evidence.verify(cid, str(b.get("verdict") or ""))
+    except ValueError as e:
+        return _err(e)
+
+
+@app.post("/api/evidence/report/{run_id}")
+async def evidence_report(run_id: str):
+    """Show the evidence for a report: extract its claims now if that hasn't happened yet."""
+    from argus import evidence, graph
+
+    found = evidence.for_report(run_id[:40])
+    if not found:
+        r = reports.get(run_id[:40])
+        if not r:
+            return _err(ValueError("no such report"), 404)
+        await asyncio.to_thread(evidence.learn, r.get("report") or "",
+                                graph.source("report", f"report:{r['id']}", f"Report by {r['agent']}", (r.get("report") or "")[:200], r["agent"]))
+        found = evidence.for_report(run_id[:40])
+    return {"claims": found}
+
+
+@app.get("/api/factory")
+def factory_list():
+    from argus import skillfactory
+
+    return {"drafts": skillfactory.drafts(), "suggestions": skillfactory.suggestions()}
+
+
+@app.post("/api/factory")
+async def factory_create(request: Request):
+    from argus import skillfactory
+
+    b = await request.json()
+    try:
+        if b.get("run"):
+            d = await asyncio.to_thread(skillfactory.from_run, str(b["run"])[:40])
+        elif b.get("recording"):
+            d = await asyncio.to_thread(skillfactory.from_recording, str(b["recording"])[:60])
+        elif b.get("improve"):
+            d = await asyncio.to_thread(skillfactory.improve, str(b["improve"])[:64], str(b.get("feedback") or "")[:3000])
+        else:
+            d = await asyncio.to_thread(skillfactory.from_text, str(b.get("text") or ""), str(b.get("examples") or "")[:4000],
+                                        str(b.get("name") or ""))
+    except (skillfactory.FactoryError, ValueError) as e:
+        return _err(e)
+    except Exception as e:
+        return _err(RuntimeError(f"{type(e).__name__}: {e}"))
+    return d
+
+
+@app.post("/api/factory/{did}/{action}")
+async def factory_action(did: int, action: str, request: Request):
+    from argus import skillfactory
+
+    b = await request.json() if (await request.body()) else {}
+    try:
+        if action == "test":
+            return await asyncio.to_thread(skillfactory.test, did)
+        if action == "submit":
+            return {"outbox": skillfactory.submit(did)}
+        if action == "edit":
+            return await asyncio.to_thread(skillfactory.edit, did, str(b.get("path") or ""), str(b.get("text") or ""))
+    except (skillfactory.FactoryError, business.BusinessError, ValueError) as e:
+        return _err(e)
+    return _err(ValueError("unknown action"), 404)
+
+
+@app.delete("/api/factory/{did}")
+def factory_delete(did: int):
+    from argus import skillfactory
+
+    skillfactory.delete(did)
+    return {"ok": True}
 
 
 @app.get("/api/company")

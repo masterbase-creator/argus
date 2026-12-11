@@ -12,7 +12,7 @@ const GR_ONE = { person: "Person", company: "Company", project: "Project", docum
 const GR_ICON = { person: "user", company: "building", project: "kanban", document: "file", site: "globe", topic: "hash",
   fact: "bulb", event: "calendar", place: "target" };
 const GR_SRC = { you: "You", chat: "Your chat", email: "Email", crm: "CRM", note: "Your notes", memory: "Memory",
-  browse: "Browsing", report: "Team report", agent: "An agent" };
+  browse: "Browsing", report: "Team report", agent: "An agent", watch: "A watch" };
 
 async function renderGraph(soft) {
   if (soft && $("grList")) return;  // nothing changes on its own while you look; Sync refreshes
@@ -71,6 +71,7 @@ async function grShow(id) {
         h("button", { class: "btn ghost", onclick: () => grLink(n) }, icon("share", "sm"), "Link"),
         n.id !== "me" ? h("button", { class: "btn ghost danger", onclick: () => grDelete(n) }, icon("trash", "sm"), "Delete") : null)),
     props.length ? h("div", { class: "gr-props" }, ...props.map(([k, v]) => h("div", {}, h("span", { class: "muted", text: k.replace(/_/g, " ") }), h("b", { text: v })))) : null,
+    h("div", { id: "grEvidence" }),
     rels.length ? grMap(n.map, n.id) : null,
     h("div", { class: "section-title", text: rels.length ? `${rels.length} connection${rels.length === 1 ? "" : "s"}` : "No connections yet" }),
     ...Object.entries(groups).map(([rel, list]) => h("div", { class: "gr-group" }, h("div", { class: "gr-rel", text: rel.replace(/_/g, " ") }),
@@ -87,6 +88,16 @@ async function grShow(id) {
       h("small", { class: "muted", text: `${s.label || s.ref || ""} · ${ago(s.at)}` }),
       s.quote ? h("small", { class: "gr-quote", text: `“${s.quote}”` }) : null,
       s.untrusted ? h("small", { class: "muted", text: "From the web or an agent: check before relying on it." }) : null)))].filter(Boolean));
+  grEvidence(n.id);
+}
+async function grEvidence(id) {
+  const box = $("grEvidence"); if (!box) return;
+  const d = await api("/api/evidence?subject=" + encodeURIComponent(id));
+  if (!d.claims?.length || $("grEvidence") !== box) return;
+  const conflicts = d.claims.filter(c => c.status === "conflict").length;
+  box.replaceChildren(h("div", { class: "section-title row-title" }, h("span", { text: "Evidence" }), h("span", { class: "spacer" }),
+      conflicts ? h("span", { class: "pilltag ask", text: `${conflicts} in conflict` }) : null),
+    h("div", { class: "ap-claims" }, ...d.claims.slice(0, 30).map(c => apClaim(c, false))));
 }
 function grSrcShort(srcs) { const s = (srcs || [])[srcs.length - 1]; return s ? `${GR_SRC[s.kind] || s.kind}${srcs.length > 1 ? ` +${srcs.length - 1}` : ""}` : ""; }
 function grSrcText(s) { return `${GR_SRC[s.kind] || s.kind}: ${s.label || s.ref} (${(s.at || "").slice(0, 10)})`; }
