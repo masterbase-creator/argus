@@ -9,4 +9,4 @@ import os
 # Argus makes no requests you didn't ask for, so it uses the list bundled with LiteLLM.
 os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "True")
 
-__version__ = "0.1.1"
+__version__ = "0.1.2"

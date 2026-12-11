@@ -1,8 +1,8 @@
 [project]
 name = "argus"
-version = "0.1.1"
+version = "0.1.2"
 description = "Argus, the all-seeing personal assistant you run your way: Claude Code, any API (Claude, xAI, OpenAI...), or a local LLM."
-requires-python = ">=3.10"
+requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]
 authors = [{name = "recentriq"}]

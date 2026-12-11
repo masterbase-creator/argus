@@ -41,7 +41,7 @@ Read [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) first. It maps every module an
 
 ## Code style
 
-- Python 3.10+, type hints on public functions, a docstring on every module and public function.
+- Python 3.12+, type hints on public functions, a docstring on every module and public function.
 - Plain JavaScript in the web app, no build step; render model output only through the sanitiser.
 - Keep the user-facing text short and clear.
 - When you change `favicon.svg`, bump the `?v=` on its links in `index.html`, `login.html` and `app.js`.

@@ -4,6 +4,16 @@ All notable changes to Argus are listed here. The format follows [Keep a Changel
 and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Before 1.0, minor versions may
 include breaking changes.
 
+## [0.1.2] - 2026-12-11
+
+### Added
+- Screenshots and a demo GIF in the README (sample data).
+- `llms.txt`: a short, accurate summary for AI assistants and search tools.
+- CI: tests on Linux and macOS with Python 3.12 and 3.13; issue and pull request templates.
+
+### Fixed
+- Argus needs Python 3.12 or newer (the pinned dependencies do). The docs and `pyproject.toml` said 3.10.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added
@@ -49,5 +59,6 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
+[0.1.2]: https://github.com/<your-org>/argus/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/<your-org>/argus/compare/v0.1.0...v0.1.1
 [0.1.0]: https://github.com/<your-org>/argus/releases/tag/v0.1.0

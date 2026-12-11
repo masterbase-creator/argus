@@ -2,7 +2,7 @@
 # One-time setup: venv + deps, optional local model, optional Claude Code registration.
 set -euo pipefail
 cd "$(dirname "$0")"
-PY="${PYTHON:-$(command -v python3.12 || command -v python3.11 || command -v python3)}"
+PY="${PYTHON:-$(command -v python3.13 || command -v python3.12 || command -v python3)}"
 [ -d .venv ] || "$PY" -m venv .venv
 .venv/bin/pip install -q --upgrade pip
 .venv/bin/pip install -q -r requirements.lock     # pinned, audited versions
