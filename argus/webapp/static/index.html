@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Argus</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/vendor/github-dark.min.css" id="hlDark">
+<link rel="stylesheet" href="/static/vendor/github.min.css" id="hlLight" disabled>
+<script src="/static/vendor/marked.min.js" defer></script>
+<script src="/static/vendor/purify.min.js" defer></script>
+<script src="/static/vendor/highlight.min.js" defer></script>
+<script src="/static/app.js" defer></script>
+<script src="/static/team.js" defer></script>
+<script src="/static/board.js" defer></script>
+<script src="/static/menu.js" defer></script>
+</head>
+<body>
+<div class="app" id="app">
+  <aside class="sidebar" id="sidebar">
+    <div class="brand">
+      <img class="logo" src="/favicon.svg" alt="">
+      <span>Argus</span>
+      <span class="spacer"></span>
+      <button class="icon-btn desktop-only" id="collapseBtn" title="Hide sidebar" data-icon="panel"></button>
+      <button class="icon-btn mobile-only" id="closeSideBtn" title="Close" data-icon="x"></button>
+    </div>
+    <nav class="side-nav" id="sideNav"></nav>
+    <div class="mates" id="mates">
+      <button class="mates-head" id="matesHead" title="Show or hide your teammates"><span data-icon="chevron" data-size="sm"></span>Teammates<span class="count-badge info hidden" id="mateUnread">0</span></button>
+      <div class="mate-list" id="mateList"></div>
+    </div>
+    <button class="new-chat" id="newChatBtn"><span data-icon="plus"></span>New chat<kbd>⌘K</kbd></button>
+    <div class="search"><span data-icon="search" data-size="sm"></span><input id="searchInput" placeholder="Search chats" autocomplete="off"></div>
+    <nav class="conv-list" id="convList"></nav>
+    <div class="side-foot">
+      <button class="me" id="meBtn" title="Your profile, memory and notes">
+        <span class="avatar" id="meAvatar">A</span>
+        <span><b id="meName">You</b><small id="meSub">Profile · memory · notes</small></span>
+      </button>
+      <button class="icon-btn" id="themeBtn" title="Toggle theme" data-icon="moon"></button>
+      <button class="icon-btn" id="logoutBtn" title="Sign out" data-icon="logout"></button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <button class="icon-btn mobile-only" id="openSideBtn" title="Menu" data-icon="menu"></button>
+      <button class="icon-btn hidden" id="expandBtn" title="Show sidebar" data-icon="panel"></button>
+      <div class="dropdown">
+        <button class="pill" id="brainBtn"><span class="dot" id="brainDot"></span><span id="brainLabel">Choose a brain</span><span data-icon="chevron" data-size="sm"></span></button>
+        <div class="menu hidden" id="brainMenu"></div>
+      </div>
+      <div class="dropdown">
+        <button class="pill" id="personaBtn"><span data-icon="sparkles" data-size="sm"></span><span id="personaLabel">witty</span><span data-icon="chevron" data-size="sm"></span></button>
+        <div class="menu hidden" id="personaMenu"></div>
+      </div>
+      <span class="spacer"></span>
+      <button class="pill shield-chip" id="securityBtn" title="Security"><span data-icon="shield" data-size="sm"></span><span id="sandboxLabel">Protected</span></button>
+    </header>
+
+    <section class="chat" id="chat">
+      <div class="welcome" id="welcome">
+        <img class="eye" src="/favicon.svg" alt="">
+        <h1 id="greeting">Hello</h1>
+        <p id="welcomeSub">Ask anything. I search the web and X in real time, read your files, and remember what matters to you.</p>
+        <div class="suggestions" id="suggestions"></div>
+      </div>
+      <div class="thread" id="thread"></div>
+    </section>
+
+    <section class="page hidden" id="page"></section>
+
+    <footer class="composer-wrap" id="composerWrap">
+      <div class="composer" id="composer">
+        <div class="files" id="fileChips"></div>
+        <textarea id="input" rows="1" placeholder="Ask Argus anything…" autocomplete="off"></textarea>
+        <div class="composer-bar">
+          <button class="icon-btn" id="attachBtn" title="Attach files" data-icon="paperclip"></button>
+          <input type="file" id="fileInput" multiple hidden>
+          <button class="toggle" id="thinkBtn" title="Reason step by step before answering"><span data-icon="bulb" data-size="sm"></span>Think</button>
+          <button class="toggle" id="deepBtn" title="Multi-round web research with sources"><span data-icon="layers" data-size="sm"></span>DeepSearch</button>
+          <span class="spacer"></span>
+          <button class="send" id="sendBtn" title="Send" disabled data-icon="arrowUp"></button>
+        </div>
+      </div>
+      <div class="disclaimer">Argus can make mistakes. Check important facts. Code always runs in a sandbox.</div>
+    </footer>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" aria-label="You">
+  <div class="drawer-head">
+    <span class="avatar" id="drawerAvatar">A</span>
+    <h2 id="drawerTitle">You</h2>
+    <button class="icon-btn" id="drawerClose" data-icon="x"></button>
+  </div>
+  <div class="tabs" id="drawerTabs">
+    <button class="tab active" data-tab="profile"><span data-icon="user" data-size="sm"></span>Profile</button>
+    <button class="tab" data-tab="memory"><span data-icon="bookmark" data-size="sm"></span>Memory <span class="count" id="memCount">0</span></button>
+    <button class="tab" data-tab="notes"><span data-icon="book" data-size="sm"></span>Knowledge <span class="count" id="kbCount">0</span></button>
+    <button class="tab" data-tab="skills"><span data-icon="sparkles" data-size="sm"></span>Skills <span class="count" id="skillCount">0</span></button>
+  </div>
+  <div class="drawer-body" id="drawerBody"></div>
+</aside>
+
+<div class="toasts" id="toasts"></div>
+</body>
+</html>

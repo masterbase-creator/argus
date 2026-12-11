@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in · Argus</title>
+<link rel="icon" href="/favicon.svg">
+<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/login.css">
+<script src="/static/login.js" defer></script>
+</head>
+<body class="login-page">
+  <main class="login-card">
+    <img class="eye" src="/favicon.svg" alt="">
+    <h1 id="title">Welcome back</h1>
+    <p class="sub" id="subtitle">Argus is private to this computer. Sign in to continue.</p>
+    <p class="notice hidden" id="expired">That sign-in link expired or was already used. Use the password, or restart <code>argus-web</code> for a new link.</p>
+    <form id="form" autocomplete="on">
+      <input type="text" name="username" value="argus" autocomplete="username" hidden>
+      <div class="field">
+        <label for="pw">Password</label>
+        <input class="input" id="pw" type="password" autocomplete="current-password" autofocus required>
+      </div>
+      <p class="error hidden" id="error"></p>
+      <button class="btn primary block" id="go" type="submit">Sign in</button>
+    </form>
+    <div class="login-help">
+      <p><b>Fastest:</b> click the one-time link printed in the terminal where <code>argus-web</code> is running.</p>
+      <p><b>Password:</b> the one you chose, or run <code>argus-web --show-password</code>. Set a new one with <code>argus-web --set-password</code>.</p>
+    </div>
+  </main>
+</body>
+</html>

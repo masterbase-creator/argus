@@ -1,0 +1,16 @@
+.login-page { display: grid; place-items: center; min-height: 100vh; padding: 20px;
+  background: radial-gradient(1200px 600px at 50% -10%, rgba(124,108,255,.18), transparent 60%),
+              radial-gradient(900px 500px at 90% 110%, rgba(45,212,191,.12), transparent 60%), var(--bg); }
+.login-card { width: 100%; max-width: 400px; background: var(--bg-2); border: 1px solid var(--line-2); border-radius: 24px;
+  padding: 34px 30px 26px; box-shadow: var(--shadow); text-align: center; animation: pop .3s cubic-bezier(.2,.8,.2,1); }
+.login-card .eye { width: 64px; height: 64px; border-radius: 18px; margin-bottom: 14px; }
+.login-card h1 { margin: 0; font-size: 26px; letter-spacing: -.02em; }
+.login-card .sub { color: var(--muted); margin: 6px 0 22px; }
+.login-card form { text-align: left; }
+.login-card .error { color: var(--danger); font-size: 13.5px; margin: -4px 0 12px; }
+.login-card .notice { color: var(--warn); background: var(--warn-soft); border-radius: 12px; padding: 10px 12px; font-size: 13.5px; text-align: left; }
+.login-help { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 14px; text-align: left; color: var(--muted); font-size: 13px; }
+.login-help p { margin: 6px 0; }
+.login-help code, .notice code { font: 12px var(--mono); background: var(--elev); border-radius: 6px; padding: 1px 6px; }
+.login-card .credit { margin: 16px 0 0; color: var(--muted); font-size: 12px; }
+.login-card .credit + .credit { margin-top: 2px; }
