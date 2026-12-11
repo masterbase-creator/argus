@@ -1,7 +1,7 @@
 [project]
 name = "argus"
 version = "0.3.0"
-description = "Your own AI assistant and AI team, on your computer, with any AI: your Claude or ChatGPT subscription, any API, or a local model. Desktop app for Mac, Windows and Linux."
+description = "Your Personal Digital Workforce and Personal Intelligence Graph: an AI team that works for you and one connected, sourced picture of your world, on your computer, with any AI (Claude or ChatGPT subscription, any API, or a local model)."
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]

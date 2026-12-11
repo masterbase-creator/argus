@@ -102,6 +102,7 @@ async function render(soft) {
   if (T.view === "approvals") return renderApprovals(soft);
   if (T.view === "leads") return renderLeads(soft);
   if (T.view === "browser" && window.renderBrowser) return renderBrowser(soft);
+  if (T.view === "graph" && window.renderGraph) return renderGraph(soft);
   if (T.view === "mate") return renderMate(soft);
 }
 function pageHead(title, sub, ...right) {

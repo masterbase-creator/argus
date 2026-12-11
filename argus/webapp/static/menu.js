@@ -9,6 +9,7 @@ const BUILTIN = {
   approvals: { label: "Approvals", icon: "inbox", extra: () => h("span", { class: "count-badge hidden", id: "approvalCount", text: "0" }) },
   leads: { label: "Leads", icon: "target" },
   browser: { label: "Browser", icon: "globe" },
+  graph: { label: "Graph", icon: "share" },
 };
 const MENU_ICONS = ["message", "sparkles", "bulb", "book", "edit", "code", "chart", "globe", "mail", "megaphone", "microscope",
   "target", "wallet", "calendar", "users", "user", "kanban", "clipboard", "news", "heart", "shield", "terminal", "layers", "bookmark"]

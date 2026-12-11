@@ -15,6 +15,12 @@ include breaking changes.
   console, combined), metrics and per-agent usage metering, Firefox and WebKit engines, REST + WebSocket API and a
   Python SDK. New tools `browser_session` and `browser_observe`; `argus bip status|sessions|usage|stop`.
 - `browser:` config section: allowed, blocked and "always ask" sites, extra "ask first" words, download rules.
+- **Personal Intelligence Graph** (`argus/graph.py`) and the **Graph** page: people, companies, projects, documents,
+  sites, facts and events with typed connections and sources, fed by the CRM, memories, notes, team reports,
+  browsing and your chats (plus "Learn from chats" with the helper model). Browse, search, see a connection map, and
+  correct it: edit, merge, link, unlink, delete (never re-added). Tools `graph_search`, `graph_about`, `graph_path`,
+  `graph_remember` for the chat and every teammate.
+- Argus is now positioned as a Personal Digital Workforce + Personal Intelligence Graph.
 
 ### Fixed
 - Claude Code's tool server and Argus no longer fight over one Chrome profile: every process is a client of the host.

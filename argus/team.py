@@ -37,6 +37,7 @@ WEB = ["web_search", "news_search", "fetch_url", "deep_search", "read_file", "se
 CRM = ["crm_find", "crm_add_lead", "crm_update_lead"]
 MAIL = ["check_inbox", "read_email", "draft_email"]
 TEAM = ["delegate", "ask_owner", "team_reports", "find_report", "read_report", "find_files"]
+GRAPH = ["graph_search", "graph_about", "graph_path", "graph_remember"]  # every teammate shares the owner's graph
 GITHUB = ["gh_issues", "gh_read"]
 CODE = ["repo_checkout", "repo_files", "repo_read", "repo_search", "repo_edit", "repo_write", "repo_run", "propose_pr"]
 CAL = ["calendar_agenda", "propose_meeting"]
@@ -259,6 +260,8 @@ ROLES: dict[str, dict] = {
                    "of guessing. Report what you changed and the test result.",
     },
 }
+for _spec in ROLES.values():
+    _spec["tools"] = _spec["tools"] + [t for t in GRAPH if t not in _spec["tools"]]
 
 SCHEDULE_PRESETS = ["manual", "every 15m", "every 30m 08-20", "hourly", "hourly 08-20", "every 2h 08-22", "every 4h",
                     "daily 07:00", "daily 08:00",

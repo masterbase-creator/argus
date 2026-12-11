@@ -1,7 +1,8 @@
 # Argus
 
-> Argus is a free, open-source (AGPL-3.0) personal AI assistant and AI team that runs on your own computer, with
-> the AI model you choose. It works with a Claude or ChatGPT subscription (no API key needed), API keys for
+> Argus is a free, open-source (AGPL-3.0) Personal Digital Workforce and Personal Intelligence Graph: an AI
+> assistant and AI team that work for you, plus one connected, sourced graph of the people, companies, projects,
+> documents, sites, facts and events in your work. It runs on your own computer, with the AI model you choose. It works with a Claude or ChatGPT subscription (no API key needed), API keys for
 > Anthropic, OpenAI, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, GLM, MiniMax, Doubao, Tencent, Groq and
 > OpenRouter, or free, fully private local models through Ollama or LM Studio. It is built for one person
 > (solo use): founders, freelancers, developers and researchers who want a capable assistant they own and control.

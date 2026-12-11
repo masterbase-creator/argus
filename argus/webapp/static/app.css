@@ -749,3 +749,33 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .br-profiles:hover { transform: none; }
 .br-prof { display: flex; gap: 10px; align-items: center; padding: 6px 0; border-top: 1px solid var(--line); }
 .br-prof small { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- Graph page (Personal Intelligence Graph) */
+.gr-bar { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.gr-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.gr-chip { display: inline-flex; gap: 6px; align-items: center; padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg-2); color: var(--text); font-size: 12px; cursor: pointer; }
+.gr-chip.active { border-color: var(--accent); background: var(--accent-soft); }
+.gr-ic { color: var(--muted); margin-top: 2px; flex: none; }
+.gr-title { display: flex; gap: 8px; align-items: center; margin: 0 0 2px; font-size: 18px; }
+.gr-props { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 8px; margin: 8px 0 12px; }
+.gr-props > div { display: flex; flex-direction: column; gap: 1px; font-size: 13px; overflow-wrap: anywhere; }
+.gr-props span { font-size: 11px; text-transform: capitalize; }
+.gr-map-box { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg); margin-bottom: 10px; }
+.gr-map { display: block; width: 100%; height: auto; }
+.gr-map-edge { stroke: var(--line-2); stroke-width: 1.2; }
+.gr-map-node { cursor: pointer; }
+.gr-map-node circle { fill: var(--muted); stroke: var(--bg); stroke-width: 2; }
+.gr-map-node.center circle { fill: var(--accent); }
+.gr-map-node.t-person circle { fill: #7c6cf0; } .gr-map-node.t-company circle { fill: #e0913a; } .gr-map-node.t-site circle { fill: #2f9e8f; }
+.gr-map-node.t-fact circle { fill: #c9a227; } .gr-map-node.t-event circle { fill: #d4577a; } .gr-map-node.t-document circle { fill: #4b8fd6; }
+.gr-map-node text { font-size: 10px; fill: var(--text); paint-order: stroke; stroke: var(--bg); stroke-width: 3px; }
+.gr-group { margin-bottom: 8px; }
+.gr-rel { font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); margin: 6px 0 2px; }
+.gr-edge { display: flex; gap: 8px; align-items: center; padding: 3px 0; border-bottom: 1px dashed var(--line); }
+.gr-edge .gr-src { margin-left: auto; white-space: nowrap; }
+.gr-link { display: inline-flex; gap: 6px; align-items: center; background: none; border: 0; padding: 2px 0; color: var(--accent); cursor: pointer; text-align: left; }
+.gr-sources { display: flex; flex-direction: column; gap: 6px; }
+.gr-source { display: flex; flex-direction: column; gap: 1px; padding: 6px 8px; border-left: 3px solid var(--ok); background: var(--bg); border-radius: 4px; }
+.gr-source.untrusted { border-left-color: var(--warn); }
+.gr-quote { font-style: italic; overflow-wrap: anywhere; }
+.gr-pick { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; max-height: 220px; overflow: auto; }

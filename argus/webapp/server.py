@@ -349,7 +349,7 @@ def _brain(groups: list[dict] | None = None) -> str | None:
 
 # The sidebar menu is yours: show, hide and reorder the built-in pages, and add your own entries, such as a chat
 # with Argus for one purpose (its own persona and opening instructions), a teammate, or one project's board.
-BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads", "browser")
+BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads", "browser", "graph")
 DEFAULT_MENU = [{"id": v, "kind": "view", "show": v != "leads"} for v in BUILTIN_MENU]
 MENU_KINDS = {"view", "chat", "mate", "board"}
 
@@ -1407,6 +1407,112 @@ async def leads_update(lead_id: int, request: Request):
 @app.delete("/api/leads/{lead_id}")
 def leads_delete(lead_id: int):
     return {"ok": business.delete_lead(lead_id)}
+
+
+# --------------------------------------------------------------------------- Personal Intelligence Graph
+
+def _graph_err(e: Exception):
+    return JSONResponse({"error": str(e)}, status_code=400)
+
+
+@app.get("/api/graph")
+async def graph_overview(q: str = "", type: str = "", sync: int = 0):
+    from argus import graph
+
+    if sync:
+        await asyncio.to_thread(graph.sync)
+    else:
+        await asyncio.to_thread(graph.fresh)
+    g = graph.load()
+    return {"stats": graph.stats(g), "types": graph.TYPES, "relations": graph.RELATIONS,
+            "nodes": graph.search(q[:200], type if type in graph.TYPES else "", 300, g)}
+
+
+@app.get("/api/graph/node/{nid}")
+def graph_node(nid: str):
+    from argus import graph
+
+    n = graph.about(nid[:40])
+    if not n:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return {**n, "map": graph.neighbourhood(n["id"])}
+
+
+@app.post("/api/graph/node")
+async def graph_add(request: Request):
+    from argus import graph
+
+    b = await request.json()
+    nid = graph.add(str(b.get("type") or "topic"), str(b.get("name") or ""), {}, graph.source("you", "page", "You added this"))
+    if not nid:
+        return _graph_err(graph.GraphError("give it a name (or it was deleted before)"))
+    return graph.about(nid)
+
+
+@app.patch("/api/graph/node/{nid}")
+async def graph_edit(nid: str, request: Request):
+    from argus import graph
+
+    b = await request.json()
+    try:
+        props = b.get("props")
+        return graph.edit(nid, b.get("name"), b.get("type"), b.get("aliases"), props if isinstance(props, dict) else None)
+    except graph.GraphError as e:
+        return _graph_err(e)
+
+
+@app.delete("/api/graph/node/{nid}")
+def graph_delete(nid: str):
+    from argus import graph
+
+    try:
+        return {"ok": graph.delete(nid)}
+    except graph.GraphError as e:
+        return _graph_err(e)
+
+
+@app.post("/api/graph/merge")
+async def graph_merge(request: Request):
+    from argus import graph
+
+    b = await request.json()
+    try:
+        return graph.merge(str(b.get("keep")), str(b.get("drop")))
+    except graph.GraphError as e:
+        return _graph_err(e)
+
+
+@app.post("/api/graph/link")
+async def graph_link(request: Request):
+    from argus import graph
+
+    b = await request.json()
+    g = graph.load()
+    a, z = graph.resolve(g, str(b.get("src") or "")), graph.resolve(g, str(b.get("dst") or ""))
+    if not z and b.get("dst"):
+        z = graph.add(str(b.get("dst_type") or "topic"), str(b["dst"]), {}, graph.source("you", "page", "You added this"))
+    eid = graph.link(a, str(b.get("rel") or "related_to"), z, graph.source("you", "page", "You linked this"), str(b.get("note") or ""))
+    return {"ok": bool(eid), "id": eid} if eid else _graph_err(graph.GraphError("couldn't link those two"))
+
+
+@app.delete("/api/graph/edge")
+def graph_unlink(id: str):
+    from argus import graph
+
+    return {"ok": graph.unlink(id[:200])}
+
+
+@app.post("/api/graph/learn")
+async def graph_learn(request: Request):
+    from argus import graph
+
+    b = await request.json()
+    try:
+        if b.get("text"):
+            return await asyncio.to_thread(graph.learn, str(b["text"])[:12000], graph.source("you", "paste", "Text you gave Argus", str(b["text"])[:300]))
+        return await asyncio.to_thread(graph.learn_from_chats, 10)
+    except graph.GraphError as e:
+        return _graph_err(e)
 
 
 @app.get("/api/company")

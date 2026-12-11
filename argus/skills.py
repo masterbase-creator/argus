@@ -637,3 +637,4 @@ def call_skill(name: str, args: dict | str | None) -> str:
 
 from . import business  # noqa: E402,F401  (registers the CRM, email, outbox and team skills)
 from . import browser  # noqa: E402,F401  (registers the real-browser tools)
+from . import graph  # noqa: E402,F401  (registers the Personal Intelligence Graph tools)

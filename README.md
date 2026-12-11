@@ -5,8 +5,9 @@
 <h1 align="center">Argus</h1>
 
 <p align="center">
-  <b>Your own AI assistant and AI team, on your computer, with the AI model you choose.</b><br>
-  Chat, research, files, code and a team of AI teammates that work on a schedule and ask before anything goes out.
+  <b>Your Personal Digital Workforce and Personal Intelligence Graph, on your computer, with the AI model you choose.</b><br>
+  An AI team that researches, browses, writes and codes on a schedule, sharing one connected, sourced picture of
+  your world, and asking before anything goes out.
 </p>
 
 <p align="center">
@@ -74,11 +75,18 @@
 
 ## What is Argus?
 
-Argus is a personal AI assistant that runs on **your** computer. You pick the AI model it thinks with (Claude,
-ChatGPT, Gemini, Grok, a free local model, and many more), and Argus gives that model safe tools: web search, file
-reading, a code sandbox, documents, memory, email, GitHub and more.
+Argus is two things that make each other better, running on **your** computer with the AI model you pick (Claude,
+ChatGPT, Gemini, Grok, a free local model, and many more):
 
-On top of the assistant sits **your AI team**: 16 ready-made teammates (Chief of Staff, Inbox Manager, Research
+- **A Personal Digital Workforce.** An assistant plus an AI team that does real work: researches, operates a real
+  browser, reads and drafts email, keeps the CRM, writes code and reports back, on schedules, with safe tools.
+- **A Personal Intelligence Graph.** One connected picture of the people, companies, projects, documents, sites,
+  facts and events in your work, built from your chats, email, CRM, notes, browsing and reports. Every piece says
+  where it came from, every agent can query it, and you can browse and correct it on the **Graph** page.
+
+The workforce fills the graph as it works; the graph gives every agent the context a good colleague would have.
+
+The workforce: an assistant and **your AI team**, 16 ready-made teammates (Chief of Staff, Inbox Manager, Research
 Analyst, Software Engineer, DevOps, Finance and others) that work on schedules, hand work to each other and report
 back. Everything that would leave your computer, like an email, a post or a pull request, waits in **Approvals** until
 you say yes.
@@ -96,6 +104,7 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 | 🧠 **Any model** | Your Claude or ChatGPT subscription (no API key), API keys for Anthropic, OpenAI, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, GLM, MiniMax, Doubao, Tencent, Groq and OpenRouter, or free local models in Ollama and LM Studio |
 | 🔎 **Real-time research** | Web, news, images, X, multi-round DeepSearch with sources, any link or file |
 | 🌐 **Operates a real browser** | Opens sites in Chrome, reads them, clicks, types, fills forms, uses tabs and takes screenshots; asks before buying, sending or submitting |
+| 🕸️ **Personal Intelligence Graph** | People, companies, projects, documents, sites, facts and events, connected, each with its sources; agents query it, you correct it |
 | 🗂️ **Knows you** | Profile, long-term memory, your taste, your own notes and documents, all encrypted locally |
 | 👥 **AI team** | 16 teammates on schedules, your own custom teammates and teams, each with its own chat thread |
 | 📋 **Board** | A kanban view of every job: to do, working, needs you, done |
@@ -358,6 +367,7 @@ Install a browser engine only if you have neither Chrome nor Edge: `argus browse
 | **Learns your taste** | 👍 / 👎 in the web app, or `/good` and `/bad <why>` in the terminal. Your feedback shapes later answers. |
 | **Your own knowledge base:** notes, PDFs, docs, code, URLs | `argus learn ~/Notes`, or drag and drop in the You drawer. Searched with `search_my_notes`. Encrypted; nothing goes to an embedding service. |
 | **Daily briefing** | `argus brief`: weather where you are, news on your interests, updates on your goals, one thing to learn |
+| **Personal Intelligence Graph** | The **Graph** page, or ask ("how do I know Priya?"). Fed by the CRM, your memories, notes, team reports, the sites agents browse and names in your chats; **Learn from chats** has the helper model pull out people, companies and facts. Agents use `graph_search`, `graph_about`, `graph_path` and `graph_remember`. Every entity and connection keeps its sources (web- and agent-sourced ones are marked untrusted). Rename, retype, merge, link, unlink or delete: your corrections win, and deleted things are never re-added. |
 | **Same memory everywhere** | Terminal, web app, API and Claude Code (through MCP) share one encrypted profile and memory |
 
 ### 3. Your AI team

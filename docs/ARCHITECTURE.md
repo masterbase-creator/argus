@@ -120,6 +120,7 @@ All modules live in `argus/`.
 | `webapp/server.py` | ~1430 | FastAPI backend of the web app |
 | `runtime.py` | ~150 | Everything that differs between macOS, Linux, Windows and the desktop app: file locks, detached processes, killing a process tree, opening the browser, and which command starts Python, the CLI or the MCP server |
 | `browser.py` | ~400 | The browser tools agents use, as BIP clients; `review()` feeds `security.decide` the element an action targets (never starting a browser) |
+| `graph.py` | ~650 | The Personal Intelligence Graph: typed entities with identity by name, alias, email or domain; typed relations; provenance on everything; incremental `sync()` from CRM, memories, notes, reports, browsing and chats; `learn()` extraction with the helper model; your corrections (edit, merge, delete, unlink) that later syncs respect; the `graph_*` agent tools |
 | `bip/engine.py` | ~800 | BIP's core on async Playwright: sessions with leases, handoff, pause and take-over, suspend/resume and crash recovery from saved state, encrypted profiles, capacity limits, recording, replay, observation modes, live frames (CDP screencast), metrics and per-agent metering |
 | `bip/host.py` | ~300 | The one browser host per install: REST + WebSocket on 127.0.0.1 with a token; started on demand, stops when idle |
 | `bip/client.py` | ~200 | The SDK (tools, web app, your scripts); starts the host under a lock so there is only ever one |
