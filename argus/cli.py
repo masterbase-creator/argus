@@ -382,6 +382,22 @@ def interactive(agent: Agent) -> None:
 COLIMA_ARGS = ["--profile", "argus", "--cpu", "2", "--memory", "2", "--disk", "20"]
 
 
+def cmd_browser(rest: list[str]) -> None:
+    """argus browser login [url] | install | status"""
+    from . import browser
+
+    action = rest[0] if rest else "status"
+    if action == "login":
+        browser.login(rest[1] if len(rest) > 1 else "https://accounts.google.com")
+    elif action == "install":
+        sys.exit(browser.install())
+    else:
+        st = browser.status()
+        console.print(f"Playwright: {'installed' if st['installed'] else 'missing (pip install playwright)'}. "
+                      "Argus uses your Chrome or Edge, or Chromium after `argus browser install`. "
+                      "Sign in to sites for Argus: `argus browser login`.")
+
+
 def cmd_sandbox(action: str) -> None:
     """Manage Argus' private Colima VM. Only ~/.argus/workspace is shared into it."""
     if not shutil.which("colima"):
@@ -476,7 +492,7 @@ def cmd_outbox(rest: list[str]) -> None:
         console.print("argus outbox approve <id>   ·   argus outbox reject <id> [feedback]")
 
 
-SUBCOMMANDS = {"skills", "team", "outbox", "leads", "sandbox", "learn", "unlearn", "notes", "profile", "memory", "forget", "brief", "doctor", "audit", "rotate-key", "wipe"}
+SUBCOMMANDS = {"browser", "skills", "team", "outbox", "leads", "sandbox", "learn", "unlearn", "notes", "profile", "memory", "forget", "brief", "doctor", "audit", "rotate-key", "wipe"}
 
 
 def cmd_skills(rest: list[str]) -> None:
@@ -518,6 +534,8 @@ def main(argv: list[str] | None = None) -> None:
             console.print(business.crm_find(" ".join(rest), limit=50))
         elif cmd == "sandbox":
             cmd_sandbox(rest[0] if rest else "status")
+        elif cmd == "browser":
+            cmd_browser(rest)
         elif cmd == "learn":
             for t in rest or ["."]:
                 cmd_learn(t)

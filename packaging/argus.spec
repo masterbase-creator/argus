@@ -17,12 +17,14 @@ hidden = []
 # data files the libraries load at runtime: model lists, tokenizers, Word/PowerPoint templates, PDF fonts, the
 # file-type model markitdown uses, certificates
 for pkg in ("litellm", "tiktoken", "tokenizers", "ddgs", "trafilatura", "justext", "certifi", "mcp", "docx", "pptx",
-            "openpyxl", "fpdf", "magika", "markitdown", "courlan", "htmldate", "dateparser", "tld"):
+            "openpyxl", "fpdf", "magika", "markitdown", "courlan", "htmldate", "dateparser", "tld",
+            "playwright"):  # playwright: its driver (Node + the Playwright server) that drives Chrome
     try:
         datas += collect_data_files(pkg)
     except Exception:
         pass
-for pkg in ("argus", "litellm", "uvicorn", "keyring.backends", "tiktoken_ext", "ddgs", "mcp", "markitdown", "magika"):
+for pkg in ("argus", "litellm", "uvicorn", "keyring.backends", "tiktoken_ext", "ddgs", "mcp", "markitdown", "magika",
+            "playwright", "webview"):
     try:
         hidden += collect_submodules(pkg)
     except Exception:

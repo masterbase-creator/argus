@@ -177,13 +177,21 @@ const TOOLS = {
   meta_draft: ["share", "Drafted a Facebook/Instagram reply", "Drafting for Facebook/Instagram"],
   crm_qualify: ["gauge", "Scored a lead", "Scoring a lead"], crm_history: ["target", "Read a lead's history", "Reading a lead's history"],
   stripe_payment_link: ["card", "Prepared a payment link", "Preparing a payment link"],
+  browser_open: ["globe", "Opened a page in the browser", "Opening a page"], browser_snapshot: ["globe", "Looked at the page", "Looking at the page"],
+  browser_read: ["book", "Read the page", "Reading the page"], browser_click: ["globe", "Clicked", "Clicking"],
+  browser_click_xy: ["globe", "Clicked", "Clicking"], browser_type: ["edit", "Typed", "Typing"],
+  browser_select: ["globe", "Chose an option", "Choosing an option"], browser_press: ["globe", "Pressed a key", "Pressing a key"],
+  browser_scroll: ["globe", "Scrolled", "Scrolling"], browser_back: ["globe", "Went back", "Going back"],
+  browser_wait: ["clock", "Waited for the page", "Waiting for the page"], browser_tabs: ["layers", "Checked the tabs", "Checking tabs"],
+  browser_screenshot: ["image", "Took a screenshot", "Taking a screenshot"], browser_close: ["globe", "Closed the browser", "Closing the browser"],
 };
 const toolInfo = (n) => TOOLS[n] || ["sparkles", n || "Used a tool", "Working"];
 const VERB = { run_python: "run Python code", run_shell: "run a shell command", remember: "save this to your memory",
   forget: "delete a memory", update_profile: "update your profile", generate_image: "create an image (sends the prompt to your image provider)",
   fetch_url: "open a web page", read_file: "read a file", describe_image: "look at an image" };
 function argSummary(args) {
-  try { const o = JSON.parse(args); if (!o || typeof o !== "object") return ""; const v = o.query || o.url || o.path || o.question || o.prompt || o.fact || o.code || Object.values(o)[0];
+  try { const o = JSON.parse(args); if (!o || typeof o !== "object") return ""; const v = o.query || o.url || o.path || o.question || o.prompt || o.fact || o.code || o.text || o.key || o.option
+          || (o.ref != null ? "element [" + o.ref + "]" : null) || Object.values(o)[0];
         return v == null ? "" : String(v).split("\n")[0].slice(0, 140); } catch (_) { return String(args || "").slice(0, 140); }
 }
 

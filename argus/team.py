@@ -40,6 +40,8 @@ TEAM = ["delegate", "ask_owner", "team_reports", "find_report", "read_report", "
 GITHUB = ["gh_issues", "gh_read"]
 CODE = ["repo_checkout", "repo_files", "repo_read", "repo_search", "repo_edit", "repo_write", "repo_run", "propose_pr"]
 CAL = ["calendar_agenda", "propose_meeting"]
+BROWSE = ["browser_open", "browser_snapshot", "browser_read", "browser_click", "browser_type", "browser_select",
+          "browser_scroll", "browser_back", "browser_wait", "browser_tabs", "browser_screenshot"]
 SCOUT = ["reddit_watch", "reddit_search", "reddit_read", "reddit_draft_reply", "hn_search", "x_search", "x_find"]
 SOCIAL = ["x_mentions", "x_find", "x_draft_post", "x_dms", "x_draft_dm", "fb_overview", "fb_comments", "fb_messages",
           "ig_comments", "meta_draft"]
@@ -87,7 +89,7 @@ ROLES: dict[str, dict] = {
     },
     "leadgen": {
         "title": "Lead Hunter", "dept": "Sales", "icon": "target", "schedule": "weekdays 10:00", "requires": ["company"],
-        "tools": WEB + CRM + QUALIFY + ["x_search", "reddit_search", "hn_search", "draft_email", "delegate", "ask_owner"],
+        "tools": WEB + BROWSE + CRM + QUALIFY + ["x_search", "reddit_search", "hn_search", "draft_email", "delegate", "ask_owner"],
         "mission": "Fill the pipeline with real, well-researched prospects who match the ideal customer profile, and "
                    "open conversations with them. Quality over volume. " + OUTREACH_RULES,
         "routine": "Find 5 new prospects that match the ideal customer and regions in the company profile. For each: "
@@ -127,7 +129,7 @@ ROLES: dict[str, dict] = {
     },
     "research": {
         "title": "Research Analyst", "dept": "Research", "icon": "microscope", "schedule": "daily 07:00",
-        "tools": WEB + ["x_search", "run_python", "delegate"],
+        "tools": WEB + BROWSE + ["x_search", "run_python", "delegate"],
         "mission": "Be the company's eyes on the world: market, customers, competitors, regulation and technology. "
                    "Turn noise into short, sourced insights, and research anything a teammate or the owner asks.",
         "routine": "Scan the last 24 hours of news and discussion relevant to the company's market, customers and "
@@ -204,7 +206,7 @@ ROLES: dict[str, dict] = {
     },
     "assistant": {
         "title": "Personal Assistant", "dept": "Personal", "icon": "user", "schedule": "daily 07:30",
-        "tools": ["web_search", "news_search", "fetch_url", "get_datetime", "recall", "get_profile", "search_my_notes",
+        "tools": BROWSE + ["web_search", "news_search", "fetch_url", "get_datetime", "recall", "get_profile", "search_my_notes",
                   "check_inbox", "draft_email", "delegate"] + CAL,
         "mission": "Look after the owner as a person, not just the business: their day, reminders, personal errands, "
                    "travel, health of the schedule and the things they care about outside work.",
@@ -736,6 +738,9 @@ QUIET_DECLINE = {"persist", "egress"}  # memory/profile edits and image generati
 def _deferred_approver(agent_id: str, run_id: str, job: str, is_tainted=lambda: True, cfg: dict | None = None):
     def approve(tool: str, args: str, reason: str) -> "bool | str":
         risk = security.TOOL_RISK.get(tool, "exec")
+        if tool.startswith("browser_"):
+            return (f"not run: in unattended runs Argus doesn't press buttons like this or submit forms ({reason}). "
+                    f"Describe exactly what you'd do in your report, or use ask_owner")
         if risk in QUIET_DECLINE:
             return (f"not run: {tool} isn't used in unattended runs, so it wasn't sent to the owner. Carry on without it "
                     f"and mention it in your report if it matters")

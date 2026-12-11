@@ -48,6 +48,7 @@
 - [Choose a brain (AI model)](#choose-a-brain-ai-model)
 - [Everything Argus can do](#everything-argus-can-do)
   - [Chat and research](#1-chat-and-research)
+  - [A real browser](#a-real-browser-argus-clicks-types-and-fills-in-for-you)
   - [Personal to you](#2-personal-to-you)
   - [Your AI team](#3-your-ai-team)
   - [Board: everything in progress and finished](#4-board-everything-in-progress-and-finished)
@@ -94,11 +95,12 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 |---|---|
 | 🧠 **Any model** | Your Claude or ChatGPT subscription (no API key), API keys for Anthropic, OpenAI, Gemini, xAI, Mistral, DeepSeek, Qwen, Kimi, GLM, MiniMax, Doubao, Tencent, Groq and OpenRouter, or free local models in Ollama and LM Studio |
 | 🔎 **Real-time research** | Web, news, images, X, multi-round DeepSearch with sources, any link or file |
+| 🌐 **Operates a real browser** | Opens sites in Chrome, reads them, clicks, types, fills forms, uses tabs and takes screenshots; asks before buying, sending or submitting |
 | 🗂️ **Knows you** | Profile, long-term memory, your taste, your own notes and documents, all encrypted locally |
 | 👥 **AI team** | 16 teammates on schedules, your own custom teammates and teams, each with its own chat thread |
 | 📋 **Board** | A kanban view of every job: to do, working, needs you, done |
 | ✅ **Approvals** | Nothing goes out without you: emails, posts, PRs, invites, payment links |
-| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 207 tests |
+| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 230+ tests |
 | 🧩 **Plugs in anywhere** | Web app, terminal, MCP tools in Claude Code, an OpenAI-compatible API, or a Python library |
 
 ---
@@ -135,8 +137,8 @@ review.
 
 ## Download the app
 
-The easiest way to use Argus: download it, open it, and it opens in your browser. Python is included; you don't need
-to install anything else.
+The easiest way to use Argus: download it and open it. Argus runs in its own window, with a menu bar, like any other
+app. Python is included; you don't need to install anything else.
 
 | Your computer | Download | Then |
 |---|---|---|
@@ -153,9 +155,11 @@ computer asks once.
 - **Mac:** right-click **Argus** in Applications > **Open** > **Open**.
 - **Windows:** if "Windows protected your PC" appears, click **More info** > **Run anyway**.
 
-**Using it:** Argus opens in your browser at `http://127.0.0.1:7860`, already signed in, and asks you to choose a
-password. Opening the app again while it runs just brings the page back. To stop Argus, click the **power button**
-next to your name (bottom left). On Windows you can also close the Argus window.
+**Using it:** Argus opens in its own window, already signed in, and asks you to choose a password (for signing in from
+a browser or your phone later). The menu bar takes you anywhere: **File** (New chat), **Go** (Chat, Team, Board,
+Approvals, Leads), **You** (Profile, Memory, Knowledge, Skills, Security) and **Help**. Close the window or press
+**⌘Q** (Ctrl+Q) to quit; teammates you started keep working in the background. Argus is also reachable in any browser
+at `http://127.0.0.1:7860` while it runs. On a Linux without GTK or Qt, Argus opens in your browser instead.
 
 **Code sandbox:** on Mac and Linux, code runs in the system's built-in sandbox. On **Windows**, install
 [Docker Desktop](https://www.docker.com/products/docker-desktop/) so Argus can run code safely; without it, chat,
@@ -296,6 +300,34 @@ straightforward choice.
 | Make documents | `make_pdf`, `make_docx`, `make_xlsx`, `make_pptx` | PDF reports, Word, Excel and PowerPoint files, saved to `~/Documents/Argus` |
 | Read aloud | `/speak` | macOS `say` or espeak |
 | Personas | witty (default), fun, regular, researcher, coder, teacher | Add your own in the config, e.g. one that always answers in Bangla |
+
+#### A real browser: Argus clicks, types and fills in for you
+
+Ask "find me three flights to Lisbon under €200 next month", "fill in this supplier form with my company details", or
+"check my dashboard on example.com and summarise it". Argus opens a real browser (your installed **Chrome** or
+**Edge**, or Chromium) and works through the site step by step. You see every step in the chat, with screenshots.
+
+| What it does | Tool | How |
+|---|---|---|
+| Open pages, tabs | `browser_open`, `browser_tabs`, `browser_back` | Full JavaScript, cookies and logins |
+| See the page | `browser_snapshot` | Every visible link, button and field numbered `[1]`, `[2]`... including inside frames and shadow DOM |
+| Read it | `browser_read` | The main text as markdown, tables included |
+| Act | `browser_click`, `browser_type`, `browser_select`, `browser_press`, `browser_scroll`, `browser_wait` | By number, so it acts on what is really there; every action returns the page afterwards |
+| Look | `browser_screenshot` | With the numbers drawn on the page. Vision models (Claude, GPT, Gemini) also *see* it |
+| Maps, canvas apps | `browser_click_xy` | Click at a point |
+| Downloads | automatic | Saved to `workspace/downloads` |
+
+**Sites that need you to sign in:** run `argus browser login` (or `argus browser login https://site.com`). A window opens
+on Argus' own browser profile; sign in yourself, close it, and Argus can use those sites. That profile is separate
+from your everyday browser, and Argus never sees or types your passwords.
+
+**What Argus asks you first:** clicking buttons like Buy, Pay, Order, Send, Post, Delete, Submit, Sign up or Book;
+submitting a form (other than a search); and typing into a page after it has read untrusted content (search boxes
+excepted). **Never:** typing passwords or card numbers, or opening addresses on your own network (your router,
+`localhost`, the cloud metadata service), for any request the page makes. Research, Lead Generation and your Assistant
+can browse in team runs; there, anything that would ask you is declined and described in their report instead.
+
+Install a browser engine only if you have neither Chrome nor Edge: `argus browser install`.
 
 ### 2. Personal to you
 
@@ -701,7 +733,7 @@ can also use WSL2 and follow the Linux steps.
 
 #### Is there a desktop app?
 Yes, for Mac (Apple Silicon and Intel), Windows and Linux: see [Download the app](#download-the-app). It's the same
-Argus with Python included, and it opens in your browser. Updates: download the new version and replace the old one;
+Argus with Python included, in its own window with a menu bar. Updates: download the new version and replace the old one;
 your data stays in your Argus folder.
 
 #### Does it work offline?
@@ -845,7 +877,8 @@ argus/
   auth.py           brain sign-in (Claude Code, ChatGPT, API keys, local)
   models.py         model picker: providers, featured models, full catalogs
   runtime.py        macOS / Linux / Windows and desktop-app differences in one place
-  desktop.py        the desktop app's entry point
+  desktop.py        the desktop app: its own window and menu bar
+  browser.py        the real browser Argus operates (Playwright)
   mcp_server.py     MCP server for Claude Code
   api.py            OpenAI-compatible API
   cli.py            the `argus` command

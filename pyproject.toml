@@ -1,6 +1,6 @@
 [project]
 name = "argus"
-version = "0.2.0"
+version = "0.3.0"
 description = "Your own AI assistant and AI team, on your computer, with any AI: your Claude or ChatGPT subscription, any API, or a local model. Desktop app for Mac, Windows and Linux."
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
@@ -36,6 +36,8 @@ dependencies = [
     "python-docx",        # make_docx: Word documents
     "openpyxl",           # make_xlsx: Excel workbooks
     "python-pptx",        # make_pptx: PowerPoint decks
+    "playwright",         # the real browser Argus operates (uses your Chrome or Edge)
+    "pywebview",          # the desktop app's own window (WebKit on macOS, WebView2 on Windows)
 ]
 
 [project.urls]

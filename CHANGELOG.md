@@ -4,6 +4,20 @@ All notable changes to Argus are listed here. The format follows [Keep a Changel
 and versions follow [Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`. Before 1.0, minor versions may
 include breaking changes.
 
+## [0.3.0] - 2026-12-12
+
+### Added
+- **A real browser Argus operates** (`argus/browser.py`, Playwright): opens sites in your Chrome or Edge, numbers
+  every link, button and field (frames and shadow DOM included), clicks, types, chooses, presses keys, scrolls, waits,
+  uses tabs, downloads files and takes annotated screenshots that vision models also see. 14 tools.
+- Browser safety: every request checked against private addresses; consequential clicks, form submits and typing
+  after taint ask first; passwords and card numbers are never typed; team runs decline instead of asking.
+- `argus browser login [url]` to sign in to sites for Argus yourself; `argus browser install` for Chromium.
+- Research, Lead Generation and Assistant teammates can browse.
+- **The desktop app has its own window** (WebKit on macOS, WebView2 on Windows) with a menu bar: File, Go (Chat,
+  Team, Board, Approvals, Leads), You (Profile, Memory, Knowledge, Skills, Security) and Help. Closing it quits Argus.
+- Browser steps in chat have plain-language labels ("Clicked element [3]", "Typed 'owls'").
+
 ## [0.2.0] - 2026-12-11
 
 ### Added

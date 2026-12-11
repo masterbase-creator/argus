@@ -119,7 +119,8 @@ All modules live in `argus/`.
 | `api.py` | ~150 | OpenAI-compatible API (`argus-api`) with a bearer token |
 | `webapp/server.py` | ~1430 | FastAPI backend of the web app |
 | `runtime.py` | ~150 | Everything that differs between macOS, Linux, Windows and the desktop app: file locks, detached processes, killing a process tree, opening the browser, and which command starts Python, the CLI or the MCP server |
-| `desktop.py` | ~60 | Entry point of the desktop app; the same executable also acts as the CLI, the MCP server and the sandbox's Python |
+| `browser.py` | ~670 | The real browser: Playwright on a dedicated thread, a persistent profile, a page reader that numbers elements (frames, shadow DOM, styled checkboxes), the network guard on every request, and `review()`, the extra approval rules `security.decide` applies to the "browse" risk class |
+| `desktop.py` | ~150 | Entry point of the desktop app; the same executable also acts as the CLI, the MCP server and the sandbox's Python |
 
 ---
 
@@ -131,7 +132,8 @@ same code, with Python and every dependency included (`packaging/argus.spec`). A
 
 | Started as | Acts as |
 |---|---|
-| `Argus` (double-click) | `argus-web`: starts the server on port 7860 and opens the browser with a one-time sign-in link. If Argus already runs, it only opens the browser |
+| `Argus` (double-click) | the app: starts the web server on a background thread (port 7860) and shows it in a native window (pywebview: WebKit on macOS, WebView2 on Windows, GTK/Qt on Linux) signed in with a one-time link, with a menu bar whose items call the web app's own functions through `run_js` (never `eval`, which the CSP forbids). Closing the window ends the process. No native window possible: falls back to the browser. If Argus already runs, the window opens on the sign-in page |
+| `Argus --argus-playwright install chromium` | Playwright's installer (`argus browser install`) |
 | `Argus team start`, `Argus doctor`, … | the `argus` CLI (background team runs start this way) |
 | `Argus --argus-mcp` | the MCP server that Claude Code talks to |
 | `Argus --argus-python -I -` | a Python interpreter, used by the Seatbelt and bubblewrap sandboxes and the resource-limit shim |

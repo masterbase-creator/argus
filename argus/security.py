@@ -247,6 +247,12 @@ TOOL_RISK = {
     # agent skills (agentskills.py): pinned Anthropic skills or the owner's own, so their text is trusted instructions
     "use_skill": "read", "read_skill_file": "read", "share_file": "workspace",
     "make_docx": "workspace", "make_xlsx": "workspace", "make_pptx": "workspace",
+    # the real browser (browser.py): reading pages is "net"; acting on them is "browse", and browser.review() makes
+    # consequential actions (buy, send, submit, typing after taint...) ask first
+    "browser_open": "net", "browser_snapshot": "net", "browser_read": "net", "browser_scroll": "net",
+    "browser_back": "net", "browser_wait": "net", "browser_tabs": "net", "browser_screenshot": "net",
+    "browser_click": "browse", "browser_type": "browse", "browser_select": "browse", "browser_press": "browse",
+    "browser_click_xy": "browse", "browser_close": "read",
 }
 # record = writes to shared team records (CRM, delegated tasks). Safe after taint because every read-back of
 #          those records is fenced as untrusted, and delegated work inherits the taint.
@@ -255,9 +261,9 @@ TOOL_RISK = {
 # sandbox = runs a repo's own commands in the Docker sandbox (no network, only the checkout mounted). Without
 #           Docker it is treated as exec.
 DEFAULT_POLICY = {"read": "allow", "net": "allow", "exec": "ask", "persist": "allow", "egress": "allow",
-                  "record": "allow", "queue": "allow", "workspace": "allow", "sandbox": "allow"}
+                  "record": "allow", "queue": "allow", "workspace": "allow", "sandbox": "allow", "browse": "allow"}
 TAINT_ESCALATE = {"exec", "persist", "egress"}  # these become "ask" once untrusted content is present
-UNTRUSTED_OUTPUT = {"net"}
+UNTRUSTED_OUTPUT = {"net", "browse"}  # browser actions return the page they lead to
 
 
 def decide(tool: str, args_json: str, cfg: dict, tainted: bool) -> tuple[str, str]:
@@ -274,6 +280,12 @@ def decide(tool: str, args_json: str, cfg: dict, tainted: bool) -> tuple[str, st
     leak = find_secret(args_json)
     if leak:
         return "deny", f"blocked: arguments contain a secret ({leak})"
+    if risk == "browse":
+        from . import browser
+
+        extra = browser.review(tool, args_json, tainted)
+        if extra:
+            return extra[0], f"Argus wants to {extra[1]}" if extra[0] == "ask" else extra[1]
     trusted_exec = risk == "exec" and cfg.get("exec_after_taint")  # team agents with "trusted" autonomy + Docker
     if decision == "allow" and tainted and risk in TAINT_ESCALATE and cfg.get("taint_escalation", True) and not trusted_exec:
         return "ask", f"{tool} requested after reading untrusted content (possible prompt injection)"

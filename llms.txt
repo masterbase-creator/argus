@@ -7,7 +7,8 @@
 > (solo use): founders, freelancers, developers and researchers who want a capable assistant they own and control.
 
 Argus helps you complete work systematically, in an organised structure, with any AI. A chat assistant does
-research, files, documents and code in a sandbox. On top of it, 16 ready-made AI teammates (Chief of Staff, Inbox
+research, files, documents and code in a sandbox, and operates a real browser (Chrome via Playwright: it reads
+pages, clicks, types, fills forms and takes screenshots, and asks before buying, sending or submitting). On top of it, 16 ready-made AI teammates (Chief of Staff, Inbox
 Manager, Research Analyst, Software Engineer, DevOps, Finance and more) work on schedules, hand tasks to each other
 and report back. A Board shows every job from queued to finished. Anything that would leave your computer (an
 email, a social post, a pull request, a calendar invite, a payment link) waits in Approvals until you say yes.
@@ -15,7 +16,7 @@ email, a social post, a pull request, a calendar invite, a payment link) waits i
 Key facts:
 
 - Runs locally on macOS (Apple Silicon and Intel), Windows 10/11 and Linux. One-click desktop downloads with Python
-  included (it opens in the browser at http://127.0.0.1:7860):
+  included (it runs in its own window with a menu bar; also reachable at http://127.0.0.1:7860):
   - Mac, Apple Silicon (M1-M5): https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg
   - Mac, Intel: https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-Intel.dmg
   - Windows: https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe
