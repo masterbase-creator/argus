@@ -9,7 +9,7 @@ Only the latest release gets security fixes.
 
 **Honest summary:** no software is unbreakable. Argus uses *defence in depth*: several independent layers,
 so that breaking one still leaves the others. Each layer has an attack test in `tests/test_security.py`
-(plus `tests/test_team.py`, `tests/test_connectors.py` and `tests/test_webapp.py`, plus `tests/test_growth.py` and `tests/test_agentskills.py`: 204 tests in total). Run `argus doctor` to check your own install.
+(plus `tests/test_team.py`, `tests/test_connectors.py` and `tests/test_webapp.py`, plus `tests/test_growth.py` and `tests/test_agentskills.py`: 207 tests in total). Run `argus doctor` to check your own install.
 
 ## What Argus defends against
 
@@ -37,6 +37,7 @@ so that breaking one still leaves the others. Each layer has an attack test in `
 | 19 | **Remote access** | Listens on loopback only, and refuses a public interface without `--public-url`. With a public URL it accepts exactly that HTTPS host and origin, cookies are `Secure`, it sends HSTS, and no sign-in links go into the logs. The guide (docs/REMOTE.md) puts Tailscale, Caddy basic auth or Cloudflare Access in front as a second lock. | `test_public_url_mode_accepts_only_that_https_origin` |
 | 20 | **Social accounts and money** (Reddit, X, Facebook/Instagram, Stripe payment links) | Tokens are encrypted, registered with the redactor and never sent to a model or the browser; calls go only to fixed API hosts. Hard limits hold at every authority level: Reddit replies per day and per subreddit, never twice in a thread, at most one link (a link means the reply waits); X replies to people who didn't mention you and DMs to people who didn't write first always wait; Messenger replies only inside the 24-hour window; daily caps per platform. Payment links are never automatic. Reddit sign-in uses a single-use OAuth state created by a signed-in session, so a forged callback can't connect someone else's account. Everything read from these sites is fenced as untrusted. | `test_reddit_reply_limits_hold_even_with_full_authority`, `test_x_replies_to_strangers_and_cold_dms_wait_for_you`, `test_messenger_replies_only_inside_the_24_hour_window`, `test_payment_links_always_wait_and_follow_up_after_approval`, `test_reddit_sign_in_needs_a_state_this_server_issued`, `test_oauth_callback_is_reachable_but_needs_state` |
 | 21 | **Custom teammates and long-term memory** | Teammates you or your brain design get only tools from the safe list (no shell, no memory or profile edits); designed teams are shown for review before anything is created. Old reports come back fenced as untrusted, so a poisoned report can't steer a later run. Thread names are validated, so they can't reach other files in the store. | `test_custom_teammate_gets_safe_tools_only`, `test_designed_team_is_sanitised`, `test_reports_are_kept_forever_and_searchable`, `test_thread_ids_cannot_escape_the_store` |
+| 22 | **Sign-in helpers on the sign-in page** (show the first-run password, print a new link) | Only while you haven't chosen your own password (a password you chose is never shown), only from loopback with no proxy or tunnel forwarding headers, never with `--public-url`, only same-origin with the `X-Argus` header, rate-limited (6 per 5 minutes) and written to the audit log. A new link is printed in the terminal, never sent to the browser. | `test_first_run_password_can_be_shown_only_locally_and_only_once`, `test_sign_in_helpers_are_rate_limited_and_off_behind_public_url` |
 | 12 | **Memory poisoning** (a page plants a fake "fact" about you) | `remember` and `update_profile` need approval after taint. `auto_memory` extracts facts only from *your own* words, never from tool output. | `test_policy_matrix` |
 
 ## What Argus does NOT protect against (residual risk)
@@ -46,6 +47,9 @@ so that breaking one still leaves the others. Each layer has an attack test in `
 - **A model that lies in plain text.** Argus can stop actions, but it can't stop a manipulated model from giving you a wrong answer. Check sources.
 - **DNS rebinding between the check and the connect** in `safe_get`. The window is tiny, and the sandbox has no network anyway.
 - **Seatbelt is weaker than Docker.** Start Docker Desktop and `sandbox: auto` picks it automatically.
+- **Shared computers during first run.** Until you choose your own password, another account on the same computer
+  could open the sign-in page and press **Show my password**. Choose your password right after installing (Argus asks
+  you to), or set it in the terminal with `argus-web --set-password` before first use.
 - **When you approve an action**, you're the last line of defence. Read the approval box.
 - **Claude Code backend:** tools run through Argus' MCP guards. If you add Claude Code built-in tools to `claude_code.allow_builtin_tools`, those bypass Argus' guards (`argus doctor` warns about this).
 - **ChatGPT-subscription route** (`chatgpt/...`): it's unofficial and goes through LiteLLM's device login. Its token lives in LiteLLM's own store, not Argus'.

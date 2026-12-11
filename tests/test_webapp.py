@@ -283,3 +283,51 @@ def test_model_names_and_featured_models_come_from_the_catalog(monkeypatch):
     assert models.is_allowed(ds["models"][0]["value"], groups)
     assert not models.is_allowed("openai/gpt-6.2-sol", groups)  # no OpenAI key: not connected
     assert not models.is_allowed("--model=x", groups) and not models.is_allowed("deepseek/a b", groups)
+
+
+def _local(web):
+    from fastapi.testclient import TestClient
+
+    c = TestClient(web.server.app, follow_redirects=False, client=("127.0.0.1", 50000))
+    web.server.HELP_HITS.clear()
+    return c
+
+
+def test_first_run_password_can_be_shown_only_locally_and_only_once(web):
+    c = _local(web)
+    info = c.get("/api/login/info").json()
+    assert info["first_run"] and info["can_reveal"] and info["command"].endswith("--show-password")
+    assert "password" not in info and web.password not in str(info)  # info never carries the password
+    r = c.post("/api/login/reveal", headers=H)
+    assert r.status_code == 200 and r.json()["password"] == web.password
+    # through a tunnel or proxy (forwarding headers) it is not "local"
+    assert c.post("/api/login/reveal", headers={**H, "X-Forwarded-For": "203.0.113.9"}).status_code == 403
+    # a cross-site page can't trigger it
+    assert c.post("/api/login/reveal", headers={"X-Argus": "1", "Origin": "https://evil.example"}).status_code == 403
+    # another machine (not loopback) gets no helpers at all
+    assert "command" not in web.get("/api/login/info").json()
+    assert web.post("/api/login/reveal", headers=H).status_code == 403
+    # once you choose your own password, it is never shown again
+    login(web)
+    web.post("/api/password/setup", json={"new": "maple-river-quartz-otter-42"}, headers=H)
+    assert c.post("/api/login/reveal", headers=H).status_code == 403
+    assert _local(web).get("/api/login/info").json()["can_reveal"] is False
+
+
+def test_sign_in_helpers_are_rate_limited_and_off_behind_public_url(web):
+    c = _local(web)
+    codes = [c.post("/api/login/link", headers=H).status_code for _ in range(8)]
+    assert codes[:6] == [200] * 6 and codes[-1] == 429
+    web.server.STATE["secure"] = True  # --public-url mode
+    try:
+        web.server.HELP_HITS.clear()
+        assert c.post("/api/login/reveal", headers=H).status_code == 403
+        assert "command" not in c.get("/api/login/info").json()
+    finally:
+        web.server.STATE["secure"] = False
+
+
+def test_terminal_command_points_at_this_install(web, monkeypatch, tmp_path):
+    monkeypatch.setenv("ARGUS_DATA_DIR", str(tmp_path / "my argus"))
+    cmd = web.server.terminal_command()
+    assert cmd.startswith("ARGUS_DATA_DIR=") and "'" in cmd and cmd.endswith("argus-web --show-password")

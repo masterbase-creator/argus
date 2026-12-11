@@ -109,7 +109,7 @@ def _set_cookie(resp, token: str):
 
 # The OAuth callback is reached from the provider's site, so the SameSite=Strict session cookie isn't sent with it.
 # It is safe without one: it only accepts a single-use state that a signed-in session created minutes earlier.
-PUBLIC = {"/login", "/api/login", "/api/login/info", "/auth/magic", "/favicon.svg", "/api/oauth/reddit/callback"}
+PUBLIC = {"/login", "/api/login", "/api/login/info", "/api/login/reveal", "/api/login/link", "/auth/magic", "/favicon.svg", "/api/oauth/reddit/callback"}
 
 
 @app.middleware("http")
@@ -214,10 +214,81 @@ def save_password(new: str) -> str | None:
     return None
 
 
+HELP_HITS: deque = deque()  # rate limit for the sign-in helpers below
+
+
+def _local_request(request: Request) -> bool:
+    """A browser on this computer, talking to a loopback-only Argus (never behind --public-url).
+
+    A tunnel or proxy (ngrok, Tailscale serve, Cloudflare) also connects from 127.0.0.1, so requests carrying
+    forwarding headers don't count as local. The guard has already required a loopback Origin.
+    """
+    host = (request.client.host if request.client else "") or ""
+    forwarded = any(h in request.headers for h in ("x-forwarded-for", "forwarded", "x-real-ip", "cf-connecting-ip",
+                                                   "x-forwarded-host", "true-client-ip"))
+    return not STATE["secure"] and not forwarded and host in ("127.0.0.1", "::1")
+
+
+def _help_allowed(request: Request) -> bool:
+    now = time.monotonic()
+    while HELP_HITS and now - HELP_HITS[0] > 300:
+        HELP_HITS.popleft()
+    if len(HELP_HITS) >= 6:
+        return False
+    HELP_HITS.append(now)
+    return True
+
+
+def terminal_command(flag: str = "--show-password") -> str:
+    """The exact command for THIS install: same program and, if set, the same data folder and config.
+
+    Plain `argus-web --show-password` reads ~/.argus; an install started with ARGUS_DATA_DIR (a second copy, a trial)
+    keeps its password elsewhere, so the generic command shows the wrong password.
+    """
+    import shlex
+    import sys
+
+    exe = Path(sys.argv[0]).resolve() if Path(sys.argv[0]).name.startswith("argus-web") else Path(sys.executable).parent / "argus-web"
+    env = " ".join(f"{k}={shlex.quote(os.environ[k])}" for k in ("ARGUS_DATA_DIR", "ARGUS_CONFIG") if os.environ.get(k))
+    return f"{env + ' ' if env else ''}{shlex.quote(str(exe))} {flag}"
+
+
 @app.get("/api/login/info")
-def login_info():
-    """For the sign-in page: is this the first visit (no password of your own yet)? Reveals nothing else."""
-    return {"first_run": not password_chosen()}
+def login_info(request: Request):
+    """For the sign-in page. Says whether this is the first visit; on this computer it also gives the exact terminal
+    command for this install and whether the first-run password may be shown. Never the password itself."""
+    info = {"first_run": not password_chosen()}
+    if _local_request(request):
+        info.update(local=True, command=terminal_command(), set_command=terminal_command("--set-password"),
+                    can_reveal=not password_chosen())
+    return info
+
+
+@app.post("/api/login/reveal")
+async def login_reveal(request: Request):
+    """First run only: show the password Argus generated, to a browser on this computer.
+
+    Allowed only while you haven't chosen your own password, only over loopback (never with --public-url), only
+    same-origin (the guard checks Origin and X-Argus), rate-limited and written to the audit log. A password you
+    chose is never shown here.
+    """
+    if not _local_request(request) or password_chosen():
+        return JSONResponse({"error": "Not available. Use the terminal command instead."}, status_code=403)
+    if not _help_allowed(request):
+        return JSONResponse({"error": "Too many requests. Wait a few minutes."}, status_code=429)
+    security.AuditLog(st()).record("web_password_revealed", where="sign-in page, first run")
+    return {"password": st().secret("web_password")}
+
+
+@app.post("/api/login/link")
+async def login_new_link(request: Request):
+    """Print a fresh one-time sign-in link in the terminal where argus-web runs. Nothing is sent to the browser."""
+    if not _local_request(request):
+        return JSONResponse({"error": "Not available here."}, status_code=403)
+    if not _help_allowed(request):
+        return JSONResponse({"error": "Too many requests. Wait a few minutes."}, status_code=429)
+    print(f"\n  🔑 New one-time sign-in link (valid 10 min, single use):\n  {magic_link(0)}\n", flush=True)
+    return {"ok": True}
 
 
 @app.post("/api/password")

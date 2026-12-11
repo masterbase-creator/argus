@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in · Argus</title>
-<link rel="icon" href="/favicon.svg">
+<link rel="icon" href="/favicon.svg?v=0.1.1">
 <link rel="stylesheet" href="/static/app.css">
 <link rel="stylesheet" href="/static/login.css">
 <script src="/static/login.js" defer></script>
 </head>
 <body class="login-page">
   <main class="login-card">
-    <img class="eye" src="/favicon.svg" alt="">
+    <img class="eye" src="/favicon.svg?v=0.1.1" alt="">
     <h1 id="title">Welcome back</h1>
     <p class="sub" id="subtitle">Argus is private to this computer. Sign in to continue.</p>
     <p class="notice hidden" id="expired">That sign-in link expired or was already used. Use the password, or restart <code>argus-web</code> for a new link.</p>
@@ -24,9 +24,20 @@
       <p class="error hidden" id="error"></p>
       <button class="btn primary block" id="go" type="submit">Sign in</button>
     </form>
+    <div class="helpers hidden" id="helpers">
+      <div class="reveal-box hidden" id="revealBox">
+        <button class="btn block" id="reveal" type="button">Show my password</button>
+        <small>First visit only, and only on this computer.</small>
+      </div>
+      <div class="cmd-box">
+        <span>Or paste this in Terminal and press Enter:</span>
+        <div class="cmd-row"><code id="cmd"></code><button class="btn small" id="copyCmd" type="button">Copy</button></div>
+      </div>
+      <button class="link-btn" id="newLink" type="button">Print a new sign-in link in the terminal</button>
+      <p class="help-msg" id="helpMsg" aria-live="polite"></p>
+    </div>
     <div class="login-help">
-      <p><b>Fastest:</b> click the one-time link printed in the terminal where <code>argus-web</code> is running.</p>
-      <p><b>Password:</b> the one you chose, or run <code>argus-web --show-password</code>. Set a new one with <code>argus-web --set-password</code>.</p>
+      <p><b>Forgot your password?</b> Run the command above with <code>--set-password</code> instead to choose a new one.</p>
     </div>
   </main>
 </body>
