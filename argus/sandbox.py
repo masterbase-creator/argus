@@ -16,11 +16,12 @@ from __future__ import annotations
 import functools
 import os
 import shutil
-import signal
 import subprocess
 import sys
 import uuid
 from pathlib import Path
+
+from . import runtime
 
 
 ARGUS_CONTEXT = "colima-argus"   # dedicated Colima VM: `argus sandbox start`
@@ -129,8 +130,15 @@ _LIMITS_SHIM = (
 )
 
 
+def _docker_user() -> str:
+    """Run as you inside the container (files it writes stay yours). Windows has no uid; Docker Desktop maps it."""
+    return "1000:1000" if runtime.WINDOWS else f"{os.getuid()}:{os.getgid()}"
+
+
 def _with_limits(cmd: list[str], cpu_seconds: int) -> list[str]:
-    return [sys.executable, "-I", "-S", "-c", _LIMITS_SHIM, str(cpu_seconds), *cmd]
+    if runtime.WINDOWS:  # no rlimits on Windows; there the sandbox is Docker, which has its own limits
+        return cmd
+    return [*runtime.python_cmd(), "-I", "-S", "-c", _LIMITS_SHIM, str(cpu_seconds), *cmd]
 
 
 def _clean_env(workspace: Path) -> dict:
@@ -155,13 +163,13 @@ def run(code: str, lang: str, workspace: Path, cfg: dict) -> tuple[int, str, str
         container = f"argus-sbx-{uuid.uuid4().hex[:12]}"
         cmd = [*docker_base(cfg), "run", "--rm", "-i", "--name", container, "--network", "none", "--read-only", "--cap-drop", "ALL",
                "--security-opt", "no-new-privileges", "--pids-limit", "128", "--memory", cfg.get("sandbox_memory", "1g"),
-               "--cpus", str(cfg.get("sandbox_cpus", 1)), "--user", str(cfg.get("sandbox_user") or f"{os.getuid()}:{os.getgid()}"), "--tmpfs", "/tmp:rw,size=256m",
+               "--cpus", str(cfg.get("sandbox_cpus", 1)), "--user", str(cfg.get("sandbox_user") or _docker_user()), "--tmpfs", "/tmp:rw,size=256m",
                "-e", "HOME=/work", "-e", "MPLCONFIGDIR=/tmp", "-v", f"{workspace.resolve()}:/work:rw", "-w", "/work",
                *_skills_mounts(workspace), image, *inner]
         stdin, env, limited = code, None, False
     else:
         container = None
-        inner = [sys.executable, "-I", "-"] if lang == "python" else ["/bin/sh", "-s"]
+        inner = [*runtime.python_cmd(), "-I", "-"] if lang == "python" else ["/bin/sh", "-s"]
         stdin, env, limited = code, _clean_env(workspace), True
         if backend == "seatbelt":
             cmd = ["sandbox-exec", "-p", seatbelt_profile(workspace), *inner]
@@ -181,16 +189,13 @@ def run(code: str, lang: str, workspace: Path, cfg: dict) -> tuple[int, str, str
     if limited:
         cmd = _with_limits(cmd, timeout)
     proc = subprocess.Popen(cmd, cwd=workspace, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                            text=True, env=env, start_new_session=limited)
+                            text=True, env=env, **(runtime.detach() if limited else {}))
     try:
         out, err = proc.communicate(stdin, timeout=timeout)
     except subprocess.TimeoutExpired:
         if container:  # killing the docker client does not stop the container itself
             subprocess.run([*docker_base(cfg), "rm", "-f", container], capture_output=True, timeout=30)
-        try:
-            os.killpg(proc.pid, signal.SIGKILL)
-        except Exception:
-            proc.kill()
+        runtime.kill_tree(proc)
         proc.communicate()
         return 124, f"Timed out after {timeout}s.", backend
     return proc.returncode, (out or "") + (f"\n[stderr]\n{err}" if err else ""), backend

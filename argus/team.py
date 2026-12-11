@@ -12,11 +12,11 @@ anything that would need your OK is parked in the outbox instead (see business.p
 from __future__ import annotations
 
 import copy
-import fcntl
 import json
 import os
 import plistlib
 import re
+import shlex
 import signal
 import subprocess
 import sys
@@ -28,7 +28,7 @@ from pathlib import Path
 
 from croniter import croniter
 
-from . import agentskills, business, connectors, limits, reports, sandbox, security, skills
+from . import agentskills, business, connectors, limits, reports, runtime, sandbox, security, skills
 from .agent import Agent
 from .config import load_config
 from .personas import BASE_RULES
@@ -1005,7 +1005,7 @@ def serve(stop: threading.Event | None = None, poll: float = 15) -> None:
     stop = stop or threading.Event()
     lock = open(Path(load_config()["data_dir"]) / ".team.lock", "w")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        runtime.lock(lock.fileno(), blocking=False)
     except BlockingIOError:
         print("The Argus team is already running.", flush=True)
         return
@@ -1088,7 +1088,7 @@ def drain(max_wait: float = 6 * 3600) -> int:
     picked up when the limit resets, if that's within `max_wait` seconds; otherwise the daemon or a later drain does it."""
     lock = open(Path(load_config()["data_dir"]) / ".team-drain.lock", "w")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        runtime.lock(lock.fileno(), blocking=False)
     except BlockingIOError:
         return 0  # another drain is already working through the queue
     n, deadline = 0, time.time() + max_wait
@@ -1117,8 +1117,8 @@ def kick() -> None:
     if all(t.get("not_before", "") > datetime.now().isoformat() for t in business.tasks() if t["status"] == "queued"):
         return  # everything queued is waiting for a usage limit to reset; a drain started then will pick it up
     fd = os.open(_logfile(), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    p = subprocess.Popen([_exe(), "team", "drain"], stdout=fd, stderr=fd, stdin=subprocess.DEVNULL,
-                         start_new_session=True, env={**os.environ, "ARGUS_DATA_DIR": load_config()["data_dir"]})
+    p = subprocess.Popen(_argus("team", "drain"), stdout=fd, stderr=fd, stdin=subprocess.DEVNULL,
+                         **runtime.detach(), env={**os.environ, "ARGUS_DATA_DIR": load_config()["data_dir"]})
     os.close(fd)
     threading.Thread(target=p.wait, daemon=True).start()
 
@@ -1146,8 +1146,8 @@ def service_installed() -> bool:
     return sys.platform.startswith("linux") and unit_path().exists()
 
 
-def _exe() -> str:
-    return str(Path(sys.executable).parent / "argus")
+def _argus(*args: str) -> list[str]:
+    return runtime.argus_cmd(*args)
 
 
 def _logfile() -> Path:
@@ -1162,7 +1162,7 @@ def start_background() -> int:
         return status()["pid"]
     logf = _logfile()
     fd = os.open(logf, os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    p = subprocess.Popen([_exe(), "team", "start"], stdout=fd, stderr=fd, stdin=subprocess.DEVNULL, start_new_session=True,
+    p = subprocess.Popen(_argus("team", "start"), stdout=fd, stderr=fd, stdin=subprocess.DEVNULL, **runtime.detach(),
                          env={**os.environ, "ARGUS_DATA_DIR": load_config()["data_dir"]})
     os.close(fd)
     threading.Thread(target=p.wait, daemon=True).start()  # reap it when it exits (no zombies)
@@ -1171,8 +1171,8 @@ def start_background() -> int:
 
 def spawn_task(task_id: int) -> None:
     fd = os.open(_logfile(), os.O_WRONLY | os.O_APPEND | os.O_CREAT, 0o600)
-    p = subprocess.Popen([_exe(), "team", "run-task", str(task_id)], stdout=fd, stderr=fd, stdin=subprocess.DEVNULL,
-                         start_new_session=True, env={**os.environ, "ARGUS_DATA_DIR": load_config()["data_dir"]})
+    p = subprocess.Popen(_argus("team", "run-task", str(task_id)), stdout=fd, stderr=fd, stdin=subprocess.DEVNULL,
+                         **runtime.detach(), env={**os.environ, "ARGUS_DATA_DIR": load_config()["data_dir"]})
     os.close(fd)
     threading.Thread(target=p.wait, daemon=True).start()
 
@@ -1183,8 +1183,7 @@ def stop_background() -> bool:
     s = status()
     if s["pid"]:
         try:
-            out = subprocess.run(["ps", "-p", str(s["pid"]), "-o", "command="], capture_output=True, text=True).stdout
-            if "team start" in out:  # only ever signal our own daemon
+            if runtime.is_our_process(s["pid"], "team start"):  # only ever signal our own daemon
                 os.kill(s["pid"], signal.SIGTERM)
                 return True
         except OSError:
@@ -1200,7 +1199,7 @@ def install_service(keep_awake: bool = True) -> Path:
     if sys.platform != "darwin":
         raise RuntimeError("the background service supports macOS and Linux")
     stop_background()
-    args = [_exe(), "team", "start"]
+    args = _argus("team", "start")
     if keep_awake:
         args = ["/usr/bin/caffeinate", "-s"] + args
     env_path = os.pathsep.join(dict.fromkeys([str(Path(sys.executable).parent), "/opt/homebrew/bin", "/usr/local/bin",
@@ -1223,7 +1222,7 @@ Description=Argus Team (AI agents)
 After=network-online.target
 
 [Service]
-ExecStart={_exe()} team start
+ExecStart={" ".join(shlex.quote(a) for a in _argus("team", "start"))}
 Restart=always
 RestartSec=30
 Environment=PATH={env_path}

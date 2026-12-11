@@ -22,7 +22,7 @@ from pathlib import Path
 
 import httpx
 
-from . import skills
+from . import runtime, skills
 
 from .models import API_PROVIDERS
 
@@ -146,7 +146,7 @@ def chatgpt_status() -> bool:
 def chatgpt_login() -> LoginFlow:
     code = ("from litellm.llms.chatgpt.authenticator import Authenticator\n"
             "Authenticator().get_access_token()\nprint('ARGUS_CHATGPT_OK', flush=True)")
-    return LoginFlow([sys.executable, "-u", "-c", code])
+    return LoginFlow([*runtime.python_cmd(), "-u", "-c", code])
 
 
 # --------------------------------------------------------------------------- API keys / local

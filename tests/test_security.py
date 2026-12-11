@@ -251,8 +251,9 @@ def test_store_encrypts_and_restricts(tmp_path):
     st.put("profile", {"name": "Very Private Person"})
     raw = (tmp_path / "d" / "profile.enc").read_bytes()
     assert b"Very Private" not in raw
-    assert stat.S_IMODE((tmp_path / "d" / "profile.enc").stat().st_mode) == 0o600
-    assert stat.S_IMODE((tmp_path / "d").stat().st_mode) == 0o700
+    if sys.platform != "win32":  # Windows has no Unix permission bits; the folder inherits your user's ACL
+        assert stat.S_IMODE((tmp_path / "d" / "profile.enc").stat().st_mode) == 0o600
+        assert stat.S_IMODE((tmp_path / "d").stat().st_mode) == 0o700
     assert st.get("profile")["name"] == "Very Private Person"
 
 

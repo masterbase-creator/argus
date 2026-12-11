@@ -26,7 +26,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Callable, Iterator
 
-from . import security, skills
+from . import runtime, security, skills
 from .config import load_config
 from .personas import system_prompt
 
@@ -304,7 +304,8 @@ class Agent:
 
             bridge = ApprovalBridge(self._bridge_decide)
             env.update(ARGUS_APPROVAL_URL=bridge.url, ARGUS_APPROVAL_TOKEN=bridge.token)
-        mcp = {"mcpServers": {"argus": {"command": sys.executable, "args": ["-m", "argus.mcp_server"], "env": env}}}
+        mcp_exe, mcp_args = runtime.mcp_cmd()
+        mcp = {"mcpServers": {"argus": {"command": mcp_exe, "args": mcp_args, "env": env}}}
         cc = self.cfg.get("claude_code", {})
         # Pre-approve only low-risk tools. Everything else goes through the approval bridge (you decide),
         # or is unavailable when there is nobody to ask.

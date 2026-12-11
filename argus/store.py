@@ -9,7 +9,6 @@ keychain exists, a 0600 key file is used and `argus doctor` warns about it.
 from __future__ import annotations
 
 import copy
-import fcntl
 import json
 import os
 import secrets
@@ -18,6 +17,8 @@ import tempfile
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
+
+from . import runtime
 
 KEYRING_SERVICE = "argus-assistant"
 
@@ -129,13 +130,13 @@ class Store:
         """
         fd = os.open(self.data_dir / f".{name}.lock", os.O_RDWR | os.O_CREAT, 0o600)
         try:
-            fcntl.flock(fd, fcntl.LOCK_EX)
+            runtime.lock(fd)
             obj = self.get(name, copy.deepcopy(default))
             result = fn(obj)
             self.put(name, obj)
             return result
         finally:
-            fcntl.flock(fd, fcntl.LOCK_UN)
+            runtime.unlock(fd)
             os.close(fd)
 
     def secret(self, name: str) -> str:
