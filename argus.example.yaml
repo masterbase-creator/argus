@@ -1,0 +1,54 @@
+# Copy to ~/.argus/config.yaml (or point $ARGUS_CONFIG at your file) and edit. Every key is optional.
+# Argus never reads a config file from the current folder, so a cloned repo can't change your settings.
+
+# --- Pick ONE brain. Switch any time with `argus -m ...` or /model in chat. ---
+model: ollama_chat/qwen3:4b              # local, free, private (ollama pull qwen3:4b)
+# model: claude-code                     # your Claude Code login; skills attached via MCP
+# model: claude-code/opus                # ...with a specific Claude Code model
+# model: anthropic/claude-sonnet-5-5     # Claude API     (export ANTHROPIC_API_KEY=...)
+# model: xai/grok-4                      # the real Grok  (export XAI_API_KEY=...)
+# model: openai/gpt-5                    # OpenAI         (export OPENAI_API_KEY=...)
+# model: openrouter/qwen/qwen3-235b-a22b # OpenRouter     (export OPENROUTER_API_KEY=...)
+# model: lm_studio/your-model            # LM Studio local server
+# api_base: http://192.168.1.20:11434    # remote Ollama / vLLM / any OpenAI-compatible server
+
+persona: witty           # witty | fun | regular | researcher | coder | teacher | your own below
+think: false             # Think mode (reasoning) on by default?
+reasoning_effort: medium
+
+# Cheap/fast model for skills that need an LLM (DeepSearch query planning, describe_image).
+# Leave empty to reuse `model`. Useful when model is claude-code.
+helper_model:            # e.g. ollama_chat/qwen3:4b or anthropic/claude-haiku-5-5
+vision_model:            # e.g. ollama_chat/qwen2.5vl:7b or anthropic/claude-sonnet-5-5
+
+# Imagine (image generation).
+image_model:             # e.g. openai/gpt-image-1, xai/grok-2-image, gemini/imagen-4.0-generate-001
+pollinations_fallback: false   # true = free pollinations.ai when no image_model (sends your prompt to them)
+
+xai_search_model: grok-4-fast   # used by x_search when XAI_API_KEY is set
+
+# ---- Security (see SECURITY.md). Defaults are the safe choice. ----
+allow_python: true       # run_python skill (always sandboxed)
+allow_shell: false       # run_shell skill (sandboxed too)
+exec_timeout: 60
+sandbox: auto            # auto picks docker > seatbelt (macOS) > bwrap (Linux); refuses if none
+allow_unsandboxed: false # NEVER set true unless you accept running model-written code unprotected
+policy:                  # per risk class: allow | ask | deny
+  read: allow            #   local lookups (memory, profile, notes, time)
+  net: allow             #   reads the internet / files -> output is untrusted
+  exec: ask              #   runs code
+  persist: allow         #   saves memory / profile
+  egress: allow          #   sends data to a third party (image generation)
+tool_policy: {}          # per-tool overrides, e.g. {run_python: allow, x_search: deny}
+taint_escalation: true   # after untrusted content: exec/persist/egress always ask
+disabled_tools: []
+file_roots: ["~", "/tmp", "/private/tmp", "/Volumes"]   # secrets (.ssh, .env, keychains...) are always blocked
+
+# ---- Personal ----
+auto_memory: false       # learn facts from YOUR messages automatically (uses helper_model)
+save_sessions: true      # encrypted transcripts
+cli_history: false       # plaintext arrow-up history file (off = more private)
+
+personas:
+  bangla: "You are argus. Always reply in Bangla, warm and witty, with English technical terms where clearer."
+  roaster: "You are argus in roast mode: brutally funny but never cruel about protected traits. Still answer correctly."

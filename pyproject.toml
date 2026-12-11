@@ -1,0 +1,57 @@
+[project]
+name = "argus"
+version = "0.1.0"
+description = "Argus, the all-seeing personal assistant you run your way: Claude Code, any API (Claude, xAI, OpenAI...), or a local LLM."
+requires-python = ">=3.10"
+license = "AGPL-3.0-only"
+license-files = ["LICENSE", "NOTICE"]
+authors = [{name = "recentriq"}]
+readme = "README.md"
+classifiers = [
+    "Programming Language :: Python :: 3",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+]
+dependencies = [
+    "litellm",            # one interface to 100+ LLM providers (Anthropic, xAI, OpenAI, Ollama, LM Studio...)
+    "mcp[cli]",           # Model Context Protocol server -> plugs every skill into Claude Code
+    "ddgs",               # web / news / image search, no API key
+    "trafilatura",        # clean article text from any URL
+    "markitdown[all]",    # Microsoft's file -> markdown (PDF, DOCX, XLSX, PPTX, HTML, YouTube, audio...)
+    "python-multipart",   # file uploads in the web app
+    "rich",
+    "prompt_toolkit",
+    "pyyaml",
+    "fastapi",
+    "uvicorn",
+    "httpx",
+    "cryptography",       # encryption at rest (Fernet: AES + HMAC)
+    "keyring",            # encryption key kept in the OS keychain
+    "croniter",           # agent schedules (cron expressions)
+    "icalendar",          # calendar connector: read your iCal feed, write meeting invites
+    "recurring-ical-events",  # expands repeating calendar events
+    "fpdf2",              # make_pdf: PDF reports for you, no code needed
+    "markdown",           # markdown -> HTML for make_pdf
+    "python-docx",        # make_docx: Word documents
+    "openpyxl",           # make_xlsx: Excel workbooks
+    "python-pptx",        # make_pptx: PowerPoint decks
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pip-audit"]
+
+[project.scripts]
+argus = "argus.cli:main"
+argus-web = "argus.webapp.server:main"
+argus-mcp = "argus.mcp_server:main"
+argus-api = "argus.api:main"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["argus", "argus.webapp"]
+
+[tool.setuptools.package-data]
+"argus.webapp" = ["static/*", "static/vendor/*"]

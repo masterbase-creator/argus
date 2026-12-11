@@ -1,0 +1,25 @@
+Argus
+Copyright (C) 2026 recentriq
+
+Licensed under the GNU Affero General Public License v3.0 (see LICENSE).
+
+Third-party components bundled in this repository keep their own licenses:
+
+- highlight.js 11.11.1, BSD-3-Clause
+  (c) 2006-2024 Josh Goebel and other contributors
+  argus/webapp/static/vendor/highlight.min.js, github.min.css, github-dark.min.css
+
+- marked 15.0.12, MIT
+  (c) 2011-2025 Christopher Jeffrey
+  argus/webapp/static/vendor/marked.min.js
+
+- DOMPurify 3.2.6, Apache-2.0 or MPL-2.0
+  (c) Cure53 and other contributors
+  argus/webapp/static/vendor/purify.min.js
+
+Python dependencies are installed from PyPI at install time and are not part
+of this repository; each keeps its own license (see requirements.lock).
+
+On first start Argus can download Anthropic's open-source agent skills
+(Apache-2.0) from https://github.com/anthropics/skills at a pinned commit.
+They are not part of this repository.
