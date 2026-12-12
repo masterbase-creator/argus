@@ -4,6 +4,8 @@ name: release
 on:
   push:
     tags: ["v*"]
+    branches: [main]  # on main: build and smoke-test only (catches packaging problems before a release)
+    paths: ["packaging/**", "requirements.lock", "pyproject.toml", ".github/workflows/release.yml"]
   workflow_dispatch:
 
 permissions:
@@ -28,12 +30,15 @@ jobs:
             file: Argus-Linux-x86_64.AppImage
             app: dist/Argus/Argus
     runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"  # Windows consoles default to cp1252; keep build output and file reads in UTF-8
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - name: Install pinned dependencies and PyInstaller
+        shell: bash
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.lock
@@ -49,9 +54,15 @@ jobs:
           chmod +x /usr/local/bin/appimagetool
           echo "APPIMAGE_EXTRACT_AND_RUN=1" >> "$GITHUB_ENV"
       - name: Build
-        run: python packaging/build.py
+        shell: bash
+        run: |
+          set -o pipefail
+          python packaging/build.py 2>&1 | tee build.log || { tail -n 60 build.log | python packaging/ci_annotate.py "Build failed"; exit 1; }
       - name: Smoke test
-        run: python packaging/smoke.py ${{ matrix.app }}
+        shell: bash
+        run: |
+          set -o pipefail
+          python packaging/smoke.py ${{ matrix.app }} 2>&1 | tee smoke.log || { tail -n 60 smoke.log | python packaging/ci_annotate.py "Smoke test failed"; exit 1; }
       - uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.file }}
@@ -83,4 +94,9 @@ jobs:
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" downloads/* --title "Argus $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" downloads/* --clobber   # re-run: add the downloads that were missing
+          else
+            gh release create "$GITHUB_REF_NAME" downloads/* --title "Argus $GITHUB_REF_NAME" --notes-file notes.md --verify-tag
+          fi

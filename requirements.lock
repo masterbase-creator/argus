@@ -22,7 +22,8 @@ click==8.5.1
 cobble==0.1.4
 courlan==1.5.0
 croniter==7.0.0
-cryptography==51.0.1
+cryptography==51.0.1; sys_platform != "darwin" or platform_machine != "x86_64"
+cryptography==48.0.1; sys_platform == "darwin" and platform_machine == "x86_64"  # last release with Intel Mac builds
 cyclonedx-python-lib==11.14.0
 dateparser==1.5.1
 ddgs==9.16.1
@@ -82,7 +83,8 @@ msgpack==1.2.4
 multidict==7.2.1
 numpy==2.5.5
 olefile==0.47
-onnxruntime==1.32.0
+onnxruntime==1.32.0; sys_platform != "darwin" or platform_machine != "x86_64"
+onnxruntime==1.23.2; sys_platform == "darwin" and platform_machine == "x86_64"  # last release with Intel Mac builds
 openai==3.66.0
 openpyxl==3.1.5
 opentelemetry-api==1.46.1

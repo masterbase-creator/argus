@@ -24,7 +24,6 @@ DisableProgramGroupPage=yes
 PrivilegesRequired=lowest
 OutputBaseFilename=Argus-Windows-Setup
 SetupIconFile=argus.ico
-UninstallDisplayIcon={app}\Argus.exe
 Compression=lzma2/max
 SolidCompression=yes
 WizardStyle=modern

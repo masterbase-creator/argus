@@ -28,4 +28,7 @@ jobs:
         env:
           ARGUS_KEY_BACKEND: file
           PYTHONUTF8: "1"
-        run: python -m pytest -q tests
+        shell: bash
+        run: |
+          set -o pipefail
+          python -m pytest -q -rfE tests 2>&1 | tee pytest.log || { grep -E "^(FAILED|ERROR) |Error|error" pytest.log | tail -n 60 | python packaging/ci_annotate.py "Tests failed"; exit 1; }
