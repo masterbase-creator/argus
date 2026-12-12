@@ -58,7 +58,7 @@ if sys.platform == "darwin":
         info_plist={"CFBundleName": "Argus", "CFBundleDisplayName": "Argus",
                     "CFBundleShortVersionString": __import__("argus").__version__,
                     "CFBundleVersion": __import__("argus").__version__,
-                    "NSHumanReadableCopyright": "Argus · open source (MIT)",
+                    "NSHumanReadableCopyright": "Argus · open source (AGPL-3.0)",
                     "LSApplicationCategoryType": "public.app-category.productivity",
                     "NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0",
                     "NSUserNotificationAlertStyle": "banner",
