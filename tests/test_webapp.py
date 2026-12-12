@@ -1,5 +1,7 @@
 """Attack tests for the browser surface (argus-web)."""
 
+import sys
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -330,7 +332,10 @@ def test_sign_in_helpers_are_rate_limited_and_off_behind_public_url(web):
 def test_terminal_command_points_at_this_install(web, monkeypatch, tmp_path):
     monkeypatch.setenv("ARGUS_DATA_DIR", str(tmp_path / "my argus"))
     cmd = web.server.terminal_command()
-    assert cmd.startswith("ARGUS_DATA_DIR=") and "'" in cmd and cmd.endswith("argus-web --show-password")
+    if sys.platform == "win32":  # PowerShell syntax
+        assert cmd.startswith("$env:ARGUS_DATA_DIR='") and cmd.endswith("argus-web.exe' --show-password")
+    else:
+        assert cmd.startswith("ARGUS_DATA_DIR=") and "'" in cmd and cmd.endswith("argus-web --show-password")
 
 
 def test_menu_saved_before_drive_moves_engine_pages_out(web):

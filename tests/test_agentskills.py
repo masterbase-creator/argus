@@ -118,6 +118,8 @@ def test_skills_are_read_only_in_every_sandbox(isolated, monkeypatch, tmp_path):
     sandbox.run("print(1)", "python", ws, {**isolated, "sandbox": "docker"})
     cmd = " ".join(seen[-1])
     assert f"{(ws / '.skills').resolve()}:/skills:ro" in cmd and "--tmpfs /work/.skills:ro" in cmd
+    if sys.platform == "win32":  # the Seatbelt profile is macOS-only (and its paths are POSIX)
+        return
     profile = sandbox.seatbelt_profile(ws)
     assert profile.index("(deny file-write* (subpath") > profile.index("(allow file-write*")
     assert str((ws / ".skills").resolve()) in profile.split("(allow file-write*")[1]

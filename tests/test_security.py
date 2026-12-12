@@ -473,6 +473,8 @@ def test_sandbox_never_uses_preexec_fn(isolated, monkeypatch):
         def communicate(self, *a, **k):
             return "", ""
 
+    if sys.platform == "win32":
+        pytest.skip("Seatbelt and process sessions are macOS/Linux; Windows uses Docker")
     monkeypatch.setattr(sandbox, "pick_backend", lambda cfg: "seatbelt")
     monkeypatch.setattr(sp, "Popen", Fake)
     sandbox.run("print(1)", "python", Path(isolated["data_dir"]) / "workspace", {**isolated, "exec_timeout": 5})

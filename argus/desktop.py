@@ -103,6 +103,7 @@ def _window(url: str) -> bool:
 def main() -> None:
     from . import runtime
 
+    runtime.utf8_console()
     runtime.gui_path()
     if sys.platform == "win32":  # taskbar, toasts and the Start menu shortcut all show as Argus
         try:

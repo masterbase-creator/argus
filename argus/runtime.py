@@ -13,6 +13,16 @@ from pathlib import Path
 
 FROZEN = bool(getattr(sys, "frozen", False))
 WINDOWS = sys.platform == "win32"
+
+
+def utf8_console() -> None:
+    """Print emoji and any language safely: a Windows console defaults to cp1252, where printing 👁 crashes the app."""
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            if stream is not None and (stream.encoding or "").lower().replace("-", "") != "utf8":
+                stream.reconfigure(encoding="utf-8", errors="replace")
+        except (AttributeError, ValueError, OSError):
+            pass
 PY_FLAG = "--argus-python"
 MCP_FLAG = "--argus-mcp"
 

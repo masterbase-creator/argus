@@ -1,6 +1,7 @@
 """Attack and behaviour tests for the Argus team: outbox, email, CRM, delegation, scheduling, service."""
 
 import json
+import sys
 import threading
 from datetime import datetime
 
@@ -306,6 +307,7 @@ def test_notification_text_is_never_script(monkeypatch):
     assert seen and seen[0][-1] == evil and all(evil not in a for a in seen[0][:-1])
 
 
+@pytest.mark.skipif(sys.platform == "win32", reason="the background service is macOS/Linux only")
 def test_background_service_plist(monkeypatch, tmp_path):
     import plistlib
 
