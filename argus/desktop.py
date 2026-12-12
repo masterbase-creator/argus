@@ -104,10 +104,23 @@ def main() -> None:
     from . import runtime
 
     runtime.gui_path()
+    if sys.platform == "win32":  # taskbar, toasts and the Start menu shortcut all show as Argus
+        try:
+            import ctypes
+
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID("Argus.Desktop")
+        except Exception:
+            pass
     argv = sys.argv[1:]
     argv = [a for a in argv if not a.startswith("-psn_")]  # macOS adds a process serial number when opened from Finder
     if argv[:1] == [runtime.PY_FLAG]:
         runtime.python_main(argv[1:])
+        return
+    if argv[:1] == ["--argus-notify"]:  # a notification posted by the app, so it shows Argus's icon (argus/notify.py)
+        from . import notify
+
+        if len(argv) >= 3 and notify._in_app_bundle():
+            notify.post_native(argv[1], argv[2], wait=5)
         return
     if argv[:1] == [runtime.MCP_FLAG]:
         from . import mcp_server

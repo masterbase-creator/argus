@@ -6,7 +6,12 @@ include breaking changes.
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
 ### Added
+- **Notifications that look like Argus** on every system: native macOS notifications posted by Argus.app (its icon,
+  listed under System Settings > Notifications), Windows toasts under the Argus app id, and Linux notifications with
+  the Argus icon. They used to show Script Editor's icon on a Mac.
 - **Drive**: every report, document and chat attachment in one place, grouped by project, goal, teammate or type,
   with search, a report viewer and "Add files" (saved to your output folder so teammates can find them).
 - **Settings page**: profile, company and connections, data-key storage, daily briefing, models, learning, memory,
@@ -29,6 +34,9 @@ include breaking changes.
 
 ### Fixed
 - The sidebar no longer pushes the account button off short windows.
+- After an update the app could keep running the previous version's cached scripts; pages now load versioned files.
+- App branding: the Mac app's name, version, category and copyright in Finder; the Windows installer's publisher,
+  support links and uninstall icon; taskbar grouping on Windows; the Linux desktop entry; PNG and touch icons.
 - **BIP, the Browser Infrastructure Platform**: one browser host per install (`argus/bip/`) that the chat, every
   teammate and your scripts share. Sessions with leases and handoff between agents, pause and take-over from the new
   **Browser** page (live view, click and type into the page yourself), suspend/resume and crash recovery from saved
@@ -159,6 +167,9 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
+[Unreleased]: https://github.com/masterbase-creator/argus/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/masterbase-creator/argus/compare/v0.2.0...v0.4.0
+[0.3.0]: https://github.com/masterbase-creator/argus/compare/v0.2.0...v0.4.0
 [0.2.0]: https://github.com/masterbase-creator/argus/compare/v0.1.2...v0.2.0
 [0.1.2]: https://github.com/masterbase-creator/argus/compare/v0.1.1...v0.1.2
 [0.1.1]: https://github.com/masterbase-creator/argus/compare/v0.1.0...v0.1.1

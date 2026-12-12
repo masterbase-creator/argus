@@ -116,6 +116,7 @@ pyobjc-framework-Cocoa==13.1; sys_platform == "darwin"
 pyobjc-framework-Quartz==13.1; sys_platform == "darwin"
 pyobjc-framework-Security==13.1; sys_platform == "darwin"
 pyobjc-framework-UniformTypeIdentifiers==13.1; sys_platform == "darwin"
+pyobjc-framework-UserNotifications==13.1; sys_platform == "darwin"
 pyobjc-framework-WebKit==13.1; sys_platform == "darwin"
 pyparsing==3.3.3
 pypdfium2==5.15.2

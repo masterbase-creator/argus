@@ -616,6 +616,8 @@ web tools are disabled in this mode, so everything goes through Argus' guards.
 | **Board**: every job from queued to finished | **Team**: your AI teammates and what they're doing |
 | ![Approvals: a question and an email waiting](docs/screenshots/approvals.png) | ![Dark mode](docs/screenshots/chat-dark.png) |
 | **Approvals**: nothing goes out until you say yes | **Dark mode** follows your system |
+| ![Drive: every report, document and attachment, grouped by project](docs/screenshots/drive.png) | ![Settings: the engine, skills, browser and desktop apps in one place](docs/screenshots/settings.png) |
+| **Drive**: every report and file in one place | **Settings**: everything you set up once |
 
 <sub>Screenshots use sample data.</sub>
 

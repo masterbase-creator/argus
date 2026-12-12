@@ -139,14 +139,22 @@ async def guard(request: Request, call_next):
 
 # --------------------------------------------------------------------------- pages & login
 
+def _page(name: str) -> HTMLResponse:
+    """A page with ?v=<version> on its scripts and styles, so an updated app never runs yesterday's cached files."""
+    from argus import __version__
+
+    html = (STATIC / name).read_text().replace("__V__", __version__)
+    return HTMLResponse(html, headers={"Cache-Control": "no-cache"})
+
+
 @app.get("/")
 def index():
-    return FileResponse(STATIC / "index.html")
+    return _page("index.html")
 
 
 @app.get("/login")
 def login_page():
-    return FileResponse(STATIC / "login.html")
+    return _page("login.html")
 
 
 @app.get("/favicon.svg")

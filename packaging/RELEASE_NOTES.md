@@ -15,7 +15,13 @@ Not sure which Mac you have? Apple menu > About This Mac: "Chip: Apple M…" is 
 - **Windows:** if SmartScreen appears, click More info > Run anyway.
 - **Linux:** `chmod +x Argus-Linux-x86_64.AppImage`, then double-click it or run it.
 
-Argus opens in your browser at http://127.0.0.1:7860. To stop it, click the power button next to your name (bottom left). On Windows
-you can also close the Argus window. For the code sandbox on Windows, install Docker Desktop.
+Argus opens in its own window. To stop it, open the account menu (your name, bottom left) and choose **Quit Argus**,
+or close the window. For the code sandbox on Windows, install Docker Desktop.
+
+**Mac keychain:** your data is encrypted with a key kept in the macOS keychain. macOS asks for your password at most
+once per launch; choose **Always Allow** and it won't ask again until the next update. Prefer never to be asked?
+Settings → Security → "Protected file".
+
+**Notifications** come from Argus with its own icon. The first time, macOS asks whether Argus may send them.
 
 Check a download: compare its SHA-256 with `SHA256SUMS.txt`.

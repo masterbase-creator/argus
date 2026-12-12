@@ -111,7 +111,7 @@ const SET_FN = {
       setRow("Which browser", "Your installed Google Chrome is the most like your own browsing; sites treat it as a normal visitor.", eng),
       setRow("Stay signed in", "Sign in to a site once (Facebook, LinkedIn, your bank's read-only view…) and every teammate can use it. Sign-ins are kept encrypted in Argus's own profile, separate from your everyday Chrome.", setBtn("Sign in to a site", "key", () => browserSignIn())),
       setRow("Sessions at the same time", "How many tabs agents may have open at once. More need more memory (about 150 MB each). Extra requests wait in line.", max),
-      setRow("Agents may click and type on their own", "Reading, scrolling, searching and ordinary clicks always run. Buying, sending, posting, deleting or submitting forms: unattended agents ask you in Approvals first (you approve, they carry on), or with \"Full authority\" in Team settings they go ahead.", switchEl(d.autonomous, (v) => patch({ autonomous: v }))),
+      setRow("Agents may click and type on their own", "Reading, scrolling, searching and ordinary clicks always run. Buying, sending, posting, deleting or submitting forms: when you're not watching, agents don't do these; they describe what they'd do in their report or ask you. Switch this on and teammates with \"Full authority\" go ahead.", switchEl(d.autonomous, (v) => patch({ autonomous: v }))),
       setRow("Watch the browser", null, setBtn("Open", "globe", () => showView("browser"), true)));
   },
 };

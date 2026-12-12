@@ -61,8 +61,9 @@ def linux() -> Path:
     shutil.copytree(DIST / "Argus", appdir / "usr" / "lib" / "argus")
     shutil.copy(ROOT / "packaging" / "argus.png", appdir / "argus.png")
     (appdir / "argus.desktop").write_text(
-        "[Desktop Entry]\nType=Application\nName=Argus\nComment=Your own AI assistant and AI team\n"
-        "Exec=argus\nIcon=argus\nCategories=Office;Utility;\nTerminal=false\n")
+        "[Desktop Entry]\nType=Application\nName=Argus\nGenericName=Personal Digital Workforce\n"
+        "Comment=Your own AI team on your computer\nExec=argus\nIcon=argus\nStartupWMClass=Argus\n"
+        "Categories=Office;Utility;\nTerminal=false\n")
     apprun = appdir / "AppRun"
     apprun.write_text('#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/lib/argus/Argus" "$@"\n')
     apprun.chmod(0o755)

@@ -24,7 +24,7 @@ for pkg in ("litellm", "tiktoken", "tokenizers", "ddgs", "trafilatura", "justext
     except Exception:
         pass
 for pkg in ("argus", "litellm", "uvicorn", "keyring.backends", "tiktoken_ext", "ddgs", "mcp", "markitdown", "magika",
-            "playwright", "webview", "websockets"):
+            "playwright", "webview", "websockets", "UserNotifications"):
     try:
         hidden += collect_submodules(pkg)
     except Exception:
@@ -55,6 +55,13 @@ if sys.platform == "darwin":
         name="Argus.app",
         icon=str(ROOT / "packaging" / "argus.icns"),
         bundle_identifier="dev.argus.desktop",
-        info_plist={"CFBundleShortVersionString": __import__("argus").__version__, "NSHighResolutionCapable": True,
-                    "LSMinimumSystemVersion": "11.0"},
+        info_plist={"CFBundleName": "Argus", "CFBundleDisplayName": "Argus",
+                    "CFBundleShortVersionString": __import__("argus").__version__,
+                    "CFBundleVersion": __import__("argus").__version__,
+                    "NSHumanReadableCopyright": "Argus · open source (MIT)",
+                    "LSApplicationCategoryType": "public.app-category.productivity",
+                    "NSHighResolutionCapable": True, "LSMinimumSystemVersion": "11.0",
+                    "NSUserNotificationAlertStyle": "banner",
+                    "NSAppleEventsUsageDescription": "Argus operates the apps you allow in Settings → Desktop apps, "
+                                                     "and only after you approve each action."},
     )

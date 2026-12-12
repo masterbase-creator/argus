@@ -379,3 +379,13 @@ def test_write_your_own_skill_and_browser_settings(web):
     b = web.patch("/api/browser/settings", json={"max_sessions": 99, "autonomous": True, "channel": "nope"}, headers=H).json()
     assert b["max_sessions"] == 30 and b["autonomous"] and b["channel"] == "auto"
     assert web.get("/api/security/key").json()["backend"] in ("file", "keyring")
+
+
+def test_pages_carry_the_version_so_updates_never_run_cached_scripts(web):
+    from argus import __version__
+
+    login(web)
+    r = web.get("/")
+    assert f"/static/app.js?v={__version__}" in r.text and "__V__" not in r.text
+    assert "apple-touch-icon" in r.text and r.headers["cache-control"] == "no-cache"
+    assert web.get("/static/icon.png").status_code == 200

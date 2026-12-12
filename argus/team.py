@@ -984,19 +984,15 @@ def uptime_check() -> list[dict]:
     return changes
 
 
-# --------------------------------------------------------------------------- notifications (macOS)
+# --------------------------------------------------------------------------- notifications
 
 def notify(message: str) -> None:
     if not settings().get("notify"):
         return
     connectors.notify_slack(message)  # the alerts channel you chose in Connections, if any
-    if sys.platform != "darwin":
-        return
-    try:  # the text goes in as an argument, never spliced into the AppleScript source
-        subprocess.Popen(["osascript", "-e", "on run argv", "-e", 'display notification (item 1 of argv) with title "Argus Team"',
-                          "-e", "end run", message[:200]], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    except OSError:
-        pass
+    from . import notify as _notify
+
+    _notify.send(message)
 
 
 # --------------------------------------------------------------------------- the daemon
