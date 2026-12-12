@@ -1,7 +1,8 @@
 [project]
 name = "argus"
-version = "0.3.0"
-description = "Your Personal Digital Workforce and Personal Intelligence Graph: an AI team that works for you and one connected, sourced picture of your world, on your computer, with any AI (Claude or ChatGPT subscription, any API, or a local model)."
+version = "0.4.0"
+description = "Open-source AI agent team and personal AI assistant that runs on your computer: research, browsing, writing and code on a schedule, with Claude, ChatGPT, any API or a local model. Nothing goes out without your OK."
+keywords = ["ai-agent", "ai-assistant", "multi-agent", "self-hosted", "local-llm", "ollama", "claude", "chatgpt", "llm", "browser-automation", "personal-assistant", "privacy", "desktop-app", "mcp"]
 requires-python = ">=3.12"
 license = "AGPL-3.0-only"
 license-files = ["LICENSE", "NOTICE"]
@@ -43,7 +44,9 @@ dependencies = [
 ]
 
 [project.urls]
-Homepage = "https://github.com/masterbase-creator/argus"
+Homepage = "https://masterbase-creator.github.io/argus/"
+Source = "https://github.com/masterbase-creator/argus"
+Issues = "https://github.com/masterbase-creator/argus/issues"
 Download = "https://github.com/masterbase-creator/argus/releases/latest"
 Documentation = "https://github.com/masterbase-creator/argus#readme"
 Changelog = "https://github.com/masterbase-creator/argus/blob/main/CHANGELOG.md"

@@ -6,12 +6,20 @@
 
 <p align="center">
   <b>Your Personal Digital Workforce and Personal Intelligence Graph, on your computer, with the AI model you choose.</b><br>
-  An AI team that researches, browses, writes and codes on a schedule, sharing one connected, sourced picture of
-  your world, and asking before anything goes out.
+  An open-source, self-hosted AI agent team that researches, browses, writes and codes on a schedule, sharing one
+  connected, sourced picture of your world, and asking before anything goes out. Free desktop app for Mac, Windows
+  and Linux; works with Claude, ChatGPT, any API or a local model (Ollama, LM Studio).
 </p>
+
+<p align="center"><a href="https://masterbase-creator.github.io/argus/"><b>Website</b></a> ·
+<a href="https://github.com/masterbase-creator/argus/releases/latest"><b>Download</b></a> ·
+<a href="#quick-start-10-minutes"><b>Quick start</b></a> ·
+<a href="docs/USE_CASES.md"><b>Use cases</b></a></p>
 
 <p align="center">
   <a href="https://github.com/masterbase-creator/argus/actions/workflows/tests.yml"><img alt="Tests" src="https://github.com/masterbase-creator/argus/actions/workflows/tests.yml/badge.svg"></a>
+  <a href="https://github.com/masterbase-creator/argus/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/masterbase-creator/argus?color=6d5ef6"></a>
+  <a href="https://github.com/masterbase-creator/argus/stargazers"><img alt="GitHub stars" src="https://img.shields.io/github/stars/masterbase-creator/argus?style=flat&color=f59e0b"></a>
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-7c6cff"></a>
   <img alt="Python 3.12+" src="https://img.shields.io/badge/python-3.12%2B-2dd4bf">
   <img alt="macOS, Windows and Linux" src="https://img.shields.io/badge/runs%20on-macOS%20%7C%20Windows%20%7C%20Linux-64748b">
@@ -163,7 +171,8 @@ means Intel.
 
 **The first time you open it:** Argus isn't signed with a paid Apple or Microsoft developer certificate yet, so your
 computer asks once.
-- **Mac:** right-click **Argus** in Applications > **Open** > **Open**.
+- **Mac:** the first time, if macOS says it can't check Argus: **System Settings → Privacy & Security** → scroll down →
+  **Open Anyway** (on older macOS: right-click **Argus** in Applications > **Open** > **Open**).
 - **Windows:** if "Windows protected your PC" appears, click **More info** > **Run anyway**.
 
 **Using it:** Argus opens in its own window, already signed in, and asks you to choose a password (for signing in from

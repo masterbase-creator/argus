@@ -11,7 +11,9 @@
 Not sure which Mac you have? Apple menu > About This Mac: "Chip: Apple M…" is Apple Silicon, "Processor: Intel" is Intel.
 
 **First open:** the app isn't signed with a paid Apple or Microsoft certificate yet.
-- **Mac:** open the .dmg, drag Argus to Applications, then right-click Argus > Open > Open (only the first time).
+- **Mac:** open the .dmg and drag Argus to Applications. The first time, if macOS says it can't check Argus for
+  malicious software: open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** (on older
+  macOS: right-click Argus > Open > Open).
 - **Windows:** if SmartScreen appears, click More info > Run anyway.
 - **Linux:** `chmod +x Argus-Linux-x86_64.AppImage`, then double-click it or run it.
 

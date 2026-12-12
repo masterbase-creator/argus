@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://masterbase-creator.github.io/argus/sitemap.xml
