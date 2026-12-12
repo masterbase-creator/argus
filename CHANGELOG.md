@@ -6,6 +6,19 @@ include breaking changes.
 
 ## [Unreleased]
 
+## [0.4.1] - 2026-12-12
+
+### Fixed
+- **Windows:** the app no longer crashes on start (it printed an emoji to a console that can't show one), and saving
+  works (no `os.fchmod` before Python 3.13; temporary files are closed before they're renamed or removed).
+- **Intel Macs:** the download builds again (the newest cryptography and onnxruntime ship no Intel Mac builds, so Intel
+  Macs use the last ones that do).
+- Release builds publish whatever built, so one platform can't hold back the others; build and test failures are
+  readable on GitHub without signing in.
+
+### Added
+- A website: https://masterbase-creator.github.io/argus/
+
 ## [0.4.0] - 2026-12-12
 
 ### Added
@@ -172,7 +185,8 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
-[Unreleased]: https://github.com/masterbase-creator/argus/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/masterbase-creator/argus/compare/v0.4.1...HEAD
+[0.4.1]: https://github.com/masterbase-creator/argus/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/masterbase-creator/argus/compare/v0.2.0...v0.4.0
 [0.3.0]: https://github.com/masterbase-creator/argus/compare/v0.2.0...v0.4.0
 [0.2.0]: https://github.com/masterbase-creator/argus/compare/v0.1.2...v0.2.0
