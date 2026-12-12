@@ -20,8 +20,10 @@ include breaking changes.
 - **Browser settings**: which browser (your installed Chrome by default), sessions at once (10 by default, up to 30),
   "Sign in to a site" once for every teammate, and an option to let teammates with full authority use the browser
   unattended.
-- **One keychain prompt per launch**: Argus's processes share the unlocked data key over a private socket that only
-  the same program can use (`argus/keyagent.py`), or keep the key in a protected file instead (Settings → Security).
+- **No keychain prompt when Argus opens**: the data key moves into a keychain item the app creates itself (macOS
+  never prompts a program for its own items; after an update it asks once), Argus's processes share the unlocked key
+  over a private socket only the same program can use (`argus/keyagent.py`), and you can keep the key in a
+  protected file instead (Settings → Security).
 
 ### Changed
 - The sidebar is for your work: Chat, Team, Board, Approvals and Drive. Goals, Today and Alerts are tabs on the Board;

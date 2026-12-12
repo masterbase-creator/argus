@@ -283,12 +283,7 @@ def cmd_wipe() -> None:
         return
     for f in list(d.glob("*.enc")) + list(d.glob("audit.log")) + list((d / "sessions").glob("*")):
         f.unlink(missing_ok=True)
-    try:
-        import keyring
-
-        keyring.delete_password("argus-assistant", skills.store()._account())
-    except Exception:
-        pass
+    skills.store()._keyring_forget()  # both the old and the current keychain item
     (d / ".key").unlink(missing_ok=True)
     console.print("Wiped. The encryption key was destroyed too, so any copies of the old files are unreadable.")
 

@@ -61,7 +61,7 @@ const SET_FN = {
     };
     return h("div", {},
       setRow("Where the data key lives", d.backend === "keyring"
-        ? "Your data is encrypted with a key in the macOS keychain. Argus asks for it once per launch at most; choose \"Always Allow\" and it won't ask again until the next update."
+        ? "Your data is encrypted with a key in the macOS keychain, in an item Argus created itself, so macOS doesn't ask for your password when Argus opens. After an update macOS asks once (press Allow), because the app isn't signed with a paid Apple certificate yet."
         : "Your data is encrypted with a key in a protected file (only your user account can read it).", key),
       setRow("Security and privacy", "Sandbox, approvals, what leaves your computer, the audit log.", setBtn("Open", "shield", () => openSecurity())));
   },

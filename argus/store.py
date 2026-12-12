@@ -34,7 +34,38 @@ class Store:
 
     # ------------------------------------------------------------------ keys
     def _account(self) -> str:
+        """The keychain item older versions used (created by whatever program first ran Argus)."""
         return f"data-key:{self.data_dir.resolve()}"
+
+    def _own_account(self) -> str:
+        """The keychain item this program creates itself. macOS never asks a program for the items it created, so
+        once the key lives here Argus opens without a password prompt (until an update changes the app's identity)."""
+        return f"argus-key:{self.data_dir.resolve()}"
+
+    def _keyring_get(self) -> str | None:
+        import keyring
+
+        raw = keyring.get_password(KEYRING_SERVICE, self._own_account())
+        if raw:
+            return raw
+        raw = keyring.get_password(KEYRING_SERVICE, self._account())  # the old item: macOS asks once
+        if raw:
+            keyring.set_password(KEYRING_SERVICE, self._own_account(), raw)  # ours from now on: no more prompts
+        return raw
+
+    def _keyring_set(self, raw: str) -> None:
+        import keyring
+
+        keyring.set_password(KEYRING_SERVICE, self._own_account(), raw)
+
+    def _keyring_forget(self, old_too: bool = True) -> None:
+        import keyring
+
+        for acct in (self._own_account(), self._account()) if old_too else (self._account(),):
+            try:
+                keyring.delete_password(KEYRING_SERVICE, acct)
+            except Exception:
+                pass
 
     def _key_file(self) -> Path:
         return self.data_dir / ".key"
@@ -59,16 +90,9 @@ class Store:
         raw = ",".join(k.decode() for k in self._load_keys())
         if backend == "file":
             self._write_private(self._key_file(), raw.encode())
-            try:
-                import keyring
-
-                keyring.delete_password(KEYRING_SERVICE, self._account())
-            except Exception:
-                pass
+            self._keyring_forget()
         else:
-            import keyring
-
-            keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+            self._keyring_set(raw)
             try:
                 self._key_file().unlink()
             except OSError:
@@ -85,12 +109,10 @@ class Store:
             raw = keyagent.fetch(self.data_dir, self._account())  # another Argus process already unlocked it
             if not raw:
                 try:
-                    import keyring
-
-                    raw = keyring.get_password(KEYRING_SERVICE, self._account())
+                    raw = self._keyring_get()
                     if not raw:
                         raw = Fernet.generate_key().decode()
-                        keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+                        self._keyring_set(raw)
                 except Exception:
                     self.key_backend = "file"
             if raw and self.key_backend == "keyring":
@@ -107,9 +129,8 @@ class Store:
     def _save_keys(self, keys: list[bytes]) -> None:
         raw = ",".join(k.decode() for k in keys)
         if self.key_backend == "keyring":
-            import keyring
-
-            keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+            self._keyring_set(raw)
+            self._keyring_forget(old_too=False)  # the old item would now hold an outdated key
             from . import keyagent
 
             keyagent.serve(self.data_dir, self._account(), raw)

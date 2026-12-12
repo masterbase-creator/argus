@@ -92,3 +92,48 @@ def _move(data, Mem, Store):
     assert Store(str(data)).get("x") == {"a": 1}
     with pytest.raises(ValueError):
         s2.set_backend("cloud")
+
+
+def test_the_key_moves_to_a_keychain_item_argus_owns(short_dir, monkeypatch):
+    """macOS never prompts a program for items it created: the old item is read once, then copied into Argus's own."""
+    import keyring
+    from keyring.backend import KeyringBackend
+
+    from argus.store import KEYRING_SERVICE, Store
+
+    reads = []
+
+    class Mem(KeyringBackend):
+        priority = 1
+        data: dict = {}
+
+        def get_password(self, s, u):
+            reads.append(u)
+            return self.data.get((s, u))
+
+        def set_password(self, s, u, p):
+            self.data[(s, u)] = p
+
+        def delete_password(self, s, u):
+            self.data.pop((s, u), None)
+
+    monkeypatch.delenv("ARGUS_KEY_BACKEND", raising=False)
+    monkeypatch.setattr(keyagent, "fetch", lambda *a, **k: None)
+    monkeypatch.setattr(keyagent, "serve", lambda *a, **k: False)
+    before = keyring.get_keyring()
+    keyring.set_keyring(Mem())
+    try:
+        data = short_dir / "data"
+        s = Store(str(data))
+        s.put("x", {"a": 1})
+        old, own = s._account(), s._own_account()
+        Mem.data[(KEYRING_SERVICE, old)] = Mem.data.pop((KEYRING_SERVICE, own))  # as an older Argus left it
+        reads.clear()
+        assert Store(str(data)).get("x") == {"a": 1} and reads == [own, old]  # the old item: read once
+        reads.clear()
+        assert Store(str(data)).get("x") == {"a": 1} and reads == [own]  # from now on only Argus's own item
+        s.rotate_key()
+        assert (KEYRING_SERVICE, old) not in Mem.data  # no stale copy of an old key is left behind
+        assert Store(str(data)).get("x") == {"a": 1}
+    finally:
+        keyring.set_keyring(before)
