@@ -13,10 +13,13 @@
 <script src="/static/vendor/highlight.min.js" defer></script>
 <script src="/static/app.js" defer></script>
 <script src="/static/team.js" defer></script>
+<script src="/static/toollabels.js" defer></script>
 <script src="/static/board.js" defer></script>
 <script src="/static/browser.js" defer></script>
 <script src="/static/graph.js" defer></script>
 <script src="/static/autopilot.js" defer></script>
+<script src="/static/drive.js" defer></script>
+<script src="/static/settings.js" defer></script>
 <script src="/static/menu.js" defer></script>
 </head>
 <body>
@@ -38,13 +41,22 @@
     <div class="search"><span data-icon="search" data-size="sm"></span><input id="searchInput" placeholder="Search chats" autocomplete="off"></div>
     <nav class="conv-list" id="convList"></nav>
     <div class="side-foot">
-      <button class="me" id="meBtn" title="Your profile, memory and notes">
+      <div class="me-menu hidden" id="meMenu" role="menu">
+        <div class="me-menu-head"><span class="avatar" id="meAvatar2">A</span><span class="me-text"><b id="meName2">You</b><small>Your Argus, on this computer</small></span></div>
+        <button class="me-item" id="meProfile" role="menuitem"><span data-icon="user" data-size="sm"></span>Profile</button>
+        <button class="me-item" id="meMemory" role="menuitem"><span data-icon="bookmark" data-size="sm"></span>Memory and notes</button>
+        <button class="me-item" id="meSettings" role="menuitem"><span data-icon="sliders" data-size="sm"></span>Settings</button>
+        <button class="me-item" id="meSecurity" role="menuitem"><span data-icon="shield" data-size="sm"></span>Security and privacy</button>
+        <div class="me-sep"></div>
+        <button class="me-item" id="themeBtn" role="menuitem"><span id="themeIcon"></span><span id="themeLabel">Dark mode</span></button>
+        <button class="me-item" id="logoutBtn" role="menuitem"><span data-icon="logout" data-size="sm"></span>Sign out</button>
+        <button class="me-item danger hidden" id="quitBtn" role="menuitem"><span data-icon="power" data-size="sm"></span>Quit Argus</button>
+      </div>
+      <button class="me" id="meBtn" aria-haspopup="menu" aria-expanded="false" title="Account and settings">
         <span class="avatar" id="meAvatar">A</span>
-        <span><b id="meName">You</b><small id="meSub">Profile · memory · notes</small></span>
+        <span class="me-text"><b id="meName">You</b><small id="meSub">Account and settings</small></span>
+        <span class="me-chev" data-icon="chevron" data-size="sm"></span>
       </button>
-      <button class="icon-btn" id="themeBtn" title="Toggle theme" data-icon="moon"></button>
-      <button class="icon-btn" id="logoutBtn" title="Sign out" data-icon="logout"></button>
-      <button class="icon-btn hidden" id="quitBtn" title="Quit Argus" data-icon="power"></button>
     </div>
   </aside>
 

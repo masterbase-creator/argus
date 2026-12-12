@@ -23,7 +23,7 @@ from pathlib import Path
 from . import security
 from .skills import skill, store
 
-FILE_RE = re.compile(r"/api/files/([A-Za-z0-9 _.\-]+\.(?:pdf|md|csv|txt|html|json|png|jpg))")
+FILE_RE = re.compile(r"/api/files/([A-Za-z0-9 _.()\-]+\.(?:pdf|md|csv|txt|html|json|png|jpg|jpeg|docx|xlsx|pptx))")
 THREAD_MAX = 400
 FINAL = ("ok", "error", "timeout", "limited", "needs_setup", "skipped")
 

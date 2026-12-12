@@ -16,13 +16,25 @@ const GOAL_ST = { planning: ["Planning", "running"], active: ["Working", "runnin
 const STEP_IC = { todo: "clock", queued: "clock", running: "activity", review: "users", waiting: "bell", done: "check",
   failed: "alert", skipped: "x" };
 
-function apOpen(tab, goal) { AP.tab = tab; store.set("apTab", tab); if (goal) AP.goal = goal; showView("autopilot"); }
+function apOpen(tab, goal) {
+  if (goal) AP.goal = goal;
+  const onBoard = { goals: "goals", today: "today", watches: "alerts" }[tab];
+  if (onBoard && window.boardTab) return boardTab(onBoard);
+  if (window.settingsOpen && { evidence: 1, memory: 1, learning: 1, factory: 1, models: 1, apps: 1 }[tab]) return settingsOpen(tab);
+  AP.tab = tab; store.set("apTab", tab); showView("autopilot");
+}
 window.apOpen = apOpen;
 
+// The panels below also live inside other pages (the Board's Goals/Today/Alerts tabs, the Settings sections):
+// AP.host is the page that shows them now, so a panel refreshes its own page.
+function apRerender() { (AP.host || renderAutopilot)(); }
+window.apRerender = apRerender;
+
 async function renderAutopilot(soft) {
+  AP.host = null;
   const page = $("page");
   const tabs = h("div", { class: "seg" }, ...AP_TABS.map(([k, l, ic]) => h("button", { class: AP.tab === k ? "on" : "",
-    onclick: () => { AP.tab = k; store.set("apTab", k); renderAutopilot(); } }, icon(ic, "sm"), " " + l)));
+    onclick: () => { AP.tab = k; store.set("apTab", k); apRerender(); } }, icon(ic, "sm"), " " + l)));
   const fn = { today: apToday, goals: apGoals, watches: apWatches, evidence: apEvidence, factory: apFactory, models: apModels,
     memory: apMemory, learning: apLearning, apps: apApps }[AP.tab] || apToday;
   const body = await fn(soft);
@@ -52,7 +64,7 @@ async function apGoals(soft) {
   if (!goals.length) return h("div", {}, h("div", { class: "ap-bar" }, h("span", { class: "spacer" }), add),
     apEmpty("target", "No goals yet", "A goal is work that takes many steps and maybe days: \"win 3 design-agency clients this month\", \"prepare the Q3 board pack\". Argus plans it, hands each step to a teammate, checks the work, and picks up after a restart or a usage limit.", add));
   const list = h("div", { class: "br-list" }, ...goals.map(g => h("button", { class: "br-item" + (g.id === AP.goal ? " active" : ""),
-    onclick: () => { AP.goal = g.id; T.sig["ap-goals"] = ""; renderAutopilot(); } },
+    onclick: () => { AP.goal = g.id; T.sig["ap-goals"] = ""; apRerender(); } },
     h("span", { class: "gr-ic" }, icon("target", "sm")),
     h("span", { class: "br-item-main" }, h("b", { text: g.title }),
       h("small", { class: "muted" }, `${g.progress.done}/${g.progress.total} steps · `, pill(g.needs.length && g.status === "active" ? "needs_you" : g.status))))));
@@ -64,7 +76,7 @@ async function apGoals(soft) {
 function apGoalDetail(g) {
   const act = (label, ic, action, primary, confirmText) => h("button", { class: "btn small " + (primary ? "primary" : "ghost"), onclick: async () => {
     if (confirmText && !confirm(confirmText)) return;
-    if (await apPost(`/api/goals/${g.id}/${action}`, {})) { T.sig["ap-goals"] = ""; renderAutopilot(); } } }, icon(ic, "sm"), label);
+    if (await apPost(`/api/goals/${g.id}/${action}`, {})) { T.sig["ap-goals"] = ""; apRerender(); } } }, icon(ic, "sm"), label);
   const open = ["planning", "active", "waiting", "needs_you", "paused"].includes(g.status);
   const ctl = h("div", { class: "br-controls" },
     open && g.status !== "paused" ? act("Pause", "pause", "pause") : null,
@@ -75,7 +87,7 @@ function apGoalDetail(g) {
     g.deadline ? h("a", { class: "btn small ghost", href: `/api/goals/${g.id}/deadline.ics`, download: "", title: "Add the deadline to your calendar" }, icon("calendar", "sm"), ".ics") : null,
     open ? act("Cancel", "x", "cancel", false, "Cancel this goal? Finished steps and reports are kept.") : null,
     !open ? h("button", { class: "btn small ghost", onclick: async () => { if (!confirm("Delete this goal?")) return;
-      const r = await api(`/api/goals/${g.id}`, { method: "DELETE" }); if (!r.error) { AP.goal = null; T.sig["ap-goals"] = ""; renderAutopilot(); } } }, icon("trash", "sm"), "Delete") : null);
+      const r = await api(`/api/goals/${g.id}`, { method: "DELETE" }); if (!r.error) { AP.goal = null; T.sig["ap-goals"] = ""; apRerender(); } } }, icon("trash", "sm"), "Delete") : null);
   const b = g.budget || {}, u = g.used || {};
   const facts = h("div", { class: "br-stats" },
     grStat(`${g.progress.done}/${g.progress.total}`, "steps done"), grStat(`${u.runs || 0}/${b.max_runs || "∞"}`, "runs used"),
@@ -97,7 +109,7 @@ function apGoalDetail(g) {
           s.reviewer && ["review", "done"].includes(s.status) ? h("span", { class: "muted small", text: " · checked by " + agentName(s.reviewer) }) : null,
           h("span", { class: "pilltag muted-pill", text: s.status }),
           isNext ? h("button", { class: "btn tiny ghost", title: "Skip this step", onclick: async () => {
-            if (await apPost(`/api/goals/${g.id}/skip`, { step: s.n })) { T.sig["ap-goals"] = ""; renderAutopilot(); } } }, "Skip") : null),
+            if (await apPost(`/api/goals/${g.id}/skip`, { step: s.n })) { T.sig["ap-goals"] = ""; apRerender(); } } }, "Skip") : null),
         s.feedback && s.status !== "done" ? h("div", { class: "muted small", text: "Reviewer: " + s.feedback.slice(0, 300) }) : null,
         res));
   }));
@@ -128,7 +140,7 @@ function apNewGoal() {
       const r = await apPost("/api/goals", { text: text.value, form_team: team.checked, review: review.checked, deadline: deadline.value || null,
         budget: { max_runs: +runs.value || 30, max_hours: +hours.value || 72, max_cost: +cost.value || 0 } }, "Goal started: the team plans it now");
       if (!r) { go.disabled = false; go.textContent = "Start goal"; return; }
-      close(); AP.goal = r.id; T.sig["ap-goals"] = ""; renderAutopilot();
+      close(); AP.goal = r.id; T.sig["ap-goals"] = ""; apRerender();
     } }, "Start goal");
     box.append(h("h2", { text: "New goal" }),
       h("p", { class: "sub", text: "Argus breaks it into steps, gives each to the right teammate, and keeps going for days, through restarts and usage limits. Anything it wants to send still waits for you in Approvals." }),
@@ -143,7 +155,7 @@ function apNewGoal() {
 function apDeadline(g) {
   modal((box, close) => {
     const d = h("input", { class: "input", type: "date", value: g.deadline || "" });
-    const save = async (v) => { const r = await apPost(`/api/goals/${g.id}/deadline`, { deadline: v }, v ? "Deadline set" : "Deadline removed"); if (r) { close(); T.sig["ap-goals"] = ""; renderAutopilot(); } };
+    const save = async (v) => { const r = await apPost(`/api/goals/${g.id}/deadline`, { deadline: v }, v ? "Deadline set" : "Deadline removed"); if (r) { close(); T.sig["ap-goals"] = ""; apRerender(); } };
     box.append(h("h2", { text: "Deadline" }), apField("Due on", d),
       h("div", { class: "modal-actions" }, g.deadline ? h("button", { class: "btn ghost", onclick: () => save(null) }, "Remove") : null,
         h("button", { class: "btn ghost", onclick: close }, "Cancel"), h("button", { class: "btn primary", onclick: () => save(d.value || null) }, "Save")));
@@ -160,7 +172,7 @@ function apBudget(g) {
       h("div", { class: "ap-row3" }, apField("Max runs", runs), apField("Max hours", hours), apField("Max model spend ($)", cost)),
       h("div", { class: "modal-actions" }, h("button", { class: "btn primary", onclick: async () => {
         if (await apPost(`/api/goals/${g.id}/budget`, { budget: { max_runs: +runs.value, max_hours: +hours.value, max_cost: +cost.value } }, "Budget saved")) {
-          close(); T.sig["ap-goals"] = ""; renderAutopilot(); } } }, "Save")));
+          close(); T.sig["ap-goals"] = ""; apRerender(); } } }, "Save")));
   });
 }
 
@@ -174,7 +186,7 @@ async function apWatches(soft) {
     add.disabled = true;
     const r = await apPost("/api/watches", { text: input.value }, "Watch set");
     add.disabled = false;
-    if (r) { T.sig["ap-watches"] = ""; renderAutopilot(); }
+    if (r) { T.sig["ap-watches"] = ""; apRerender(); }
   } }, icon("plus", "sm"), "Add watch");
   input.onkeydown = (e) => { if (e.key === "Enter") add.click(); };
   const KIND = { page: ["globe", "Page"], news: ["news", "News"], search: ["search", "Web search"], inbox: ["mail", "Inbox"], graph: ["share", "Your graph"] };
@@ -185,12 +197,12 @@ async function apWatches(soft) {
       w.error ? h("small", { class: "ap-err", text: w.error }) : null),
     switchEl(w.enabled, async (on) => { await api(`/api/watches/${w.id}`, { method: "PATCH", body: { enabled: on } }); T.sig["ap-watches"] = ""; }, "On/off"),
     h("button", { class: "btn tiny ghost", title: "Check now", onclick: async (e) => { e.currentTarget.disabled = true;
-      const r = await apPost(`/api/watches/${w.id}/check`, {}); if (r) { toast(r.alerts.length ? `${r.alerts.filter(a => a.status === "new").length} alert(s), ${r.alerts.filter(a => a.status === "quiet").length} quiet` : (r.watch.error || "No change")); T.sig["ap-watches"] = ""; renderAutopilot(); } } }, icon("activity", "sm")),
+      const r = await apPost(`/api/watches/${w.id}/check`, {}); if (r) { toast(r.alerts.length ? `${r.alerts.filter(a => a.status === "new").length} alert(s), ${r.alerts.filter(a => a.status === "quiet").length} quiet` : (r.watch.error || "No change")); T.sig["ap-watches"] = ""; apRerender(); } } }, icon("activity", "sm")),
     h("button", { class: "btn tiny ghost", title: "Remove", onclick: async () => { if (!confirm("Remove this watch?")) return;
-      await api(`/api/watches/${w.id}`, { method: "DELETE" }); T.sig["ap-watches"] = ""; renderAutopilot(); } }, icon("trash", "sm"))));
+      await api(`/api/watches/${w.id}`, { method: "DELETE" }); T.sig["ap-watches"] = ""; apRerender(); } }, icon("trash", "sm"))));
   const alerts = (d.alerts || []).filter(a => AP.showQuiet ? a.status !== "dismissed" : ["new", "seen", "goal"].includes(a.status));
   const quiet = h("label", { class: "ap-check" }, (() => { const c = h("input", { type: "checkbox" }); c.checked = AP.showQuiet;
-    c.onchange = () => { AP.showQuiet = c.checked; T.sig["ap-watches"] = ""; renderAutopilot(); }; return c; })(), h("span", { text: "Show low-scoring changes" }));
+    c.onchange = () => { AP.showQuiet = c.checked; T.sig["ap-watches"] = ""; apRerender(); }; return c; })(), h("span", { text: "Show low-scoring changes" }));
   const alertRow = (a) => h("div", { class: "ap-alert st-" + a.status },
     h("span", { class: "ap-score " + (a.score >= 70 ? "hi" : a.score >= 50 ? "mid" : "lo"), title: "How much it matters, 0-100", text: String(a.score) }),
     h("div", { class: "ap-alert-main" },
@@ -200,7 +212,7 @@ async function apWatches(soft) {
     a.status === "goal" ? h("span", { class: "pilltag allow", text: "Goal started" }) : h("div", { class: "br-controls" },
       h("button", { class: "btn tiny", title: "Have the team act on it", onclick: async () => { const r = await apPost(`/api/alerts/${a.id}/goal`, {}, "Goal started");
         if (r) { AP.goal = r.goal; apOpen("goals", r.goal); } } }, icon("target", "sm"), "Act on it"),
-      a.status !== "dismissed" ? h("button", { class: "btn tiny ghost", onclick: async () => { await apPost(`/api/alerts/${a.id}/dismissed`, {}); T.sig["ap-watches"] = ""; renderAutopilot(); } }, "Dismiss") : null));
+      a.status !== "dismissed" ? h("button", { class: "btn tiny ghost", onclick: async () => { await apPost(`/api/alerts/${a.id}/dismissed`, {}); T.sig["ap-watches"] = ""; apRerender(); } }, "Dismiss") : null));
   return h("div", {},
     h("div", { class: "ap-add" }, input, add),
     h("div", { class: "section-title row-title" }, h("span", { text: "Alerts" }), h("span", { class: "spacer" }), quiet),
@@ -217,7 +229,7 @@ async function apEvidence(soft) {
   if (unchanged("ap-evidence", d, soft)) return null;
   const s = d.stats || {};
   const lookup = h("input", { class: "input", placeholder: "Show the evidence about… (a person, company or project)", value: AP.subject });
-  lookup.onkeydown = (e) => { if (e.key === "Enter") { AP.subject = lookup.value.trim(); T.sig["ap-evidence"] = ""; renderAutopilot(); } };
+  lookup.onkeydown = (e) => { if (e.key === "Enter") { AP.subject = lookup.value.trim(); T.sig["ap-evidence"] = ""; apRerender(); } };
   const check = h("textarea", { class: "input", rows: 3, placeholder: "Paste an answer, a draft or a report to check its claims against what's known" });
   const out = h("div", { class: "ap-check-out" });
   const checkBtn = h("button", { class: "btn", onclick: async () => {
@@ -236,7 +248,7 @@ async function apEvidence(soft) {
     : h("p", { class: "muted", text: `No recorded claims about "${AP.subject}".` })) : null;
   return h("div", {},
     h("div", { class: "br-stats" }, grStat(s.claims || 0, "claims"), grStat(s.conflicts || 0, "conflicts"), grStat(s.confirmed || 0, "checked by you")),
-    h("div", { class: "ap-add" }, lookup, AP.subject ? h("button", { class: "btn ghost", onclick: () => { AP.subject = ""; T.sig["ap-evidence"] = ""; renderAutopilot(); } }, "Show conflicts") : null),
+    h("div", { class: "ap-add" }, lookup, AP.subject ? h("button", { class: "btn ghost", onclick: () => { AP.subject = ""; T.sig["ap-evidence"] = ""; apRerender(); } }, "Show conflicts") : null),
     claims || h("div", {}, h("div", { class: "section-title", text: "Where sources disagree" }), ...groups),
     h("div", { class: "section-title", text: "Check a text" }), check, h("div", { class: "ap-bar" }, checkBtn), out,
     h("p", { class: "muted small", text: "Claims come from team reports (read in the background), facts agents record, and what you add. Confidence weighs who said it, how strong the site is, and how many independent sources agree." }));
@@ -247,7 +259,7 @@ function apConflict(g) {
 }
 function apClaim(c, showSubject) {
   const verdict = (v, label, primary) => h("button", { class: "btn tiny " + (primary ? "" : "ghost"), onclick: async () => {
-    if (await apPost(`/api/evidence/claim/${c.id}`, { verdict: v }, "Saved")) { T.sig["ap-evidence"] = ""; renderAutopilot(); if (T.view === "graph" && typeof GR !== "undefined" && GR.sel) grShow(GR.sel); } } }, label);
+    if (await apPost(`/api/evidence/claim/${c.id}`, { verdict: v }, "Saved")) { T.sig["ap-evidence"] = ""; apRerender(); if (T.view === "graph" && typeof GR !== "undefined" && GR.sel) grShow(GR.sel); } } }, label);
   return h("div", { class: "ap-claim st-" + c.status },
     h("div", { class: "ap-claim-head" },
       h("b", { text: (showSubject ? `${c.subject_name} · ` : "") + `${c.attribute.replace(/_/g, " ")}: ${c.value}` }),
@@ -273,12 +285,12 @@ async function apFactory(soft) {
     go.disabled = true; go.textContent = "Writing and testing…";
     const r = await apPost("/api/factory", { text: what.value, examples: ex.value }, "Draft ready");
     go.disabled = false; go.textContent = "Draft skill";
-    if (r) { T.sig["ap-factory"] = ""; renderAutopilot(); apDraft(r); }
+    if (r) { T.sig["ap-factory"] = ""; apRerender(); apDraft(r); }
   } }, icon("sparkles", "sm"), "Draft skill");
   const sugg = (d.suggestions || []).map(s => h("div", { class: "ap-watch" }, h("span", { class: "gr-ic" }, icon("bulb", "sm")),
     h("div", { class: "ap-watch-main" }, h("b", { text: s.text }), h("small", { class: "muted", text: `You've asked ${agentName(s.agent)} for this ${s.times} times` })),
     h("button", { class: "btn tiny", onclick: async (e) => { e.currentTarget.disabled = true; const r = await apPost("/api/factory", { run: s.run_id }, "Draft ready");
-      if (r) { T.sig["ap-factory"] = ""; renderAutopilot(); apDraft(r); } } }, "Make it a skill")));
+      if (r) { T.sig["ap-factory"] = ""; apRerender(); apDraft(r); } } }, "Make it a skill")));
   const ST = { draft: ["Draft", "muted-pill"], waiting: ["In Approvals", "ask"], installed: ["Installed", "allow"], rejected: ["Rejected", "deny"] };
   const TS = { passed: ["Test passed", "allow"], failed: ["Test failed", "deny"], not_run: ["Not tested (no sandbox)", "ask"], none: ["No code to test", "muted-pill"] };
   const drafts = (d.drafts || []).map(x => { const v = x.versions[x.versions.length - 1]; return h("button", { class: "ap-watch ap-click", onclick: () => apDraft(x) },
@@ -305,7 +317,7 @@ function apDraft(x) {
     const draw = () => { ta.value = v.files[cur] || ""; tabs.replaceChildren(...files.map(f => h("button", { class: f === cur ? "on" : "", onclick: () => { cur = f; draw(); } }, f))); };
     draw();
     const t = v.test || {};
-    const refresh = (r) => { close(); T.sig["ap-factory"] = ""; renderAutopilot(); if (r && r.versions) apDraft(r); };
+    const refresh = (r) => { close(); T.sig["ap-factory"] = ""; apRerender(); if (r && r.versions) apDraft(r); };
     box.append(h("h2", { text: x.name }), h("p", { class: "sub", text: `${x.description} · version ${v.v} of ${x.versions.length} · ${v.reason}` }),
       t.status ? h("div", { class: "ap-note" + (t.status === "failed" ? " warn" : "") }, icon(t.status === "passed" ? "check" : "alert", "sm"),
         h("span", { text: { passed: "The test passed in the sandbox.", failed: "The test failed.", not_run: "Not tested: no sandbox is available here.", none: "Nothing to test: this skill is a procedure." }[t.status] || t.status }),
@@ -330,7 +342,7 @@ async function apModels(soft) {
     const s = h("select", { class: "input" }, h("option", { value: "", text: `Automatic (${t[key] || "none"})` }),
       ...d.available.map(m => h("option", { value: m, text: m })));
     s.value = st[key] || "";
-    s.onchange = async () => { const r = await api("/api/router", { method: "PATCH", body: { [key]: s.value } }); if (r.error) toast(r.error, true); else { toast("Saved"); T.sig["ap-models"] = ""; renderAutopilot(); } };
+    s.onchange = async () => { const r = await api("/api/router", { method: "PATCH", body: { [key]: s.value } }); if (r.error) toast(r.error, true); else { toast("Saved"); T.sig["ap-models"] = ""; apRerender(); } };
     return apField(label, s, hint);
   };
   const priv = h("select", { class: "input" }, ...[["prefer_local", "Prefer a model on this computer"], ["local_only", "Only models on this computer"], ["any", "Any model"]].map(([v, l]) => h("option", { value: v, text: l })));
@@ -361,7 +373,7 @@ async function apToday(soft) {
   const b = AP.brief && d.history.some(x => x.date === AP.brief.date && x.kind === AP.brief.kind) && AP.brief.created >= (d.latest?.created || "") ? AP.brief : d.latest;
   const make = (kind) => h("button", { class: "btn " + (kind === "daily" ? "primary" : "ghost"), onclick: async (e) => {
     e.target.disabled = true; e.target.textContent = "Putting it together…";
-    const r = await apPost("/api/briefing", { kind }); AP.brief = r?.latest || null; T.sig["ap-today"] = ""; renderAutopilot(); } },
+    const r = await apPost("/api/briefing", { kind }); AP.brief = r?.latest || null; T.sig["ap-today"] = ""; apRerender(); } },
     icon(kind === "daily" ? "sun" : "calendar", "sm"), kind === "daily" ? "Brief me now" : "Weekly review");
   const time = h("input", { class: "input ap-time", type: "time", value: st.time });
   time.onchange = async () => { const r = await api("/api/briefing", { method: "PATCH", body: { time: time.value } }); toast(r.error || "Saved", !!r.error); };
@@ -377,7 +389,7 @@ async function apToday(soft) {
   if (!b) return h("div", {}, bar, calNote, apEmpty("sun", "No briefing yet", "Every morning Argus puts your day together: meetings with prep from your graph, what needs you, goals and deadlines, hot alerts and what the team did.", make("daily")));
   const md = h("div", { class: "md ap-brief" }); renderMd(md, b.markdown);
   const hist = d.history.length > 1 ? h("select", { class: "input ap-time" }, ...d.history.map(x => h("option", { value: x.date + "|" + x.kind, text: `${x.date} ${x.kind}` }))) : null;
-  if (hist) { hist.value = b.date + "|" + b.kind; hist.onchange = async () => { const [dt, k] = hist.value.split("|"); AP.brief = await api(`/api/briefing/${dt}/${k}`); T.sig["ap-today"] = ""; renderAutopilot(); }; }
+  if (hist) { hist.value = b.date + "|" + b.kind; hist.onchange = async () => { const [dt, k] = hist.value.split("|"); AP.brief = await api(`/api/briefing/${dt}/${k}`); T.sig["ap-today"] = ""; apRerender(); }; }
   const n = b.needs_you, due = b.goals.due.filter(g => g.at_risk);
   const prep = h("input", { class: "input", placeholder: "Prepare for a meeting: a name or title, e.g. Priya, Studio Nord" });
   const prepOut = h("div", {});
@@ -419,9 +431,9 @@ async function apMemory(soft) {
   if (unchanged("ap-memory", d, soft)) return null;
   const s = d.status;
   const input = h("input", { class: "input", value: q, placeholder: "Ask in your own words: who does our bookkeeping? that pricing idea from last month…" });
-  input.onkeydown = (e) => { if (e.key === "Enter") { AP.recallQ = input.value; T.sig["ap-memory"] = ""; renderAutopilot(); } };
+  input.onkeydown = (e) => { if (e.key === "Enter") { AP.recallQ = input.value; T.sig["ap-memory"] = ""; apRerender(); } };
   const rebuild = h("button", { class: "btn ghost", onclick: async () => { rebuild.disabled = true; rebuild.textContent = "Indexing…";
-    const r = await apPost("/api/recall/sync", {}, null); if (r) toast(`Indexed: ${r.result.total} items`); T.sig["ap-memory"] = ""; renderAutopilot(); } }, icon("layers", "sm"), "Update index");
+    const r = await apPost("/api/recall/sync", {}, null); if (r) toast(`Indexed: ${r.result.total} items`); T.sig["ap-memory"] = ""; apRerender(); } }, icon("layers", "sm"), "Update index");
   const label = { memory: "Memory", notes: "Note", graph: "Graph", reports: "Report" };
   const local = s.using === "local-hash";
   const open = (x) => x.source === "graph" ? (window.grOpen ? grOpen(x.ref) : showView("graph"))
@@ -445,22 +457,22 @@ async function apLearning(soft) {
   const d = await api("/api/learning");
   if (unchanged("ap-learning", d, soft)) return null;
   const st = d.settings;
-  const sw = (key, label) => h("label", { class: "ap-check" }, switchEl(st[key], async (v) => { await api("/api/learning", { method: "PATCH", body: { [key]: v } }); toast("Saved"); T.sig["ap-learning"] = ""; renderAutopilot(); }), h("span", { text: label }));
+  const sw = (key, label) => h("label", { class: "ap-check" }, switchEl(st[key], async (v) => { await api("/api/learning", { method: "PATCH", body: { [key]: v } }); toast("Saved"); T.sig["ap-learning"] = ""; apRerender(); }), h("span", { text: label }));
   const pct = (x) => x.n ? Math.round(x.rate * 100) + "%" : "–";
   const agents = Object.entries(d.agents).sort((a, b) => b[1].n - a[1].n);
   const models = Object.entries(d.models).sort((a, b) => b[1].n - a[1].n);
   const byAgent = {};
   for (const l of d.lessons) (byAgent[l.agent] = byAgent[l.agent] || []).push(l);
   const lesson = (l) => h("div", { class: "ap-lesson" + (l.active ? "" : " off") },
-    switchEl(l.active, async (v) => { await api(`/api/learning/lessons/${l.id}`, { method: "PATCH", body: { active: v } }); T.sig["ap-learning"] = ""; renderAutopilot(); }),
+    switchEl(l.active, async (v) => { await api(`/api/learning/lessons/${l.id}`, { method: "PATCH", body: { active: v } }); T.sig["ap-learning"] = ""; apRerender(); }),
     h("span", { class: "ap-lesson-t", text: l.text }),
     h("span", { class: "muted small", text: l.source === "owner" ? "yours" : `learned${l.weight > 1 ? " ×" + l.weight : ""}` }),
     h("button", { class: "btn tiny ghost", title: "Edit", onclick: async () => { const t = prompt("Lesson", l.text); if (t === null) return;
-      const r = await api(`/api/learning/lessons/${l.id}`, { method: "PATCH", body: { text: t } }); if (r.error) toast(r.error, true); T.sig["ap-learning"] = ""; renderAutopilot(); } }, icon("edit", "sm")),
-    h("button", { class: "btn tiny ghost", title: "Delete", onclick: async () => { await api(`/api/learning/lessons/${l.id}`, { method: "DELETE" }); T.sig["ap-learning"] = ""; renderAutopilot(); } }, icon("trash", "sm")));
+      const r = await api(`/api/learning/lessons/${l.id}`, { method: "PATCH", body: { text: t } }); if (r.error) toast(r.error, true); T.sig["ap-learning"] = ""; apRerender(); } }, icon("edit", "sm")),
+    h("button", { class: "btn tiny ghost", title: "Delete", onclick: async () => { await api(`/api/learning/lessons/${l.id}`, { method: "DELETE" }); T.sig["ap-learning"] = ""; apRerender(); } }, icon("trash", "sm")));
   const who = h("select", { class: "input ap-time" }, h("option", { value: "all", text: "Everyone" }), ...(T.agents || []).map(a => h("option", { value: a.id, text: a.title })));
   const txt = h("input", { class: "input", placeholder: "Teach a rule, e.g. Sign emails as Sadad. Never use exclamation marks." });
-  const add = async () => { const r = await apPost("/api/learning/lessons", { agent: who.value, text: txt.value }, "Lesson added"); if (r) { T.sig["ap-learning"] = ""; renderAutopilot(); } };
+  const add = async () => { const r = await apPost("/api/learning/lessons", { agent: who.value, text: txt.value }, "Lesson added"); if (r) { T.sig["ap-learning"] = ""; apRerender(); } };
   txt.onkeydown = (e) => { if (e.key === "Enter") add(); };
   return h("div", {},
     h("p", { class: "muted", text: "Every draft you approve, edit or reject teaches Argus. Your edits and rejection notes become lessons that go into that teammate's instructions; the drafts you approve per model guide the router; alerts you dismiss or act on tune each watch." }),
@@ -470,7 +482,7 @@ async function apLearning(soft) {
     d.lessons.length ? h("div", {}, ...Object.entries(byAgent).map(([a, ls]) => h("div", { class: "ap-lessons" },
       h("div", { class: "ap-bar" }, h("b", { text: a === "all" ? "Everyone" : agentName(a) }), h("span", { class: "spacer" }),
         a !== "all" ? h("button", { class: "btn tiny ghost", title: "Learn again from the latest decisions", onclick: async (e) => { e.target.disabled = true;
-          const r = await apPost(`/api/learning/distill/${a}`, {}); if (r) toast(r.added ? `${r.added} lesson${r.added === 1 ? "" : "s"} learned` : "Nothing new to learn"); T.sig["ap-learning"] = ""; renderAutopilot(); } }, icon("sparkles", "sm"), "Relearn") : null),
+          const r = await apPost(`/api/learning/distill/${a}`, {}); if (r) toast(r.added ? `${r.added} lesson${r.added === 1 ? "" : "s"} learned` : "Nothing new to learn"); T.sig["ap-learning"] = ""; apRerender(); } }, icon("sparkles", "sm"), "Relearn") : null),
       ...ls.map(lesson)))) : h("p", { class: "muted", text: "No lessons yet. They appear after you edit or reject a few drafts, or add your own above." }),
     h("div", { class: "section-title", text: "How often you approve" }),
     agents.length ? h("table", { class: "ap-table" }, h("thead", {}, h("tr", {}, ...["Teammate", "Decisions", "Approved", "Edited", "Rejected", "Approval", "Reviews"].map(x => h("th", { text: x })))),
@@ -487,7 +499,7 @@ async function apLearning(soft) {
 async function apApps(soft) {
   const d = await api("/api/desktop");
   if (unchanged("ap-apps", d, soft)) return null;
-  const save = async (body, msg) => { const r = await api("/api/desktop", { method: "PATCH", body }); toast(r.error || msg || "Saved", !!r.error); T.sig["ap-apps"] = ""; renderAutopilot(); };
+  const save = async (body, msg) => { const r = await api("/api/desktop", { method: "PATCH", body }); toast(r.error || msg || "Saved", !!r.error); T.sig["ap-apps"] = ""; apRerender(); };
   const on = switchEl(d.enabled, (v) => save({ enabled: v }, v ? "Desktop app control is on: every action still asks you first" : "Desktop app control is off"));
   const allowed = h("textarea", { class: "input", rows: 2, placeholder: "Empty = any app that isn't blocked. Or list apps, one per line: Notes, Numbers, Mail" });
   allowed.value = d.allowed.join("\n");

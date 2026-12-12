@@ -2,7 +2,25 @@
 /* Argus Board: everything your teammates have queued, are working on, need from you, and have finished.
    Projects are your teams. Uses the helpers from app.js and team.js (h, icon, api, renderMd, modal, agentIcon, ago, fileChips). */
 
-const B = { project: store.get("boardProject", ""), q: "", qTimer: null };
+const B = { project: store.get("boardProject", ""), q: "", qTimer: null, tab: store.get("boardTab", "work") };
+// The Board is where all work shows up: single jobs (Work), long-running goals, today's briefing and alerts from watches.
+const BOARD_TABS = [["work", "Work", "kanban"], ["goals", "Goals", "target"], ["today", "Today", "sun"], ["alerts", "Alerts", "radar"]];
+function boardTab(t) { B.tab = t; store.set("boardTab", t); if (T.view === "board") renderBoard(); else showView("board"); }
+window.boardTab = boardTab;
+function boardTabs() {
+  return h("div", { class: "seg" }, ...BOARD_TABS.map(([k, l, ic]) => h("button", { class: B.tab === k ? "on" : "", onclick: () => boardTab(k) },
+    icon(ic, "sm"), " " + l, k === "alerts" && B.alerts ? h("span", { class: "count-badge info", text: String(B.alerts) }) : null)));
+}
+async function renderBoardPanel(soft) {
+  AP.host = renderBoard;
+  const tab = B.tab, fn = { goals: apGoals, today: apToday, alerts: apWatches }[tab];
+  const body = await fn(soft);
+  if (body === null || T.view !== "board" || B.tab !== tab) return;
+  const sub = { goals: "Work that takes many steps and maybe days. Argus plans it, hands each step to a teammate and keeps going through restarts.",
+    today: "Your day: meetings with prep, what needs you, deadlines at risk, hot alerts and what the team did.",
+    alerts: "What your watches noticed, scored for how much it matters to you. Turn any alert into a goal." }[B.tab];
+  $("page").replaceChildren(h("div", { class: "page-inner" }, pageHead("Board", sub, boardTabs()), body));
+}
 const COLS = [
   { key: "todo", title: "To do", dot: "c-slate", empty: "Nothing queued. Give a teammate a job from its chat." },
   { key: "working", title: "Working", dot: "c-violet", empty: "No one is working right now." },
@@ -11,9 +29,11 @@ const COLS = [
 ];
 
 async function renderBoard(soft) {
+  if (B.tab !== "work" && window.apGoals) return renderBoardPanel(soft);
+  AP.host = null;
   const qs = new URLSearchParams({ project: B.project, q: B.q });
   const d = await api("/api/board?" + qs);
-  if (unchanged("board", d, soft) || T.view !== "board") return;
+  if (B.tab !== "work" || unchanged("board", d, soft) || T.view !== "board") return;
   const page = $("page");
   const keepSearch = document.activeElement?.id === "boardSearch";
 
@@ -35,7 +55,7 @@ async function renderBoard(soft) {
   }));
 
   page.replaceChildren(h("div", { class: "page-inner" },
-    pageHead("Board", current?.goal ? `${current.name}: ${current.goal}` : "Every job your teammates take on, from queued to finished.", search),
+    pageHead("Board", current?.goal ? `${current.name}: ${current.goal}` : "Every job your teammates take on, from queued to finished.", boardTabs(), search),
     projects, cols));
   if (keepSearch) { const s = $("boardSearch"); s.focus(); s.setSelectionRange(s.value.length, s.value.length); }
 }

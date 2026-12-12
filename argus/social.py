@@ -164,6 +164,10 @@ def reddit_get(path: str, params: dict | None = None) -> dict | list:
     return r.json()
 
 
+NO_ANON = ("Reddit refused to answer without an account (since 2025 it blocks most apps that don't sign in). Connect a "
+           "free Reddit app in Connections (two minutes) for reliable search and replies.")
+
+
 def _rss_search(query: str, subs: list[str]) -> list[dict]:
     """Fallback when Reddit's JSON refuses us: the public RSS search feed."""
     from defusedxml import ElementTree
@@ -211,7 +215,10 @@ def search_posts(query: str, subs: list[str] | None = None, days: int = 7, limit
             posts = _posts(reddit_get("/search", params))
     except ConnectorError as e:
         if "rate-limiting" in str(e) or "403" in str(e):
-            posts = _rss_search(query, subs)
+            try:
+                posts = _rss_search(query, subs)
+            except ConnectorError:
+                raise ConnectorError(NO_ANON) from None
         else:
             raise
     cutoff = time.time() - days * 86400
@@ -243,13 +250,32 @@ def reddit_search(query: str, subreddits: str = "", days: int = 7, limit: int = 
     try:
         posts = search_posts(query, subs, max(1, min(int(days), 365)), 100)
     except ConnectorError as e:
-        return str(e)
+        if str(e) != NO_ANON:
+            return str(e)
+        return _reddit_via_web(query, subs, days, str(e))
     if not re.search(r'\bOR\b|"|title:|selftext:', query):  # plain words: drop loose matches
         posts = [p for p in posts if relevant(query, p.get("title", ""), p.get("selftext", ""))]
     posts = posts[:max(1, min(int(limit), 50))]
     if not posts:
         return "No matching posts in that period."
     return "\n".join(_post_line(p, intent_score(p.get("title", ""), p.get("selftext", ""))) for p in posts)
+
+
+def _reddit_via_web(query: str, subs: list[str], days: int, why: str) -> str:
+    """Without a Reddit account: find Reddit threads through web search instead (fewer and less fresh, but real)."""
+    from . import skills
+
+    q = re.sub(r'title:|selftext:|"', "", query)
+    t = "d" if days <= 1 else "w" if days <= 7 else "m" if days <= 31 else "y"
+    blocks = []
+    for extra in ([" ".join(f"r/{x}" for x in subs[:3])] if subs else []) + ["reddit"]:
+        found = skills.web_search(f"{q} {extra}", max_results=20, timelimit=t)
+        blocks += [b.strip() for b in re.split(r"\n(?=\[\d+\])", found) if "reddit.com/r/" in b]
+        if blocks:
+            break
+    if not blocks:
+        return f"{why} A web search found no Reddit threads for that either."
+    return f"({why} Meanwhile, these Reddit threads came from a web search:)\n" + "\n".join(dict.fromkeys(blocks))
 
 
 @skill

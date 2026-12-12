@@ -296,6 +296,17 @@ def test_reddit_falls_back_to_rss_when_json_is_refused(http):
     assert posts[0]["id"] == "zz9" and posts[0]["author"] == "jane" and "suggestions" in posts[0]["selftext"]
 
 
+
+def test_reddit_without_an_account_says_so_and_falls_back_to_web_search(http, monkeypatch):
+    from argus import skills
+
+    http.routes.append(("GET", "https://www.reddit.com/search.json", (403, {"message": "Blocked"})))
+    http.routes.append(("GET", "https://www.reddit.com/search.rss", (404, "<feed/>")))
+    monkeypatch.setattr(skills, "web_search", lambda q, max_results=6, timelimit="": (
+        "[1] Need a clinic CRM? https://www.reddit.com/r/medicine/comments/ab1/x/ people asking\n[2] Vendor page https://vendor.example"))
+    out = social.reddit_search("clinic crm", days=7)
+    assert "Connect a free Reddit app" in out and "reddit.com/r/medicine" in out and "vendor.example" not in out
+
 def _reddit_connected(http):
     connectors.save("reddit", {"client_id": "abc123XYZ", "client_secret": "s3cr3t-app-secret", "daily_replies": "3"})
     connectors.save_private("reddit", {"refresh_token": "rt-123456789", "username": "argus_owner"})

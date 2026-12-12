@@ -349,8 +349,12 @@ def _brain(groups: list[dict] | None = None) -> str | None:
 
 # The sidebar menu is yours: show, hide and reorder the built-in pages, and add your own entries, such as a chat
 # with Argus for one purpose (its own persona and opening instructions), a teammate, or one project's board.
-BUILTIN_MENU = ("chat", "team", "board", "approvals", "leads", "browser", "graph", "autopilot")
-DEFAULT_MENU = [{"id": v, "kind": "view", "show": v != "leads"} for v in BUILTIN_MENU]
+BUILTIN_MENU = ("chat", "team", "board", "approvals", "drive", "leads", "browser", "graph", "autopilot", "settings")
+# The menu is for your work. The engine (goals, watches, the graph, learning, models) runs by itself: its pages live
+# under Settings and on the Board, and the browser opens by itself when an agent uses it.
+MENU_SHOWN = {"chat", "team", "board", "approvals", "drive"}
+ENGINE_PAGES = {"browser", "graph", "autopilot"}
+DEFAULT_MENU = [{"id": v, "kind": "view", "show": v in MENU_SHOWN} for v in BUILTIN_MENU]
 MENU_KINDS = {"view", "chat", "mate", "board"}
 
 
@@ -388,12 +392,18 @@ def _clean_menu(items, new_shown: bool = False) -> list[dict] | None:
         out.append(e)
     for v in BUILTIN_MENU:  # built-ins can be hidden, never lost
         if v not in seen:  # missing from a menu you save: hidden. Missing from one saved by an older Argus: new, shown
-            out.append({"id": v, "kind": "view", "show": new_shown and v != "leads"})
+            out.append({"id": v, "kind": "view", "show": new_shown and v in MENU_SHOWN})
     return out
 
 
 def _menu() -> list[dict]:
-    return _clean_menu((st().get("prefs", {}) or {}).get("menu"), new_shown=True) or [dict(m) for m in DEFAULT_MENU]
+    saved = (st().get("prefs", {}) or {}).get("menu")
+    out = _clean_menu(saved, new_shown=True) or [dict(m) for m in DEFAULT_MENU]
+    if isinstance(saved, list) and not any(isinstance(m, dict) and m.get("id") == "drive" for m in saved):
+        for m in out:  # a menu saved before Drive existed: the engine's pages move out of the menu, once
+            if m["id"] in ENGINE_PAGES:
+                m["show"] = False
+    return out
 
 
 @app.post("/api/menu")
@@ -950,7 +960,28 @@ async def learn(file: UploadFile = File(...)):
 # --------------------------------------------------------------------------- agent skills
 
 def _skill_view(s: dict) -> dict:
-    return {k: s[k] for k in ("name", "description", "source", "license", "enabled")}
+    return {**{k: s[k] for k in ("name", "description", "source", "license", "enabled")}, "custom": s["source"] == "custom"}
+
+
+@app.post("/api/skills")
+async def skills_write(request: Request):
+    """Add your own skill: written here (name, description, instructions) or a pasted SKILL.md."""
+    body = await request.json()
+    try:
+        if body.get("skill_md"):
+            md = str(body["skill_md"])[:agentskills.MAX_SKILL_BYTES]
+            name = "skill"
+        else:
+            name = str(body.get("name") or "").strip().lower()
+            desc = " ".join(str(body.get("description") or "").split())[:1024]
+            text = str(body.get("instructions") or "").strip()
+            if not text:
+                raise ValueError("write the skill's instructions")
+            md = f"---\nname: {name}\ndescription: {json.dumps(desc)}\n---\n\n{text}\n"
+        s = await asyncio.to_thread(agentskills.add_custom, name, {"SKILL.md": md.encode()})
+    except ValueError as e:
+        return _bad(e)
+    return _skill_view(s)
 
 
 @app.get("/api/skills")
@@ -1791,6 +1822,107 @@ async def desktop_read(app_name: str = "", window: int = 0):
     except desktopctl.DesktopError as e:
         return _err(e)
     return t
+
+
+# --------------------------------------------------------------------------- settings: data key, browser
+
+@app.get("/api/security/key")
+def key_storage():
+    import sys
+
+    return {"backend": st().key_backend, "platform": sys.platform}
+
+
+@app.post("/api/security/key")
+async def key_storage_set(request: Request):
+    body = await request.json()
+    try:
+        await asyncio.to_thread(st().set_backend, str(body.get("backend") or ""))
+    except Exception as e:
+        return _err(e)
+    security.AuditLog(st()).record("key_backend", backend=st().key_backend)
+    return {"ok": True, "backend": st().key_backend}
+
+
+BROWSER_CHANNELS = [("auto", "Best available (Chrome, then Edge, then built-in)"), ("chrome", "Google Chrome"),
+                    ("msedge", "Microsoft Edge"), ("chromium", "Built-in Chromium")]
+
+
+def _channel_installed(c: str) -> bool:
+    import shutil
+    import sys
+
+    if c in ("auto", "chromium"):
+        return True
+    paths = {"darwin": {"chrome": ["/Applications/Google Chrome.app"], "msedge": ["/Applications/Microsoft Edge.app"]},
+             "win32": {"chrome": [r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+                                  r"C:\Program Files (x86)\Google\Chrome\Application\chrome.exe"],
+                       "msedge": [r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe"]}}
+    if sys.platform in paths:
+        return any(Path(p).exists() for p in paths[sys.platform][c])
+    return bool(shutil.which({"chrome": "google-chrome", "msedge": "microsoft-edge"}[c]))
+
+
+@app.get("/api/browser/settings")
+def browser_settings():
+    from ..bip import policy
+
+    saved = st().get("browser_settings", {}) or {}
+    bcfg = policy.cfg_of(CFG)
+    return {"max_sessions": int(saved.get("max_sessions") or bcfg.get("max_sessions", 10)),
+            "channel": saved.get("channel") or bcfg.get("engine") or "auto", "autonomous": bool(saved.get("autonomous")),
+            "channels": [{"id": c, "label": l, "available": _channel_installed(c)} for c, l in BROWSER_CHANNELS]}
+
+
+@app.patch("/api/browser/settings")
+async def browser_settings_set(request: Request):
+    body = await request.json()
+
+    def upd(s):
+        if "max_sessions" in body:
+            s["max_sessions"] = max(1, min(30, int(body["max_sessions"] or 10)))
+        if body.get("channel") in dict(BROWSER_CHANNELS):
+            s["channel"] = body["channel"]
+        if "autonomous" in body:
+            s["autonomous"] = bool(body["autonomous"])
+    try:
+        st().update("browser_settings", upd, {})
+    except (TypeError, ValueError) as e:
+        return _err(e)
+    return browser_settings()
+
+
+# --------------------------------------------------------------------------- drive
+
+@app.get("/api/drive")
+async def drive_list(q: str = "", kind: str = "all", by: str = "project"):
+    from argus import drive
+
+    return await asyncio.to_thread(drive.grouped, q[:200], kind if kind in ("all", "reports", "files", "uploads") else "all",
+                                   by if by in ("project", "goal", "agent", "type", "none") else "project")
+
+
+@app.get("/api/drive/upload/{name}")
+def drive_upload_file(name: str):
+    from argus import drive
+
+    p = drive.upload_path(name)
+    if not p:
+        return JSONResponse({"error": "not found"}, status_code=404)
+    resp = FileResponse(p, filename=p.name.split("-", 1)[-1], content_disposition_type="attachment")
+    resp.headers["Content-Security-Policy"] = "sandbox; default-src 'none'"
+    return resp
+
+
+@app.post("/api/drive")
+async def drive_add(file: UploadFile = File(...)):
+    from argus import drive
+
+    data = await file.read(drive.MAX_UPLOAD + 1)
+    try:
+        return drive.add_file(file.filename or "file", data)
+    except (ValueError, security.SecurityError) as e:
+        return _err(e)
 
 
 @app.get("/api/router")

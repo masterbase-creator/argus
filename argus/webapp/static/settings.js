@@ -1,0 +1,179 @@
+"use strict";
+/* Argus Settings: everything you set up once, in one place. The engine (goals, watches, evidence, the knowledge
+   graph, learning, models, desktop apps, the browser) runs by itself; this is where you tune it.
+   Reuses the panels from autopilot.js (apModels, apLearning, apMemory, apEvidence, apFactory, apApps, apWatches)
+   and helpers from app.js / team.js (h, icon, api, toast, modal, pageHead, switchEl, openCompany, openDrawer). */
+
+const SET = { sec: store.get("setSec", "general") };
+const SET_SECTIONS = [
+  ["You", [["general", "General", "user"], ["company", "Company and connections", "building"], ["security", "Security and privacy", "shield"]]],
+  ["Engine", [["briefing", "Daily briefing", "sun"], ["models", "Models", "cpu"], ["learning", "Learning", "brain"],
+    ["memory", "Memory", "search"], ["knowledge", "Knowledge graph", "share"], ["evidence", "Evidence", "shield"],
+    ["watches", "Watches", "radar"]]],
+  ["Abilities", [["skills", "Skills", "sparkles"], ["browser", "Browser", "globe"], ["apps", "Desktop apps", "monitor"]]],
+];
+
+function settingsOpen(sec) { SET.sec = sec; store.set("setSec", sec); if (T.view === "settings") renderSettings(); else showView("settings"); }
+window.settingsOpen = settingsOpen;
+
+async function renderSettings(soft) {
+  AP.host = renderSettings;
+  const fn = SET_FN[SET.sec] || SET_FN.general;
+  const body = await fn(soft);
+  if (body === null || T.view !== "settings") return;
+  const nav = h("nav", { class: "set-nav" }, ...SET_SECTIONS.map(([group, items]) => h("div", { class: "set-group" },
+    h("div", { class: "set-group-t", text: group }),
+    ...items.map(([k, l, ic]) => h("button", { class: "set-item" + (SET.sec === k ? " active" : ""), onclick: () => settingsOpen(k) }, icon(ic, "sm"), h("span", { text: l }))))));
+  const title = SET_SECTIONS.flatMap(([, i]) => i).find(([k]) => k === SET.sec)?.[1] || "Settings";
+  $("page").replaceChildren(h("div", { class: "page-inner" }, pageHead("Settings", "How Argus works for you. The engine runs by itself; tune it here."),
+    h("div", { class: "set-grid" }, nav, h("div", { class: "set-body" }, h("h2", { class: "set-title", text: title }), body))));
+}
+window.renderSettings = renderSettings;
+
+const setRow = (title, text, ...right) => h("div", { class: "set-row" }, h("div", { class: "set-row-t" }, h("b", { text: title }), text ? h("small", { class: "muted", text }) : null), h("div", { class: "set-row-r" }, ...right));
+const setBtn = (label, ic, fn, primary) => h("button", { class: "btn small " + (primary ? "primary" : "ghost"), onclick: fn }, ic ? icon(ic, "sm") : null, label);
+
+const SET_FN = {
+  async general() {
+    const theme = document.documentElement.dataset.theme;
+    return h("div", {},
+      setRow("Profile", "Your name, timezone, how you like answers. Argus and your teammates use it.", setBtn("Open", "user", () => openDrawer("profile"))),
+      setRow("Memory and notes", "What Argus remembers about you, and your own notes and documents.", setBtn("Memory", "bookmark", () => openDrawer("memory")), setBtn("Notes", "book", () => openDrawer("notes"))),
+      setRow("Theme", null, switchEl(theme !== "light", (v) => applyTheme(v ? "dark" : "light")), h("span", { class: "muted small", text: "Dark" })),
+      setRow("Menu", "Choose which pages are in the sidebar, and add your own chats, teammates or project boards.", setBtn("Customize menu", "sliders", () => openMenuEditor())),
+      setRow("Engine pages", "The full views behind the engine, if you want them.", setBtn("Autopilot", "radar", () => showView("autopilot")), setBtn("Graph", "share", () => showView("graph")), setBtn("Browser", "globe", () => showView("browser"))));
+  },
+  async company() {
+    return h("div", {},
+      setRow("Company", "What you sell, to whom, your tone and goals. Every teammate reads it.", setBtn("Edit", "building", () => openCompany("company"))),
+      setRow("Email", "The mailbox your Inbox Manager reads and sends from (always after your OK).", setBtn("Set up", "mail", () => openCompany("email"))),
+      setRow("Connections", "GitHub, Stripe, Slack, your calendar, Reddit, X, Facebook and Instagram.", setBtn("Open", "plug", () => openCompany("connections"))),
+      setRow("Team settings", "Brain, how much your team may do alone, notifications, the 24/7 service.", setBtn("Open", "sliders", () => openCompany("team"))));
+  },
+  async security() {
+    const d = await api("/api/security/key");
+    const key = h("select", { class: "input ap-time" }, h("option", { value: "keyring", text: "Keychain (asks for your password after updates)" }), h("option", { value: "file", text: "Protected file (never asks)" }));
+    key.value = d.backend || "keyring";
+    key.onchange = async () => {
+      if (key.value === "file" && !confirm("Keep the key in a protected file in your Argus folder instead of the keychain? Argus won't ask for your password any more. Anyone who can read your Argus folder as you (or a backup of it) could then decrypt it, so keep FileVault on.")) { key.value = d.backend; return; }
+      const r = await api("/api/security/key", { method: "POST", body: { backend: key.value } });
+      toast(r.error || "Saved", !!r.error); T.sig.x = ""; renderSettings();
+    };
+    return h("div", {},
+      setRow("Where the data key lives", d.backend === "keyring"
+        ? "Your data is encrypted with a key in the macOS keychain. Argus asks for it once per launch at most; choose \"Always Allow\" and it won't ask again until the next update."
+        : "Your data is encrypted with a key in a protected file (only your user account can read it).", key),
+      setRow("Security and privacy", "Sandbox, approvals, what leaves your computer, the audit log.", setBtn("Open", "shield", () => openSecurity())));
+  },
+  async briefing() {
+    const d = await api("/api/briefing");
+    const st = d.settings;
+    const patch = async (body) => { const r = await api("/api/briefing", { method: "PATCH", body }); toast(r.error || "Saved", !!r.error); };
+    const time = h("input", { class: "input ap-time", type: "time", value: st.time, onchange: (e) => patch({ time: e.target.value }) });
+    const day = h("select", { class: "input ap-time", onchange: (e) => patch({ weekly_day: e.target.value }) }, h("option", { value: "", text: "No weekly review" }),
+      ...["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map(x => h("option", { value: x, text: { mon: "Monday", tue: "Tuesday", wed: "Wednesday", thu: "Thursday", fri: "Friday", sat: "Saturday", sun: "Sunday" }[x] })));
+    day.value = st.weekly_day || "";
+    return h("div", {},
+      setRow("Daily briefing", "Every morning: meetings with prep, what needs you, deadlines at risk, hot alerts. It's on the Board's Today tab.", switchEl(st.enabled, (v) => patch({ enabled: v }))),
+      setRow("Time", null, time), setRow("Weekly review", "Adds the week's numbers on this day.", day),
+      setRow("Notify me", "A notification when it's ready.", switchEl(st.notify, (v) => patch({ notify: v }))),
+      setRow("Summary paragraph", "A short summary written by a private-routed model.", switchEl(st.summary, (v) => patch({ summary: v }))),
+      setRow("Calendar", d.calendar ? "Connected." : "Connect your calendar's private iCal link for meetings and prep.", setBtn("Connections", "calendar", () => openCompany("connections"))),
+      setRow("See today's briefing", null, setBtn("Open", "sun", () => boardTab("today"), true)));
+  },
+  models: (soft) => apModels(soft),
+  learning: (soft) => apLearning(soft),
+  memory: (soft) => apMemory(soft),
+  evidence: (soft) => apEvidence(soft),
+  watches: (soft) => apWatches(soft),
+  apps: (soft) => apApps(soft),
+  async knowledge() {
+    const d = await api("/api/graph?limit=1");
+    const s = d.stats || {};
+    return h("div", {},
+      h("p", { class: "muted", text: "The knowledge graph is part of how Argus learns: people, companies, projects, documents, facts and events from your CRM, memories, notes, reports, browsing and chats, each with where it came from. Your teammates use it on their own; open it to look around or correct it." }),
+      h("div", { class: "br-stats" }, ...Object.entries(s.by_type || {}).slice(0, 6).map(([k, v]) => grStat(v, k)), grStat(s.edges ?? s.relations ?? 0, "connections")),
+      setRow("Browse and correct", "Rename, merge, link, unlink or delete. Your corrections stick.", setBtn("Open the graph", "share", () => showView("graph"), true)),
+      setRow("Learn from my chats", "Let the helper model pick out people, companies and facts from your recent chats.", setBtn("Learn now", "sparkles", async () => { const r = await api("/api/graph/learn", { method: "POST", body: {} }); toast(r.error || "Learning from your chats", !!r.error); })));
+  },
+  async skills(soft) {
+    return h("div", {}, await setSkills(), h("div", { class: "section-title", text: "Skill factory" }), await apFactory(soft) || h("div"));
+  },
+  async browser() {
+    const d = await api("/api/browser/settings");
+    const patch = async (body) => { const r = await api("/api/browser/settings", { method: "PATCH", body }); toast(r.error || "Saved", !!r.error); T.sig.x = ""; renderSettings(); };
+    const max = h("input", { class: "input ap-time", type: "number", min: 1, max: 30, value: d.max_sessions, onchange: (e) => patch({ max_sessions: +e.target.value }) });
+    const eng = h("select", { class: "input ap-time", onchange: (e) => patch({ channel: e.target.value }) },
+      ...d.channels.map(c => h("option", { value: c.id, text: c.label + (c.available ? "" : " (not installed)"), disabled: !c.available })));
+    eng.value = d.channel;
+    return h("div", {},
+      h("p", { class: "muted", text: "Your teammates and the chat share one browser. It opens by itself when someone needs it; you can watch live, pause and take over." }),
+      setRow("Which browser", "Your installed Google Chrome is the most like your own browsing; sites treat it as a normal visitor.", eng),
+      setRow("Stay signed in", "Sign in to a site once (Facebook, LinkedIn, your bank's read-only view…) and every teammate can use it. Sign-ins are kept encrypted in Argus's own profile, separate from your everyday Chrome.", setBtn("Sign in to a site", "key", () => browserSignIn())),
+      setRow("Sessions at the same time", "How many tabs agents may have open at once. More need more memory (about 150 MB each). Extra requests wait in line.", max),
+      setRow("Agents may click and type on their own", "Reading, scrolling, searching and ordinary clicks always run. Buying, sending, posting, deleting or submitting forms: unattended agents ask you in Approvals first (you approve, they carry on), or with \"Full authority\" in Team settings they go ahead.", switchEl(d.autonomous, (v) => patch({ autonomous: v }))),
+      setRow("Watch the browser", null, setBtn("Open", "globe", () => showView("browser"), true)));
+  },
+};
+
+// ---------------------------------------------------------------- skills: installed, your own, add
+async function setSkills() {
+  const d = await api("/api/skills");
+  const all = d.skills || [];
+  const mine = all.filter(s => s.custom), pinned = all.filter(s => !s.custom);
+  const card = (s) => h("div", { class: "skill-card" }, h("div", {}, h("b", { text: s.name }), s.custom ? h("span", { class: "pilltag allow", text: "yours" }) : null),
+    h("small", { class: "muted", text: s.description || "" }),
+    s.custom ? h("button", { class: "btn tiny ghost", onclick: async () => { if (!confirm(`Remove the skill ${s.name}?`)) return;
+      const r = await api(`/api/skills/${encodeURIComponent(s.name)}`, { method: "DELETE" }); toast(r.error || "Removed", !!r.error); renderSettings(); } }, icon("trash", "sm"), "Remove") : null);
+  return h("div", {},
+    h("p", { class: "muted", text: "Skills are instructions (and optional helper scripts) Argus and your teammates load when a task needs them. Add your own: write one, upload a SKILL.md, or let the Skill factory draft and test one from a finished job or a browser recording." }),
+    h("div", { class: "ap-bar" }, h("span", { class: "spacer" }), setBtn("Write a skill", "edit", () => skillEditor(), true), setBtn("Upload SKILL.md", "upload", () => skillUpload())),
+    h("div", { class: "section-title", text: `Your skills (${mine.length})` }),
+    mine.length ? h("div", { class: "skill-grid" }, ...mine.map(card)) : h("p", { class: "muted", text: "None yet." }),
+    h("div", { class: "section-title", text: `Built in (${pinned.length})` }),
+    h("div", { class: "skill-grid" }, ...pinned.map(card)));
+}
+
+function skillEditor() {
+  modal((box, close) => {
+    const name = h("input", { class: "input", placeholder: "short-name, e.g. weekly-invoice-check" });
+    const desc = h("input", { class: "input", placeholder: "When should it be used? e.g. Use when the owner asks to check this week's invoices" });
+    const body = h("textarea", { class: "input mono", rows: 12, placeholder: "# Steps\n1. ...\n2. ...\n\nRules: ..." });
+    const save = h("button", { class: "btn primary", onclick: async () => {
+      const r = await api("/api/skills", { method: "POST", body: { name: name.value, description: desc.value, instructions: body.value } });
+      if (r.error) return toast(r.error, true);
+      toast("Skill added: your teammates can use it now"); close(); renderSettings();
+    } }, "Add skill");
+    box.append(h("h2", { text: "Write a skill" }), h("p", { class: "sub", text: "Plain instructions in markdown. Argus loads them only when a task matches the description." }),
+      apField("Name", name), apField("Description", desc), apField("Instructions", body),
+      h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), save));
+    name.focus();
+  });
+}
+function skillUpload() {
+  const inp = h("input", { type: "file", accept: ".md,text/markdown" });
+  inp.onchange = async () => {
+    const f = inp.files[0]; if (!f) return;
+    const text = await f.text();
+    const r = await api("/api/skills", { method: "POST", body: { skill_md: text } });
+    toast(r.error || `Skill added: ${r.name}`, !!r.error); if (!r.error) renderSettings();
+  };
+  inp.click();
+}
+
+function browserSignIn() {
+  modal((box, close) => {
+    const url = h("input", { class: "input", placeholder: "facebook.com" });
+    const go = h("button", { class: "btn primary", onclick: async () => {
+      if (!url.value.trim()) return;
+      go.disabled = true; go.textContent = "Opening…";
+      const r = await api("/api/browser/new", { method: "POST", body: { url: url.value.trim(), task: "you're signing in", profile: "default" } });
+      if (r.error) { toast(r.error, true); go.disabled = false; go.textContent = "Open"; return; }
+      close(); showView("browser");
+    } }, "Open");
+    box.append(h("h2", { text: "Sign in to a site" }),
+      h("p", { class: "sub", text: "Argus opens the site in its browser and hands it to you. Sign in yourself (Argus never sees or types your password), then press \"Hand back\". The sign-in stays, encrypted, for every teammate." }),
+      apField("Site", url), h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), go));
+    url.focus();
+  });
+}

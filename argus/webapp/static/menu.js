@@ -11,13 +11,16 @@ const BUILTIN = {
   browser: { label: "Browser", icon: "globe" },
   graph: { label: "Graph", icon: "share" },
   autopilot: { label: "Autopilot", icon: "radar" },
+  drive: { label: "Drive", icon: "file" },
+  settings: { label: "Settings", icon: "sliders" },
 };
 const MENU_ICONS = ["message", "sparkles", "bulb", "book", "edit", "code", "chart", "globe", "mail", "megaphone", "microscope",
   "target", "wallet", "calendar", "users", "user", "kanban", "clipboard", "news", "heart", "shield", "terminal", "layers", "bookmark"]
   .filter(n => n in ICONS);
 const KIND_LABEL = { chat: "Chat with Argus", mate: "Teammate", board: "Project board", view: "Built-in page" };
 
-function menuItems() { return (S.state && S.state.menu) || Object.keys(BUILTIN).map(id => ({ id, kind: "view", show: id !== "leads" })); }
+const MENU_SHOWN = ["chat", "team", "board", "approvals", "drive"];
+function menuItems() { return (S.state && S.state.menu) || Object.keys(BUILTIN).map(id => ({ id, kind: "view", show: MENU_SHOWN.includes(id) })); }
 function itemLabel(it) { return it.kind === "view" ? BUILTIN[it.id].label : it.label; }
 function itemIcon(it) { return it.kind === "view" ? BUILTIN[it.id].icon : (it.icon || "message"); }
 

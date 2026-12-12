@@ -58,11 +58,51 @@ svg.i.sm { width: 15px; height: 15px; } svg.i.lg { width: 22px; height: 22px; }
 .conv .del { opacity: 0; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
 .conv:hover .del { opacity: 1; } .conv .del:hover { color: var(--danger); background: var(--danger-soft); }
 .conv-empty { color: var(--muted); font-size: 13px; padding: 18px 12px; }
-.side-foot { border-top: 1px solid var(--line); padding: 10px; display: flex; align-items: center; gap: 4px; }
-.me { flex: 1; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 12px; text-align: left; min-width: 0; }
-.me:hover { background: var(--elev); }
-.me b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.me small { display: block; color: var(--muted); font-size: 12px; margin-top: -2px; }
+.side-foot { border-top: 1px solid var(--line); padding: 8px; position: relative; }
+.me { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; text-align: left; min-width: 0; }
+.me:hover, .me.open { background: var(--elev); }
+.me-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.me b, .me-menu-head b { display: block; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me small, .me-menu-head small { display: block; color: var(--muted); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.me-chev { color: var(--muted); transform: rotate(180deg); transition: transform .15s; display: grid; }
+.me.open .me-chev { transform: none; }
+.me-menu { position: absolute; left: 8px; right: 8px; bottom: calc(100% + 4px); background: var(--panel, var(--bg)); border: 1px solid var(--line);
+  border-radius: 14px; padding: 6px; box-shadow: 0 12px 32px rgba(0,0,0,.28); z-index: 40; }
+.me-menu-head { display: flex; align-items: center; gap: 10px; padding: 8px 8px 10px; border-bottom: 1px solid var(--line); margin-bottom: 4px; min-width: 0; }
+.me-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 9px; font-size: 13.5px; text-align: left; color: var(--text); }
+.me-item:hover { background: var(--elev); }
+.me-item .i { color: var(--muted); flex: none; }
+.me-item.danger, .me-item.danger .i { color: var(--danger); }
+.me-sep { height: 1px; background: var(--line); margin: 4px 2px; }
+/* settings */
+.set-grid { display: grid; grid-template-columns: 220px 1fr; gap: 28px; align-items: start; }
+.set-nav { position: sticky; top: 0; display: flex; flex-direction: column; gap: 14px; }
+.set-group-t { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); padding: 0 10px 4px; }
+.set-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: 9px; font-size: 13.5px; text-align: left; color: var(--text); }
+.set-item:hover { background: var(--elev); } .set-item.active { background: var(--elev); font-weight: 600; }
+.set-item .i { color: var(--muted); }
+.set-body { min-width: 0; } .set-title { font-size: 18px; margin: 2px 0 12px; }
+.set-row { display: flex; align-items: center; gap: 16px; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.set-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.set-row-r { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+.skill-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; margin-bottom: 14px; }
+.skill-card { border: 1px solid var(--line); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 6px; align-items: flex-start; }
+.skill-card > div { display: flex; gap: 6px; align-items: center; }
+@media (max-width: 760px) { .set-grid { grid-template-columns: 1fr; } .set-nav { position: static; } }
+/* drive */
+.dr-bar { margin-bottom: 8px; }
+.dr-group { margin: 14px 0; }
+.dr-ghead { display: flex; align-items: center; gap: 8px; padding: 6px 4px; font-size: 14px; }
+.dr-ghead.shut .i { transform: rotate(-90deg); }
+.dr-list { border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.dr-row { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.dr-row:last-child { border-bottom: 0; } .dr-row.clickable { cursor: pointer; } .dr-row:hover { background: var(--elev); }
+.dr-ic { width: 32px; height: 32px; border-radius: 9px; background: var(--elev); display: grid; place-items: center; color: var(--muted); flex: none; }
+.dr-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dr-main b { font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dr-excerpt { color: var(--muted); font-size: 12.5px; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+.dr-acts { display: flex; gap: 6px; align-items: center; flex: none; }
+.dr-report { max-height: 60vh; overflow: auto; }
 .avatar { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; font-weight: 700; font-size: 14px; color: #0b0d12; background: var(--iris); flex: none; }
 
 /* topbar */
@@ -853,3 +893,13 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .ap-apps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .ap-apps .chip.off { opacity: .45; }
 .ap-tree { font-size: 12px; max-height: 360px; overflow: auto; background: var(--panel, transparent); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }
+
+/* tool picker */
+.tool-picker { display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow: auto; padding-right: 4px; }
+.tool-group-t { font-size: 12px; font-weight: 650; color: var(--text); padding: 2px 0 4px; text-align: left; }
+.tool-group-t:hover { color: var(--iris); }
+/* the sidebar fits short windows: the account button always shows; teammates and chats scroll */
+.side-foot, .side .brand, .side-nav, .new-chat, .side .search { flex: none; }
+.mates { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
+.mate-list { min-height: 0; }
+.conv-list { min-height: 0; }

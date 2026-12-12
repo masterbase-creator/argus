@@ -7,6 +7,28 @@ include breaking changes.
 ## [Unreleased]
 
 ### Added
+- **Drive**: every report, document and chat attachment in one place, grouped by project, goal, teammate or type,
+  with search, a report viewer and "Add files" (saved to your output folder so teammates can find them).
+- **Settings page**: profile, company and connections, data-key storage, daily briefing, models, learning, memory,
+  knowledge graph, evidence, watches, skills, browser and desktop apps, in one place.
+- **Write your own skills** in Settings → Skills (or upload a SKILL.md / .zip); `POST /api/skills`.
+- **Browser settings**: which browser (your installed Chrome by default), sessions at once (10 by default, up to 30),
+  "Sign in to a site" once for every teammate, and an option to let teammates with full authority use the browser
+  unattended.
+- **One keychain prompt per launch**: Argus's processes share the unlocked data key over a private socket that only
+  the same program can use (`argus/keyagent.py`), or keep the key in a protected file instead (Settings → Security).
+
+### Changed
+- The sidebar is for your work: Chat, Team, Board, Approvals and Drive. Goals, Today and Alerts are tabs on the Board;
+  the Graph, Autopilot settings and the Browser moved to Settings (the browser still opens by itself when an agent
+  uses it). Menus saved by older versions are moved over once.
+- The account area is one compact button with a menu (profile, memory, settings, security, theme, sign out, quit).
+- The tool picker shows plain names grouped by kind (Research, Browser, Documents, Social…), with a group toggle.
+- Reddit search without an account: Reddit now refuses most apps that don't sign in, so Argus says so plainly and
+  falls back to finding Reddit threads through web search. Connect a Reddit app for full access.
+
+### Fixed
+- The sidebar no longer pushes the account button off short windows.
 - **BIP, the Browser Infrastructure Platform**: one browser host per install (`argus/bip/`) that the chat, every
   teammate and your scripts share. Sessions with leases and handoff between agents, pause and take-over from the new
   **Browser** page (live view, click and type into the page yourself), suspend/resume and crash recovery from saved

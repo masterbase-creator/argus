@@ -218,7 +218,7 @@ def test_claude_status_is_cached_and_survives_a_failed_check(monkeypatch):
 def test_menu_is_yours_and_leads_is_hidden_by_default(web):
     login(web)
     menu = web.get("/api/state").json()["menu"]
-    assert [m["id"] for m in menu if m["show"]] == ["chat", "team", "board", "approvals", "browser", "graph", "autopilot"]
+    assert [m["id"] for m in menu if m["show"]] == ["chat", "team", "board", "approvals", "drive"]
     items = [{"id": "board", "kind": "view", "show": True},
              {"id": "c_writer1", "kind": "chat", "label": "Writing coach", "icon": "edit", "persona": "teacher",
               "prompt": "Help me write LinkedIn posts in my voice."},
@@ -331,3 +331,51 @@ def test_terminal_command_points_at_this_install(web, monkeypatch, tmp_path):
     monkeypatch.setenv("ARGUS_DATA_DIR", str(tmp_path / "my argus"))
     cmd = web.server.terminal_command()
     assert cmd.startswith("ARGUS_DATA_DIR=") and "'" in cmd and cmd.endswith("argus-web --show-password")
+
+
+def test_menu_saved_before_drive_moves_engine_pages_out(web):
+    login(web)
+    old = [{"id": v, "kind": "view", "show": True} for v in ("chat", "team", "board", "approvals", "browser", "graph", "autopilot")]
+    web.server.st().update("prefs", lambda p: p.update(menu=old), {})
+    shown = [m["id"] for m in web.get("/api/state").json()["menu"] if m["show"]]
+    assert shown == ["chat", "team", "board", "approvals", "drive"]
+
+
+def test_drive_lists_reports_files_and_attachments(web, tmp_path, monkeypatch):
+    from argus import drive, documents, reports
+
+    login(web)
+    out = tmp_path / "out"
+    out.mkdir()
+    monkeypatch.setattr(documents, "output_dir", lambda: out)
+    (out / "Market_report.pdf").write_bytes(b"%PDF-1.4 x")
+    (drive.uploads_dir() / "abcdef12-contract.docx").write_bytes(b"doc")
+    reports.archive({"id": "r1", "agent": "researcher", "kind": "task", "started": "2026-12-01T09:00:00",
+                     "finished": "2026-12-01T09:05:00", "status": "ok",
+                     "report": "# Market report\nDone. /api/files/Market_report.pdf"})
+    d = web.get("/api/drive?by=type").json()
+    assert d["counts"] == {"report": 1, "file": 1, "upload": 1}
+    rows = [i for g in d["groups"] for i in g["items"]]
+    pdf = next(i for i in rows if i["type"] == "file")
+    assert pdf["report"] == "r1" and pdf["agent"] == "researcher"
+    up = next(i for i in rows if i["type"] == "upload")
+    assert up["name"] == "contract.docx" and web.get(up["url"]).content == b"doc"
+    assert web.get("/api/drive?q=market&kind=reports").json()["total"] == 1
+    assert web.get("/api/drive/upload/..%2F..%2Fetc%2Fpasswd").status_code == 404
+    r = web.post("/api/drive", files={"file": ("notes.txt", b"hello")}, headers=H).json()
+    assert r["name"] == "notes.txt" and (out / "notes.txt").read_bytes() == b"hello"
+    assert web.post("/api/drive", files={"file": ("notes.txt", b"again")}, headers=H).json()["name"] == "notes (2).txt"
+    assert "error" in web.post("/api/drive", files={"file": ("x.sh", b"rm -rf")}, headers=H).json()
+
+
+def test_write_your_own_skill_and_browser_settings(web):
+    login(web)
+    r = web.post("/api/skills", json={"name": "invoice-check", "description": "Use when checking this week's invoices",
+                                       "instructions": "1. List invoices\n2. Flag overdue"}, headers=H).json()
+    assert r["name"] == "invoice-check" and r["custom"]
+    assert "error" in web.post("/api/skills", json={"name": "Bad Name", "description": "x", "instructions": "y"}, headers=H).json()
+    b = web.get("/api/browser/settings").json()
+    assert b["max_sessions"] == 10 and not b["autonomous"]
+    b = web.patch("/api/browser/settings", json={"max_sessions": 99, "autonomous": True, "channel": "nope"}, headers=H).json()
+    assert b["max_sessions"] == 30 and b["autonomous"] and b["channel"] == "auto"
+    assert web.get("/api/security/key").json()["backend"] in ("file", "keyring")

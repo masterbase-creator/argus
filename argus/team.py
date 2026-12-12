@@ -748,12 +748,18 @@ def authority_cfg(level: str, cfg: dict) -> dict:
 QUIET_DECLINE = {"persist", "egress"}  # memory/profile edits and image generation
 
 
+def browser_autonomous() -> bool:
+    return bool((store().get("browser_settings", {}) or {}).get("autonomous"))
+
+
 def _deferred_approver(agent_id: str, run_id: str, job: str, is_tainted=lambda: True, cfg: dict | None = None):
     def approve(tool: str, args: str, reason: str) -> "bool | str":
         risk = security.TOOL_RISK.get(tool, "exec")
         if risk == "desktop":
             return ("not run: team agents never operate desktop apps unattended. Describe what you'd do in your "
                     "report, or use ask_owner")
+        if tool.startswith("browser_") and business.authority(agent_id) == "full" and browser_autonomous():
+            return True  # you gave this teammate full authority and let agents use the browser on their own
         if tool.startswith("browser_"):
             return (f"not run: in unattended runs Argus doesn't press buttons like this or submit forms ({reason}). "
                     f"Describe exactly what you'd do in your report, or use ask_owner")

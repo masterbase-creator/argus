@@ -3,6 +3,8 @@
 
 // ---------------------------------------------------------------- icons (paths from Lucide, ISC licence)
 const ICONS = {
+  download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+  brain: '<path d="M9.5 2A2.5 2.5 0 0 0 7 4.5v.2A3 3 0 0 0 4.5 9a3 3 0 0 0 .5 5.6V15a3 3 0 0 0 4.5 2.6A2.5 2.5 0 0 0 12 19.5V4.5A2.5 2.5 0 0 0 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 1 17 4.5v.2A3 3 0 0 1 19.5 9a3 3 0 0 1-.5 5.6V15a3 3 0 0 1-4.5 2.6A2.5 2.5 0 0 1 12 19.5"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
   kanban: '<rect x="3" y="4" width="5" height="16" rx="1.5"/><rect x="10" y="4" width="5" height="10" rx="1.5"/><rect x="17" y="4" width="4" height="13" rx="1.5"/>',
   git: '<circle cx="6" cy="6" r="2.5"/><circle cx="6" cy="18" r="2.5"/><circle cx="18" cy="8" r="2.5"/><path d="M6 8.5v7"/><path d="M18 10.5c0 4-6 3-11 6"/>',
@@ -294,7 +296,7 @@ $("personaBtn").onclick = () => openMenu($("personaMenu"), () => S.state.persona
 // ---------------------------------------------------------------- welcome
 function renderMe() {
   const name = S.state.profile.name || "";
-  $("meName").textContent = name || "You"; $("meAvatar").textContent = $("drawerAvatar").textContent = (name || "A")[0].toUpperCase();
+  $("meName").textContent = $("meName2").textContent = name || "You"; $("meAvatar2").textContent = $("meAvatar").textContent = $("drawerAvatar").textContent = (name || "A")[0].toUpperCase();
   $("drawerTitle").textContent = name || "You";
   $("memCount").textContent = S.state.memory_count; $("kbCount").textContent = S.state.kb_count;
 }
@@ -529,7 +531,6 @@ input.addEventListener("paste", (e) => { const fs = [...(e.clipboardData?.files 
 // ---------------------------------------------------------------- drawer: profile / memory / knowledge
 let drawerTab = "profile";
 function openDrawer(tab) { drawerTab = tab || drawerTab; $("drawer").classList.add("open"); renderDrawer(); }
-$("meBtn").onclick = () => openDrawer("profile");
 $("drawerClose").onclick = () => $("drawer").classList.remove("open");
 $("drawerTabs").onclick = (e) => { const t = e.target.closest(".tab"); if (t) { drawerTab = t.dataset.tab; renderDrawer(); } };
 async function renderDrawer() {
@@ -760,10 +761,24 @@ $("securityBtn").onclick = openSecurity;
 function applyTheme(t) {
   document.documentElement.dataset.theme = t; store.set("theme", t); try { localStorage.setItem("argus-theme", t); } catch (_) {}
   $("hlDark").disabled = t === "light"; $("hlLight").disabled = t !== "light";
-  $("themeBtn").replaceChildren(icon(t === "light" ? "moon" : "sun"));
+  $("themeIcon").replaceChildren(icon(t === "light" ? "moon" : "sun", "sm"));
+  $("themeLabel").textContent = t === "light" ? "Dark mode" : "Light mode";
 }
 applyTheme(store.get("theme", matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark"));
 $("themeBtn").onclick = () => applyTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+// the account menu: profile, memory, settings, security, theme, sign out, quit
+function meMenu(open) {
+  const m = $("meMenu"); open = open ?? m.classList.contains("hidden");
+  m.classList.toggle("hidden", !open); $("meBtn").setAttribute("aria-expanded", String(open)); $("meBtn").classList.toggle("open", open);
+}
+$("meBtn").onclick = (e) => { e.stopPropagation(); meMenu(); };
+$("meMenu").onclick = (e) => { if (e.target.closest(".me-item") && e.target.closest("#themeBtn") === null) meMenu(false); };
+document.addEventListener("click", (e) => { if (!e.target.closest("#meMenu") && !e.target.closest("#meBtn")) meMenu(false); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") meMenu(false); });
+$("meProfile").onclick = () => openDrawer("profile");
+$("meMemory").onclick = () => openDrawer("memory");
+$("meSettings").onclick = () => showView("settings");
+$("meSecurity").onclick = () => openSecurity();
 $("quitBtn").onclick = async () => {
   if (!confirm("Quit Argus? Your AI team stops until you open the app again.")) return;
   await api("/api/quit", { method: "POST", body: {} }).catch(() => {});
@@ -786,7 +801,7 @@ document.addEventListener("keydown", (e) => {
   setThink(store.get("think", false));
   await loadState(); await loadConvs();
   const m = location.hash.match(/^#c\/([a-f0-9]{16})$/);
-  const v = location.hash.match(/^#(team|board|approvals|leads|browser|graph|autopilot)(\?.*)?$/);
+  const v = location.hash.match(/^#(team|board|approvals|drive|leads|browser|graph|autopilot|settings)(\?.*)?$/);
   const mate = location.hash.match(/^#mate\/([a-z0-9_-]{1,40})$/);
   if (m) openConv(m[1]);
   else if (mate && window.openMate) { showWelcome(true); openMate(mate[1]); }

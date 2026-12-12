@@ -104,6 +104,8 @@ async function render(soft) {
   if (T.view === "browser" && window.renderBrowser) return renderBrowser(soft);
   if (T.view === "graph" && window.renderGraph) return renderGraph(soft);
   if (T.view === "autopilot" && window.renderAutopilot) return renderAutopilot(soft);
+  if (T.view === "drive" && window.renderDrive) return renderDrive(soft);
+  if (T.view === "settings" && window.renderSettings) return renderSettings(soft);
   if (T.view === "mate") return renderMate(soft);
 }
 function pageHead(title, sub, ...right) {
@@ -349,11 +351,7 @@ function editAgent(a) {
     const teamSel = h("select", { class: "input" }, (T.data?.teams || []).map(t => h("option", { value: t.id, text: t.name, selected: t.id === a.team })));
     const mission = h("textarea", { class: "input", rows: 4 }); mission.value = a.mission;
     const routine = h("textarea", { class: "input", rows: 5 }); routine.value = a.routine;
-    const tools = new Set(a.tools);
-    const chips = h("div", { class: "tool-chips" }, T.data.tools.map(t => {
-      const b = h("button", { class: "chip" + (tools.has(t) ? " on" : ""), title: t }, icon(toolInfo(t)[0], "sm"), toolInfo(t)[1].replace(/^(Searched|Checked|Read|Ran|Found|Created|Looked at|Saved to|Updated|Added|Drafted|Asked|Handed off|Forgot) /, "").replace(/^an? /, ""));
-      b.onclick = () => { tools.has(t) ? tools.delete(t) : tools.add(t); b.classList.toggle("on"); }; return b;
-    }));
+    const picker = toolPicker(T.data.tools, a.tools); const tools = picker.selected; const chips = picker.el;
     const f = (label, el, hint) => h("div", { class: "field" }, h("label", { text: label }), el, hint ? h("small", { class: "hint", text: hint }) : null);
     box.append(h("div", { class: "modal-title" }, agentIcon(a, "lg"), h("div", {}, h("h2", { text: a.title }), h("p", { class: "sub", text: a.dept }))),
       h("div", { class: "grid2" }, f("Schedule", h("div", {}, sched, cron)), f("Brain", brain), f("Team", teamSel),
@@ -372,12 +370,8 @@ function editAgent(a) {
 
 // ---------------------------------------------------------------- your own teammates and teams
 function toolChips(selected) {
-  const tools = new Set(selected || []);
-  const el = h("div", { class: "tool-chips" }, (T.data?.tools || []).map(t => {
-    const b = h("button", { class: "chip" + (tools.has(t) ? " on" : ""), title: t }, icon(toolInfo(t)[0], "sm"), toolInfo(t)[1].replace(/^(Searched|Checked|Read|Ran|Found|Created|Looked at|Saved to|Updated|Added|Drafted|Asked|Handed off|Forgot|Made|Prepared|Scored|Proposed|Cloned|Listed|Edited|Wrote) /, "").replace(/^an? /, ""));
-    b.onclick = () => { tools.has(t) ? tools.delete(t) : tools.add(t); b.classList.toggle("on"); }; return b;
-  }));
-  return { el, get: () => [...tools] };
+  const p = toolPicker(T.data?.tools || [], selected || []);
+  return { el: p.el, get: () => [...p.selected] };
 }
 async function openNewMate(teamId) {
   if (!T.data) T.data = await api("/api/team");

@@ -283,7 +283,8 @@ def test_desktop_menu_uses_run_js_not_eval():
     menu = desktop._menu(Win())
     assert [m.title for m in menu] == ["File", "Go", "You", "Help"]
     for item in next(m for m in menu if m.title == "Go").items:
-        item.function()
+        if hasattr(item, "function"):
+            item.function()
     assert any("showView('team')" in c for c in calls)
     assert any("showView('browser')" in c for c in calls)
 

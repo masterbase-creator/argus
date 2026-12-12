@@ -28,7 +28,7 @@ class Store:
         self.data_dir = Path(data_dir)
         self.data_dir.mkdir(parents=True, exist_ok=True)
         os.chmod(self.data_dir, 0o700)
-        self.key_backend = key_backend or os.environ.get("ARGUS_KEY_BACKEND", "keyring")
+        self.key_backend = key_backend or os.environ.get("ARGUS_KEY_BACKEND") or self._chosen_backend() or "keyring"
         self._fernet = MultiFernet([Fernet(k) for k in self._load_keys()])
         self._migrate_plaintext()
 
@@ -39,18 +39,62 @@ class Store:
     def _key_file(self) -> Path:
         return self.data_dir / ".key"
 
-    def _load_keys(self) -> list[bytes]:
-        raw = None
-        if self.key_backend == "keyring":
+    def _backend_marker(self) -> Path:
+        return self.data_dir / ".key_backend"
+
+    def _chosen_backend(self) -> str | None:
+        """Where you chose to keep the key (Settings > Security): "keyring" or "file"."""
+        try:
+            v = self._backend_marker().read_text().strip()
+            return v if v in ("keyring", "file") else None
+        except OSError:
+            return None
+
+    def set_backend(self, backend: str) -> str:
+        """Move the data key between the OS keychain and a protected 0600 file. Your data is not re-encrypted."""
+        if backend not in ("keyring", "file"):
+            raise ValueError("backend must be keyring or file")
+        if backend == self.key_backend:
+            return backend
+        raw = ",".join(k.decode() for k in self._load_keys())
+        if backend == "file":
+            self._write_private(self._key_file(), raw.encode())
             try:
                 import keyring
 
-                raw = keyring.get_password(KEYRING_SERVICE, self._account())
-                if not raw:
-                    raw = Fernet.generate_key().decode()
-                    keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+                keyring.delete_password(KEYRING_SERVICE, self._account())
             except Exception:
-                self.key_backend = "file"
+                pass
+        else:
+            import keyring
+
+            keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+            try:
+                self._key_file().unlink()
+            except OSError:
+                pass
+        self._write_private(self._backend_marker(), backend.encode())
+        self.key_backend = backend
+        return backend
+
+    def _load_keys(self) -> list[bytes]:
+        raw = None
+        if self.key_backend == "keyring":
+            from . import keyagent
+
+            raw = keyagent.fetch(self.data_dir, self._account())  # another Argus process already unlocked it
+            if not raw:
+                try:
+                    import keyring
+
+                    raw = keyring.get_password(KEYRING_SERVICE, self._account())
+                    if not raw:
+                        raw = Fernet.generate_key().decode()
+                        keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+                except Exception:
+                    self.key_backend = "file"
+            if raw and self.key_backend == "keyring":
+                keyagent.serve(self.data_dir, self._account(), raw)  # so this program's other processes don't ask
         if self.key_backend == "file":
             kf = self._key_file()
             if kf.exists():
@@ -66,6 +110,9 @@ class Store:
             import keyring
 
             keyring.set_password(KEYRING_SERVICE, self._account(), raw)
+            from . import keyagent
+
+            keyagent.serve(self.data_dir, self._account(), raw)
         else:
             self._write_private(self._key_file(), raw.encode())
 

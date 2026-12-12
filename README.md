@@ -340,8 +340,8 @@ every teammate and your own scripts share it safely:
 - **Recording and replay.** Every step is recorded with timing, the page before and after, the element and a small
   screenshot. Replay re-runs a recording in a fresh session to debug it, and always stops before anything that would
   need your approval.
-- **Capacity and metering.** At most `browser.max_sessions` at once (idle ones are suspended to make room, others
-  wait); actions, pages, browser-minutes, data and errors are counted per agent per day.
+- **Capacity and metering.** Up to 10 sessions at once by default, up to 30 (Settings → Browser; idle ones are
+  suspended to make room, others wait); actions, pages, browser-minutes, data and errors are counted per agent per day.
 - **Policy.** Allowed, blocked and "always ask" site lists, download rules and extra "ask first" words in the
   `browser:` section of the config. Chrome, Edge, Chromium, Firefox or WebKit.
 - **SDK.** `from argus.bip.client import BIP` gives your scripts the same sessions (REST + WebSocket on 127.0.0.1,
@@ -434,6 +434,20 @@ The **Board** is a kanban view of all the work your teammates take on:
 Filter by **project** (each team is a project), search by words, and click a finished card to read the full report,
 open its files or jump to that teammate's chat. Jobs that didn't finish are marked so you can follow up.
 
+Tabs at the top switch between **Work** (the columns above), **Goals** (long-running work), **Today** (your daily
+briefing) and **Alerts** (what your watches noticed).
+
+**Drive** is the single place for everything the team made and everything you attached: every report, every
+document (PDF, Word, Excel, slides, CSV, images) and every chat attachment, grouped by **project**, **goal**,
+**teammate** or **type**, with search. Add your own files there too; they go to your output folder, where your
+teammates can find them (`find_files`).
+
+**Settings** (from the account menu at the bottom of the sidebar) holds everything you set up once: profile and
+memory, company and connections, where your data key lives, the daily briefing, models, learning, memory search,
+the knowledge graph, evidence, watches, skills, the browser and desktop apps. The engine behind them runs by itself;
+the sidebar stays for your work (Chat, Team, Board, Approvals, Drive), and you can add or remove pages with
+**Customize menu**.
+
 ### 5. Approvals: only what matters
 
 Approvals is kept for decisions that are really yours:
@@ -513,6 +527,11 @@ license doesn't allow copying are never downloaded; Argus has its own tools for 
 ```bash
 argus skills install    # or: sync / update
 ```
+
+**Your own skills.** In **Settings → Skills** you can write a skill (a name, when to use it, and the steps in plain
+markdown), upload a `SKILL.md` or a `.zip` with helper scripts, or let the **Skill factory** draft one from a finished
+job or a browser recording, test it in the sandbox and install it after your OK. Your skills sit next to Anthropic's,
+can be switched off or removed, and your teammates pick them up straight away.
 
 ### 10. Autopilot: goals, watches, evidence, skills, models
 
@@ -964,6 +983,8 @@ argus/
   vectors.py        semantic memory: the vector index and hybrid search over everything
   briefing.py       daily and weekly briefing, meeting prep, free time and deadlines
   desktopctl.py     operating native desktop apps (Accessibility / UI Automation), with its guards
+  drive.py          Drive: one index over reports, documents and attachments
+  keyagent.py       shares the unlocked data key with Argus's own processes (one keychain prompt per launch)
   mcp_server.py     MCP server for Claude Code
   api.py            OpenAI-compatible API
   cli.py            the `argus` command
@@ -974,7 +995,7 @@ docs/               architecture guide, remote access guide, logo, screenshots
 .github/            CI (tests on macOS, Linux and Windows), desktop app releases, issue and PR templates
 packaging/          desktop app build: PyInstaller recipe, Windows installer, icons, smoke test
 llms.txt            a short summary of Argus for AI assistants and search tools
-tests/              318 security, behaviour and web tests
+tests/              325 security, behaviour and web tests
 ```
 
 ---

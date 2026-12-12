@@ -11,7 +11,7 @@ A session is one isolated browser context (its own cookies and tabs) that belong
   it expires or is handed over (handoff). Paused or taken-over sessions refuse every agent until you let go.
 - Profiles: saved sign-ins (cookies, local storage), encrypted in Argus' store. A session starts from a profile and,
   when it closes or suspends, writes its sign-ins back.
-- Capacity: at most `browser.max_sessions` live contexts (default 4). When full, the idlest session whose lease has
+- Capacity: at most `browser.max_sessions` live contexts (default 10, up to 30; Settings → Browser). When full, the idlest session whose lease has
   expired is suspended to make room; otherwise the request waits up to 30 s, then is refused.
 - Recording: every action is appended to sessions/<id>/events.jsonl with timings, the page before and after, a
   stable description of the element (role, name, CSS path) and, by default, a small screenshot. Replays re-run them.
@@ -113,7 +113,14 @@ class Engine:
     # ------------------------------------------------------------------ config
     @property
     def max_sessions(self) -> int:
-        return max(1, int(self.bcfg.get("max_sessions", 4)))
+        return max(1, min(30, int(self._settings().get("max_sessions") or self.bcfg.get("max_sessions", 10))))
+
+    def _settings(self) -> dict:
+        """What you chose in Settings → Browser (overrides argus.yaml)."""
+        try:
+            return (self.store.get("browser_settings", {}) if self.store else {}) or {}
+        except Exception:
+            return {}
 
     def _downloads_dir(self) -> Path:
         d = self.data / "workspace" / "downloads"
@@ -146,7 +153,7 @@ class Engine:
             self.pw = None
 
     def _kinds(self, engine: str) -> list[str | None]:
-        e = (engine or self.bcfg.get("engine") or "auto").lower()
+        e = (engine or self._settings().get("channel") or self.bcfg.get("engine") or "auto").lower()
         if e in ("firefox", "webkit"):
             return [e]
         if e == "chromium":
@@ -313,7 +320,7 @@ class Engine:
         if headless is None:
             headless = bool(self.bcfg.get("headless", True))
         s = Session(sid, owner or "owner", name or f"{owner or 'owner'}-{sid[:4]}", _safe_name(profile) if profile else "",
-                    (engine or self.bcfg.get("engine") or "auto").lower(), headless, task)
+                    (engine or self._settings().get("channel") or self.bcfg.get("engine") or "auto").lower(), headless, task)
         self.sessions[sid] = s
         await self._make_live(s)
         self._record(s, {"action": "create", "agent": owner, "ok": True, "profile": s.profile, "engine": s.engine})
