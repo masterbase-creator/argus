@@ -132,6 +132,10 @@ All modules live in `argus/`.
 | `evidence.py` | ~400 | Claims (subject, attribute, value) with sources; confidence from independent sources weighted by kind; conflict detection with number and synonym normalisation; your confirm/reject; extraction from reports and notes |
 | `skillfactory.py` | ~350 | Drafts skills from a run, a browser recording, a description or feedback; tests the helper script in the sandbox; installs only after approval through the outbox |
 | `router.py` | ~290 | Model routing: cheap/strong/local tiers per kind of work, privacy modes, cooldown of failing models, fall-back, and metering of calls, tokens and cost per day, model, kind and goal |
+| `learning.py` | ~400 | Learning from outcomes: records your approvals, edits and rejections; distils lessons (heuristics plus a private-routed model, links dropped) into each teammate's prompt; approval rates per brain for the router; word feedback per watch for scoring |
+| `vectors.py` | ~330 | Semantic memory: an encrypted vector index (float16) over memories, notes, graph and reports, synced incrementally by hash; embeddings from a local Ollama model, your `embedding_model`, or a built-in hashed embedding; hybrid search with reciprocal rank fusion |
+| `briefing.py` | ~430 | Daily and weekly briefing (calendar, meeting prep from graph/evidence/reports/CRM/goals, needs-you, deadlines and risk, alerts, conflicts, team activity), free hours, the daemon schedule and the `briefing` / `meeting_prep` tools |
+| `desktopctl.py` | ~560 | Native desktop app control: macOS via System Events (JXA), Windows via UI Automation (PowerShell), basic Linux via xdotool; settings, always-blocked apps, allow/block lists, and `review()` for `security.decide` |
 | `desktop.py` | ~150 | Entry point of the desktop app; the same executable also acts as the CLI, the MCP server and the sandbox's Python |
 
 ---

@@ -219,7 +219,7 @@ def wrap_untrusted(text: str, source: str) -> str:
 # risk classes: read = local/no side effects; net = reads the internet (output is untrusted);
 #               exec = runs code; persist = changes stored state; egress = sends user data to a third party
 TOOL_RISK = {
-    "get_datetime": "read", "recall": "read", "search_my_notes": "read", "get_profile": "read",
+    "get_datetime": "read", "recall": "read", "search_everything": "net", "search_my_notes": "read", "get_profile": "read",
     "read_file": "net",  # local files can contain injected text too
     "web_search": "net", "news_search": "net", "x_search": "net", "image_search": "net",
     "fetch_url": "net", "deep_search": "net", "describe_image": "net",
@@ -258,6 +258,13 @@ TOOL_RISK = {
     "browser_back": "net", "browser_wait": "net", "browser_tabs": "net", "browser_screenshot": "net",
     "browser_click": "browse", "browser_type": "browse", "browser_select": "browse", "browser_press": "browse",
     "browser_click_xy": "browse", "browser_close": "read", "browser_observe": "net", "browser_session": "browse",
+    # time awareness (briefing.py): calendar and alerts are outside text
+    "briefing": "net", "meeting_prep": "net",
+    # native desktop apps (desktopctl.py): reading a window is "net"; acting is "desktop", which always asks by default
+    # and desktopctl.review() refuses blocked apps and makes consequential buttons ask even if you allowed the class
+    "desktop_apps": "net", "desktop_read": "net", "desktop_screenshot": "net",
+    "desktop_click": "desktop", "desktop_type": "desktop", "desktop_key": "desktop", "desktop_menu": "desktop",
+    "desktop_open": "desktop",
 }
 # record = writes to shared team records (CRM, delegated tasks). Safe after taint because every read-back of
 #          those records is fenced as untrusted, and delegated work inherits the taint.
@@ -266,7 +273,8 @@ TOOL_RISK = {
 # sandbox = runs a repo's own commands in the Docker sandbox (no network, only the checkout mounted). Without
 #           Docker it is treated as exec.
 DEFAULT_POLICY = {"read": "allow", "net": "allow", "exec": "ask", "persist": "allow", "egress": "allow",
-                  "record": "allow", "queue": "allow", "workspace": "allow", "sandbox": "allow", "browse": "allow"}
+                  "record": "allow", "queue": "allow", "workspace": "allow", "sandbox": "allow", "browse": "allow",
+                  "desktop": "ask"}
 TAINT_ESCALATE = {"exec", "persist", "egress"}  # these become "ask" once untrusted content is present
 UNTRUSTED_OUTPUT = {"net", "browse"}  # browser actions return the page they lead to
 
@@ -289,6 +297,12 @@ def decide(tool: str, args_json: str, cfg: dict, tainted: bool) -> tuple[str, st
         from . import browser
 
         extra = browser.review(tool, args_json, tainted)
+        if extra:
+            return extra[0], f"Argus wants to {extra[1]}" if extra[0] == "ask" else extra[1]
+    if risk == "desktop":
+        from . import desktopctl
+
+        extra = desktopctl.review(tool, args_json, tainted)
         if extra:
             return extra[0], f"Argus wants to {extra[1]}" if extra[0] == "ask" else extra[1]
     trusted_exec = risk == "exec" and cfg.get("exec_after_taint")  # team agents with "trusted" autonomy + Docker

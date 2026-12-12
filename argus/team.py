@@ -28,7 +28,7 @@ from pathlib import Path
 
 from croniter import croniter
 
-from . import agentskills, business, connectors, limits, reports, runtime, sandbox, security, skills
+from . import agentskills, business, connectors, learning, limits, reports, runtime, sandbox, security, skills
 from .agent import Agent
 from .config import load_config
 from .personas import BASE_RULES
@@ -260,8 +260,8 @@ ROLES: dict[str, dict] = {
                    "of guessing. Report what you changed and the test result.",
     },
 }
-EVIDENCE = ["evidence_for", "check_claims", "goal_status"]  # every teammate can check claims and see the goals
-LEAD_TOOLS = ["start_goal", "watch_create", "watch_alerts", "draft_skill"]  # the chief of staff runs the engine
+EVIDENCE = ["evidence_for", "check_claims", "goal_status", "search_everything"]  # every teammate can check claims and see the goals
+LEAD_TOOLS = ["start_goal", "watch_create", "watch_alerts", "draft_skill", "briefing", "meeting_prep"]  # the chief of staff runs the engine
 for _id, _spec in ROLES.items():
     _extra = GRAPH + EVIDENCE + (LEAD_TOOLS if _id in ("chief", "assistant") else [])
     _spec["tools"] = _spec["tools"] + [t for t in _extra if t not in _spec["tools"]]
@@ -281,7 +281,8 @@ ALWAYS_TOOLS = ["make_pdf", "make_docx", "make_xlsx", "make_pptx", "find_report"
                 "use_skill", "read_skill_file", "share_file"]  # every teammate can make and find documents, and use skills
 ICONS = ["crown", "inbox", "target", "handshake", "megaphone", "microscope", "wallet", "clipboard", "lifebuoy", "code",
          "server", "gauge", "user", "git", "radar", "share", "sparkles", "book", "calendar", "mail", "globe", "chart"]
-HIDDEN_TOOLS = ("run_shell", "remember", "forget", "update_profile")  # extra tools for jobs you assign yourself
+HIDDEN_TOOLS = ("run_shell", "remember", "forget", "update_profile",  # extra tools for jobs you assign yourself
+                "desktop_click", "desktop_type", "desktop_key", "desktop_menu", "desktop_open")  # never unattended
 
 
 # --------------------------------------------------------------------------- schedules
@@ -724,6 +725,8 @@ How you work:
 
 {business.company_block()}
 
+{learning.prompt_block(r["id"])}
+
 {BASE_RULES.split("Security rules (non-negotiable):", 1)[1].replace("{now}", datetime.now().astimezone().strftime("%A %Y-%m-%d %H:%M %Z")).strip()}
 
 {agentskills.prompt_block(4000)}"""
@@ -748,6 +751,9 @@ QUIET_DECLINE = {"persist", "egress"}  # memory/profile edits and image generati
 def _deferred_approver(agent_id: str, run_id: str, job: str, is_tainted=lambda: True, cfg: dict | None = None):
     def approve(tool: str, args: str, reason: str) -> "bool | str":
         risk = security.TOOL_RISK.get(tool, "exec")
+        if risk == "desktop":
+            return ("not run: team agents never operate desktop apps unattended. Describe what you'd do in your "
+                    "report, or use ask_owner")
         if tool.startswith("browser_"):
             return (f"not run: in unattended runs Argus doesn't press buttons like this or submit forms ({reason}). "
                     f"Describe exactly what you'd do in your report, or use ask_owner")
@@ -1087,10 +1093,11 @@ def serve(stop: threading.Event | None = None, poll: float = 15) -> None:
 def engine_tick(state: dict | None = None) -> None:
     """Goals (move each one step along), watches (check the due ones) and evidence (claims from new reports).
     Each is cheap when there's nothing to do; a failure in one never stops the daemon."""
-    from . import evidence, goals, watches
+    from . import briefing, evidence, goals, learning, vectors, watches
 
     state = {} if state is None else state
-    jobs = [("goals", goals.tick, 0), ("watches", watches.tick, 60), ("evidence", evidence.tick, 300)]
+    jobs = [("goals", goals.tick, 0), ("watches", watches.tick, 60), ("evidence", evidence.tick, 300),
+            ("learning", learning.tick, 600), ("briefing", briefing.tick, 120), ("vectors", vectors.tick, 900)]
     for name, fn, every in jobs:
         if time.time() - state.get(name, 0) < every:
             continue

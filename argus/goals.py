@@ -131,10 +131,51 @@ def _agents(team_id: str | None = None) -> list[dict]:
     return mates
 
 
+def clean_deadline(value) -> str | None:
+    """A deadline as YYYY-MM-DD (a date or an ISO date-time is accepted), or None."""
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).strip()[:19].replace(" ", "T")).date().isoformat()
+    except ValueError:
+        raise GoalError("deadline must be a date like 2027-01-31")
+
+
+def set_deadline(gid: int, deadline: str | None) -> dict:
+    d = clean_deadline(deadline)
+    out = _update(gid, lambda g: g.update(deadline=d) or True)
+    if not out:
+        raise GoalError("no such goal")
+    return get(gid)
+
+
+def deadline_ics(gid: int) -> str:
+    """The goal's deadline as an all-day calendar event, for "Add to calendar"."""
+    import icalendar
+
+    g = get(gid)
+    if not g or not g.get("deadline"):
+        raise GoalError("this goal has no deadline")
+    day = datetime.fromisoformat(g["deadline"]).date()
+    cal = icalendar.Calendar()
+    cal.add("prodid", "-//Argus//goals//EN")
+    cal.add("version", "2.0")
+    ev = icalendar.Event()
+    ev.add("uid", f"goal-{gid}@argus")
+    ev.add("summary", f"Goal due: {g['title']}")
+    ev.add("dtstart", day)
+    ev.add("dtend", day + timedelta(days=1))
+    ev.add("description", g["text"][:1000])
+    cal.add_component(ev)
+    return cal.to_ical().decode()
+
+
 def create(text: str, *, title: str = "", form_team: bool = False, review: bool = False, budget: dict | None = None,
-           steps: list[dict] | None = None, by: str = "owner", plan_now: bool = False) -> dict:
+           steps: list[dict] | None = None, by: str = "owner", plan_now: bool = False,
+           deadline: str | None = None) -> dict:
     """A new goal. It's planned in the background (or right away with plan_now) unless you give the steps."""
     text = business._clean(text, 4000)
+    deadline = clean_deadline(deadline)
     if len(text) < 8:
         raise GoalError("describe the goal in a sentence")
     b = {**DEFAULT_BUDGET}
@@ -156,7 +197,8 @@ def create(text: str, *, title: str = "", form_team: bool = False, review: bool 
         g = {"id": gid, "title": business._one_line(title, 80) or business._one_line(text, 80), "text": text,
              "status": "planning", "steps": [], "checkpoint": "", "log": [], "budget": b, "used": {"runs": 0},
              "team": None, "temp_team": bool(form_team), "review": bool(review), "by": by,
-             "tainted": bool(ctx.get("tainted")) if by != "owner" else False, "created": _now(), "updated": _now()}
+             "tainted": bool(ctx.get("tainted")) if by != "owner" else False, "created": _now(), "updated": _now(),
+             "deadline": deadline}
         _log(g, f"Goal created by {by}.")
         items[str(gid)] = g
         return g
@@ -593,18 +635,22 @@ def _advance(gid: int) -> bool:
             passed, note = _verdict(rep.get("report") or "") if t["status"] == "done" else (True, "")
             run_rep = _report(s.get("run_id")).get("report") or ""
             if passed or s.get("revisions", 0) >= MAX_REVISIONS:
-                release.append(([s.get("run_id")], True, f"Reviewed by {s.get('reviewer')}"))
+                release.append(([s.get("run_id")], True, f"Reviewed by {s.get('reviewer')}", s.get("agent")))
                 _complete(g, s, run_rep + (f"\n\nReview ({s.get('reviewer')}): {note[:600]}" if note else ""))
             else:
-                release.append(([s.get("run_id")], False, note[:300]))
+                release.append(([s.get("run_id")], False, note[:300], s.get("agent")))
                 s.update(status="todo", feedback=note, revisions=s.get("revisions", 0) + 1)
                 _log(g, f"Step {s['n']}: {s.get('reviewer')} asked for changes.")
             return True
         return False
 
     changed = _update(gid, step)
-    for runs, ok, note in release:
+    for runs, ok, note, who in release:
         business.release_held([r for r in runs if r], ok, note)
+        if who:
+            from . import learning
+
+            learning.record_review(who, ok, note)
     for kind, n, agent, text in queue:
         g = get(gid)
         try:
@@ -665,7 +711,7 @@ def board_cards() -> list[dict]:
 # --------------------------------------------------------------------------- agent tools
 
 @skills.skill
-def start_goal(objective: str, steps: str = "", form_team: bool = False, review: bool = False) -> str:
+def start_goal(objective: str, steps: str = "", form_team: bool = False, review: bool = False, deadline: str = "") -> str:
     """Start a long-running goal that the team works through step by step, over hours or days, surviving restarts.
     Use for multi-step objectives, not quick questions.
 
@@ -673,6 +719,7 @@ def start_goal(objective: str, steps: str = "", form_team: bool = False, review:
     steps: optional plan, one step per line ("research: find 20 ...", "sales: draft ..."); empty = plan it for me
     form_team: design a temporary team just for this goal (retired when it's done)
     review: have another teammate check each step before it counts
+    deadline: optional due date, YYYY-MM-DD
     """
     c = business.ctx()
     plan_steps = None
@@ -682,7 +729,7 @@ def start_goal(objective: str, steps: str = "", form_team: bool = False, review:
             agent, _, text = line.partition(":") if re.match(r"^\s*[a-z][a-z0-9-]{1,30}\s*:", line) else ("", "", line)
             plan_steps.append({"agent": agent.strip(), "text": text.strip() or line.strip()})
     try:
-        g = create(objective, form_team=form_team, review=review, steps=plan_steps, by=c["agent"])
+        g = create(objective, form_team=form_team, review=review, steps=plan_steps, by=c["agent"], deadline=deadline or None)
     except GoalError as e:
         return f"Refused: {e}"
     if plan_steps:

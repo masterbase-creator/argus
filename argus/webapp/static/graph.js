@@ -208,3 +208,5 @@ async function grLearn() {
 }
 
 window.renderGraph = renderGraph;
+function grOpen(id) { GR.sel = id; GR.q = ""; GR.type = ""; showView("graph"); setTimeout(() => grShow(id), 400); }
+window.grOpen = grOpen;

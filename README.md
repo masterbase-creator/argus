@@ -108,10 +108,10 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 | 🕸️ **Personal Intelligence Graph** | People, companies, projects, documents, sites, facts and events, connected, each with its sources; agents query it, you correct it |
 | 🗂️ **Knows you** | Profile, long-term memory, your taste, your own notes and documents, all encrypted locally |
 | 👥 **AI team** | 16 teammates on schedules, your own custom teammates and teams, each with its own chat thread |
-| 🛰️ **Autopilot** | Multi-day goals with checkpoints and budgets, watches that score changes for relevance, evidence with confidence and conflicts, a skill factory, and a model router |
+| 🛰️ **Autopilot** | A daily briefing with meeting prep, multi-day goals with deadlines and budgets, watches, evidence with confidence and conflicts, semantic search over everything, learning from your approvals, a skill factory, a model router and desktop app control |
 | 📋 **Board** | A kanban view of every job: to do, working, needs you, done |
 | ✅ **Approvals** | Nothing goes out without you: emails, posts, PRs, invites, payment links |
-| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 290+ tests |
+| 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 300+ tests |
 | 🧩 **Plugs in anywhere** | Web app, terminal, MCP tools in Claude Code, an OpenAI-compatible API, or a Python library |
 
 ---
@@ -536,8 +536,25 @@ The **Autopilot** page is where Argus works on its own for days, and shows you w
   falls back to another, and shows calls and cost per model, kind and goal. "Local only" keeps private work on your
   computer.
 
-Agents can use this too: `start_goal`, `goal_status`, `watch_create`, `watch_alerts`, `evidence_for`, `check_claims`
-and `draft_skill`. Starting a goal, creating a watch and drafting a skill need your OK after outside content.
+- **Today.** Every morning at your time (and weekly on the day you choose) Argus puts your day together: meetings
+  from your calendar with **meeting prep** from the graph (who they are, what's known, recent reports, CRM leads,
+  related goals), what needs you, goals with **deadlines** and which are at risk given your free hours, hot alerts,
+  facts that disagree and what the team did. Goals can have a deadline and an "Add to calendar" file.
+- **Memory.** One search over your memories, notes and documents, the graph and every team report, by meaning and
+  keywords together: "who does our invoicing?" finds "Lena does the bookkeeping". It uses a local Ollama embedding
+  model if you have one (`ollama pull nomic-embed-text`), otherwise a built-in private one; nothing leaves your
+  computer unless you set a cloud `embedding_model` yourself.
+- **Learning.** Every draft you approve, edit or reject teaches Argus. Your edits and rejection notes become short
+  lessons in that teammate's instructions ("Write shorter: you cut drafts by about 40%"); you can edit, switch off or
+  add your own ("Sign emails as Sadad"). Approval rates per brain guide the router, and alerts you dismiss or act on
+  tune each watch.
+- **Apps.** Argus can operate native desktop apps the way it operates the browser: read a window's controls, click,
+  type, press keys, pick menu items and take screenshots (macOS and Windows; basic Linux). It's off until you turn it
+  on, every action asks you first, and terminals, system settings, password managers and Argus itself are always
+  blocked.
+
+Agents can use this too: `start_goal`, `goal_status`, `watch_create`, `watch_alerts`, `evidence_for`, `check_claims`,
+`draft_skill`, `search_everything`, `briefing`, `meeting_prep` and, in the chat only, the `desktop_*` tools. Starting a goal, creating a watch and drafting a skill need your OK after outside content.
 
 ### 11. Five ways to use Argus
 
@@ -943,6 +960,10 @@ argus/
   evidence.py       claims, sources, confidence and conflicts
   skillfactory.py   drafting, testing and installing new skills
   router.py         model routing: tiers, privacy, cooldowns, usage and cost
+  learning.py       learning from your approvals, edits and rejections: lessons, model and watch tuning
+  vectors.py        semantic memory: the vector index and hybrid search over everything
+  briefing.py       daily and weekly briefing, meeting prep, free time and deadlines
+  desktopctl.py     operating native desktop apps (Accessibility / UI Automation), with its guards
   mcp_server.py     MCP server for Claude Code
   api.py            OpenAI-compatible API
   cli.py            the `argus` command
@@ -953,7 +974,7 @@ docs/               architecture guide, remote access guide, logo, screenshots
 .github/            CI (tests on macOS, Linux and Windows), desktop app releases, issue and PR templates
 packaging/          desktop app build: PyInstaller recipe, Windows installer, icons, smoke test
 llms.txt            a short summary of Argus for AI assistants and search tools
-tests/              207 security, behaviour and web tests
+tests/              318 security, behaviour and web tests
 ```
 
 ---

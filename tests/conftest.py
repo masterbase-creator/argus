@@ -23,6 +23,9 @@ def isolated(tmp_path, monkeypatch):
     from argus import team
 
     monkeypatch.setattr(team, "kick", lambda: None)  # never start a real `argus team drain` (it would run real brains)
+    from argus import briefing
+
+    monkeypatch.setattr(briefing, "DEFAULTS", {**briefing.DEFAULTS, "notify": False})  # no desktop notifications in tests
     cfg = load_config(model="test/model")
     skills.configure(cfg)
     yield cfg

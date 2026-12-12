@@ -26,7 +26,7 @@ TIERS = ("cheap", "strong", "local")
 PRIVACY = ("prefer_local", "local_only", "any")
 LOCAL_PREFIXES = ("ollama", "ollama_chat", "lm_studio", "llamafile", "hosted_vllm")
 DEFAULTS = {"enabled": True, "cheap": None, "strong": None, "local": None, "private": "prefer_local",
-            "kinds": {}, "cooldown_minutes": 5}
+            "kinds": {}, "cooldown_minutes": 5, "learn": True}
 KEEP_DAYS = 45
 
 
@@ -56,6 +56,8 @@ def save_settings(patch: dict) -> dict:
         clean["private"] = patch["private"]
     if "enabled" in patch:
         clean["enabled"] = bool(patch["enabled"])
+    if "learn" in patch:
+        clean["learn"] = bool(patch["learn"])
     if isinstance(patch.get("kinds"), dict):
         clean["kinds"] = {k: v for k, v in patch["kinds"].items() if k in KINDS and v in TIERS}
 
@@ -99,6 +101,10 @@ def tiers(available: list[str] | None = None) -> dict:
     main = cfg.get("model")
     local = st["local"] or next((m for m in avail if is_local(m)), None) or (main if is_local(main) else None)
     strong = st["strong"] or main
+    if not st["strong"] and st.get("learn", True):  # the brain whose drafts you approve clearly more often
+        from . import learning
+
+        strong = learning.best_model(avail, main) or strong
     cheap = st["cheap"] or cfg.get("helper_model") or main
     return {"cheap": cheap, "strong": strong, "local": local}
 

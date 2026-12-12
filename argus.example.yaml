@@ -69,6 +69,13 @@ router:
   cooldown_minutes: 5    # a failing model rests this long, doubling each time it fails again
   kinds: {}              # per kind of work, e.g. {summarize: ollama_chat/qwen3:4b}
 
+# ---- Semantic memory and desktop apps ----
+embedding_model:         # empty = local Ollama embedding model (ollama pull nomic-embed-text) or the built-in one
+desktop_apps:            # Argus operating native apps (also Autopilot -> Apps). Every action asks you first
+  enabled: false
+  allowed: []            # empty = any app that isn't blocked, e.g. [Notes, Numbers, Mail]
+  blocked: []            # terminals, settings, password managers and Argus itself are always blocked
+
 # ---- Personal ----
 auto_memory: false       # learn facts from YOUR messages automatically (uses helper_model)
 save_sessions: true      # encrypted transcripts

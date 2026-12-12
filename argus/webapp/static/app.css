@@ -834,3 +834,22 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .ap-table th { color: var(--muted); font-weight: 600; font-size: 12.5px; }
 .btn.tiny { padding: 3px 9px; font-size: 12px; }
 .muted.small, small.muted.small { font-size: 12px; }
+
+/* Autopilot: today, memory, learning, apps */
+.ap-time { width: auto; min-width: 130px; flex: 0 0 auto; }
+.ap-prep .linkish { background: none; border: 0; padding: 0; text-align: left; align-self: flex-start; cursor: pointer; }
+.ap-brief { border: 1px solid var(--line); border-radius: var(--radius); padding: 4px 16px 10px; margin-bottom: 12px; }
+.ap-brief h2 { font-size: 17px; }
+.ap-brief h3 { font-size: 14.5px; margin-top: 14px; }
+.ap-prep { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; margin-bottom: 8px; display: flex; flex-direction: column; gap: 4px; }
+.ap-prep-p { padding-left: 10px; border-left: 2px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.ap-hits { display: flex; flex-direction: column; gap: 6px; }
+.ap-hit { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; cursor: pointer; display: flex; flex-direction: column; gap: 3px; }
+.ap-hit:hover { background: var(--hover, var(--accent-soft)); }
+.ap-lessons { border: 1px solid var(--line); border-radius: var(--radius); padding: 8px 12px; margin-bottom: 8px; }
+.ap-lesson { display: flex; align-items: center; gap: 8px; padding: 4px 0; }
+.ap-lesson-t { flex: 1; }
+.ap-lesson.off .ap-lesson-t { color: var(--muted); text-decoration: line-through; }
+.ap-apps { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.ap-apps .chip.off { opacity: .45; }
+.ap-tree { font-size: 12px; max-height: 360px; overflow: auto; background: var(--panel, transparent); border: 1px solid var(--line); border-radius: var(--radius); padding: 8px; }

@@ -30,7 +30,9 @@ Key facts:
 - Autopilot: multi-day goals with checkpoints, budgets, waits, temporary teams and peer review; watches that score
   page, news, search, inbox and graph changes for relevance; evidence with sources, confidence and conflicts; a skill
   factory that tests new skills in the sandbox and installs them after your approval; a model router (cheap, strong
-  and local tiers, privacy modes, fall-back, cost per goal).
+  and local tiers, privacy modes, fall-back, cost per goal); a daily briefing with meeting prep and goal deadlines;
+  semantic search over memories, notes, the graph and reports; learning from your approvals, edits and rejections;
+  and native desktop app control (off by default, every action asks).
 - Interfaces: web app, terminal (`argus`), MCP tools for Claude Code, an OpenAI-compatible API, and a Python library.
 - Connections: email (IMAP/SMTP), GitHub, Stripe payment links, Slack, calendar, Reddit, Hacker News, X,
   Facebook and Instagram. All tokens stay encrypted and are never sent to a model.

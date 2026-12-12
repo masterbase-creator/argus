@@ -1547,7 +1547,7 @@ async def goals_create(request: Request):
     try:
         g = goals.create(str(b.get("text") or ""), title=str(b.get("title") or ""), form_team=bool(b.get("form_team")),
                          review=bool(b.get("review")), budget=b.get("budget") if isinstance(b.get("budget"), dict) else None,
-                         steps=steps)
+                         steps=steps, deadline=b.get("deadline") or None)
     except (goals.GoalError, ValueError) as e:
         return _err(e)
     if steps:
@@ -1584,6 +1584,8 @@ async def goals_action(gid: int, action: str, request: Request):
             team.kick()
         elif action == "budget":
             goals.set_budget(gid, b.get("budget") or {})
+        elif action == "deadline":
+            goals.set_deadline(gid, b.get("deadline") or None)
         elif action == "replan":
             await asyncio.to_thread(goals.plan, gid)
             goals.tick()
@@ -1608,6 +1610,187 @@ def goals_delete(gid: int):
     except goals.GoalError as e:
         return _err(e, 404)
     return {"ok": True}
+
+
+@app.get("/api/goals/{gid}/deadline.ics")
+def goals_ics(gid: int):
+    from argus import goals
+
+    try:
+        ics = goals.deadline_ics(gid)
+    except goals.GoalError as e:
+        return _err(e, 404)
+    return Response(ics, media_type="text/calendar",
+                    headers={"Content-Disposition": f'attachment; filename="goal-{gid}-deadline.ics"'})
+
+
+# --------------------------------------------------------------------------- learning from outcomes
+
+@app.get("/api/learning")
+def learning_get():
+    from argus import learning
+
+    return learning.overview()
+
+
+@app.patch("/api/learning")
+async def learning_set(request: Request):
+    from argus import learning
+
+    learning.save_settings(await request.json())
+    return learning.overview()
+
+
+@app.post("/api/learning/lessons")
+async def learning_add(request: Request):
+    from argus import learning
+
+    b = await request.json()
+    agent = str(b.get("agent") or "all")
+    if agent != "all":
+        try:
+            team.get_agent(agent)
+        except Exception:
+            return _err(ValueError("no such teammate"))
+    les = learning.add_lesson(agent, str(b.get("text") or ""), source="owner")
+    if not les:
+        return _err(ValueError("write the lesson first"))
+    return learning.overview()
+
+
+@app.post("/api/learning/distill/{agent}")
+async def learning_distill(agent: str):
+    from argus import learning
+
+    added = await asyncio.to_thread(learning.distill, agent, True)
+    return {**learning.overview(), "added": len(added)}
+
+
+@app.patch("/api/learning/lessons/{lid}")
+async def learning_edit(lid: int, request: Request):
+    from argus import learning
+
+    b = await request.json()
+    try:
+        learning.edit_lesson(lid, text=b.get("text"), active=b.get("active"))
+    except ValueError as e:
+        return _err(e, 404)
+    return learning.overview()
+
+
+@app.delete("/api/learning/lessons/{lid}")
+def learning_delete(lid: int):
+    from argus import learning
+
+    learning.delete_lesson(lid)
+    return learning.overview()
+
+
+# --------------------------------------------------------------------------- semantic memory
+
+@app.get("/api/recall")
+async def recall_search(q: str = "", where: str = ""):
+    from argus import vectors
+
+    srcs = tuple(s for s in where.split(",") if s in vectors.SOURCES) or vectors.SOURCES
+    hits = await asyncio.to_thread(vectors.search, q, 20, srcs) if q.strip() else []
+    return {"status": vectors.status(), "hits": hits}
+
+
+@app.post("/api/recall/sync")
+async def recall_sync():
+    from argus import vectors
+
+    try:
+        r = await asyncio.to_thread(vectors.sync, 2000)
+    except Exception as e:
+        return _err(e)
+    return {"status": vectors.status(), "result": r}
+
+
+# --------------------------------------------------------------------------- briefing
+
+@app.get("/api/briefing")
+def briefing_get():
+    from argus import briefing
+
+    return {"latest": briefing.latest(), "history": [{"date": b["date"], "kind": b["kind"], "created": b["created"]}
+                                                      for b in briefing.history()],
+            "settings": briefing.settings(), "calendar": briefing.calendar_ready()}
+
+
+@app.post("/api/briefing")
+async def briefing_build(request: Request):
+    from argus import briefing
+
+    b = await request.json() if (await request.body()) else {}
+    kind = "weekly" if b.get("kind") == "weekly" else "daily"
+    out = await asyncio.to_thread(briefing.build, kind)
+    briefing.save(out)
+    return briefing_get()
+
+
+@app.get("/api/briefing/{day}/{kind}")
+def briefing_one(day: str, kind: str):
+    from argus import briefing
+
+    b = next((x for x in briefing.history() if x["date"] == day and x["kind"] == kind), None)
+    return b or _err(ValueError("no such briefing"), 404)
+
+
+@app.patch("/api/briefing")
+async def briefing_settings(request: Request):
+    from argus import briefing
+
+    try:
+        briefing.save_settings(await request.json())
+    except ValueError as e:
+        return _err(e)
+    return briefing_get()
+
+
+@app.get("/api/briefing/prep")
+async def briefing_prep(q: str = ""):
+    from argus import briefing
+
+    if not q.strip():
+        return _err(ValueError("say which meeting"))
+    return await asyncio.to_thread(briefing.prep, {"title": q[:200], "where": "", "time": "", "all_day": False})
+
+
+# --------------------------------------------------------------------------- desktop apps
+
+@app.get("/api/desktop")
+async def desktop_get():
+    from argus import desktopctl
+
+    st = desktopctl.status()
+    apps, error = [], ""
+    if st["enabled"]:
+        try:
+            apps = await asyncio.to_thread(desktopctl.list_apps)
+        except desktopctl.DesktopError as e:
+            error = str(e)
+    return {**st, "apps": apps, "error": error}
+
+
+@app.patch("/api/desktop")
+async def desktop_set(request: Request):
+    from argus import desktopctl
+
+    desktopctl.save_settings(await request.json())
+    return await desktop_get()
+
+
+@app.get("/api/desktop/read")
+async def desktop_read(app_name: str = "", window: int = 0):
+    from argus import desktopctl
+
+    try:
+        t = await asyncio.to_thread(desktopctl.read, app_name, window)
+    except desktopctl.DesktopError as e:
+        return _err(e)
+    return t
 
 
 @app.get("/api/router")

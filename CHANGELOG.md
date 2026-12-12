@@ -36,6 +36,17 @@ include breaking changes.
   - **Model router** (`argus/router.py`, `router:` config): cheap/strong/local tiers by kind of work, privacy modes,
     rest for failing models, fall-back, and usage and cost per model, kind and goal. The helper model now goes
     through it, and a team run that fails retries once on another brain when fall-back is on.
+- **Learning from outcomes** (`argus/learning.py`, Autopilot → Learning): your approvals, edits and rejections become
+  lessons in each teammate's instructions (edit, switch off or add your own), approval rates per brain guide the
+  router, and dismissed or acted-on alerts tune watch scores.
+- **Semantic memory** (`argus/vectors.py`, Autopilot → Memory): search memories, notes, the graph and reports by
+  meaning and keywords; local Ollama embeddings or a built-in private embedding; tool `search_everything`.
+- **Daily and weekly briefing** (`argus/briefing.py`, Autopilot → Today): meetings with prep from the graph, what
+  needs you, goal deadlines and risk against your free hours, hot alerts, conflicts and team activity; tools
+  `briefing` and `meeting_prep`; goals get deadlines and an "Add to calendar" file.
+- **Desktop app control** (`argus/desktopctl.py`, Autopilot → Apps): read native app windows and click, type, press
+  keys, pick menus and take screenshots on macOS and Windows (basic Linux). Off by default, blocked apps, every action
+  asks; tools `desktop_*` in the chat only.
 - Argus is now positioned as a Personal Digital Workforce + Personal Intelligence Graph.
 
 ### Fixed

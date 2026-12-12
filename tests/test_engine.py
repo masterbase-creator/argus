@@ -537,6 +537,10 @@ def test_the_daemon_ticks_the_engine(monkeypatch):
     monkeypatch.setattr(goals, "tick", lambda: calls.append("goals"))
     monkeypatch.setattr(watches, "tick", lambda: calls.append("watches"))
     monkeypatch.setattr(evidence, "tick", lambda: calls.append("evidence"))
+    from argus import briefing, learning, vectors
+
+    for mod in (learning, briefing, vectors):
+        monkeypatch.setattr(mod, "tick", lambda: None)
     state = {}
     team.engine_tick(state)
     team.engine_tick(state)  # watches and evidence are rate-limited; goals move every loop

@@ -321,6 +321,12 @@ def score(change: dict, w: dict, ctx: dict | None = None, smart: bool = True) ->
     if w["kind"] == "page" and change.get("added", 0) + change.get("removed", 0) <= 1:
         s -= 20
         why.append("a tiny edit")
+    from . import learning
+
+    bias, bwhy = learning.watch_bias(w.get("id"), text)
+    if bias:
+        s += bias
+        why.append(bwhy)
     s = max(0, min(100, s))
     if smart:
         from . import goals
@@ -425,7 +431,15 @@ def set_alert(aid: int, status: str) -> dict:
                 return dict(a)
         raise WatchError("no such alert")
 
-    return skills.store().update("watch_alerts", upd, {})
+    out = skills.store().update("watch_alerts", upd, {})
+    if status in ("dismissed", "goal"):
+        try:
+            from . import learning
+
+            learning.watch_feedback(out, good=status == "goal")
+        except Exception:
+            pass
+    return out
 
 
 def alert_to_goal(aid: int) -> dict:

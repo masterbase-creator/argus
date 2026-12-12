@@ -30,6 +30,11 @@ DEFAULTS: dict = {
     # null = reuse "model" (unless it's claude-code, then skills fall back to non-LLM behaviour).
     "helper_model": None,
     "vision_model": None,            # null = helper/main model
+    # Semantic memory (vectors.py). null = a local Ollama embedding model if installed, else Argus's built-in one.
+    # A cloud embedding model sees what it embeds, so it's used only when you set it (never in "local only" mode).
+    "embedding_model": None,
+    # Native desktop app control (desktopctl.py): off until you turn it on; every action asks you first.
+    "desktop_apps": {"enabled": False, "allowed": [], "blocked": []},
 
     # Image generation ("Imagine"). LiteLLM image model, e.g. "openai/gpt-image-1", "xai/grok-2-image".
     # If unset or failing and pollinations_fallback is true, uses the free pollinations.ai service.

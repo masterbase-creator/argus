@@ -232,6 +232,25 @@ def _claim(item_id: int) -> dict:
 def approve(item_id: int, edits: dict | None = None, auto: bool = False) -> dict:
     """Carry out an outbox item: the owner approved it in the UI/CLI, or (auto=True) the owner gave the team full
     authority. A model never calls this directly."""
+    before = outbox_item(item_id)  # the draft as the teammate wrote it, before your edits
+    out = _approve(item_id, edits, auto)
+    if not auto:
+        _learn(before, "approved", edits)
+    return out
+
+
+def _learn(item: dict | None, outcome: str, edits: dict | None = None, note: str = "") -> None:
+    """Your decision teaches the teammate (learning.py); never let that break an approval."""
+    try:
+        from . import learning
+
+        if item:
+            learning.record(item, outcome, edits, note)
+    except Exception:
+        pass
+
+
+def _approve(item_id: int, edits: dict | None, auto: bool) -> dict:
     item = _claim(item_id)
     edits = edits or {}
     p = dict(item["payload"])
@@ -298,6 +317,7 @@ def reject(item_id: int, note: str = "") -> dict:
     note = _clean(note, 500)
     security.AuditLog(store()).record("outbox_reject", item=item_id, kind=item["kind"], agent=item["agent"], title=item["title"])
     _set_item(item_id, status="rejected", decided=_now(), result=note)
+    _learn(item, "rejected", note=note)
     if item["kind"] == "skill":
         from . import skillfactory
 
