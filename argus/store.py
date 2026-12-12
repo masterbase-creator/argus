@@ -14,6 +14,7 @@ import os
 import secrets
 import stat
 import tempfile
+import time
 from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -169,16 +170,27 @@ class Store:
     # ------------------------------------------------------------------ files
     @staticmethod
     def _write_private(path: Path, data: bytes) -> None:
-        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")
+        fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=".tmp-")  # mkstemp makes it 0600 already
         try:
-            os.fchmod(fd, 0o600)
-            with os.fdopen(fd, "wb") as f:
+            with os.fdopen(fd, "wb") as f:  # closed before any rename or cleanup: Windows can't move an open file
+                if os.name != "nt":
+                    os.fchmod(f.fileno(), 0o600)
                 f.write(data)
                 f.flush()
                 os.fsync(f.fileno())
-            os.replace(tmp, path)
+            for attempt in range(20):
+                try:
+                    os.replace(tmp, path)
+                    break
+                except PermissionError:  # Windows: another process is reading the old file for a moment
+                    if os.name != "nt" or attempt == 19:
+                        raise
+                    time.sleep(0.05)
         except BaseException:
-            Path(tmp).unlink(missing_ok=True)
+            try:
+                Path(tmp).unlink(missing_ok=True)
+            except OSError:
+                pass
             raise
 
     def get(self, name: str, default=None):

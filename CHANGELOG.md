@@ -35,6 +35,9 @@ include breaking changes.
   falls back to finding Reddit threads through web search. Connect a Reddit app for full access.
 
 ### Fixed
+- **Windows: Argus couldn't save anything** (`os.fchmod` doesn't exist there before Python 3.13, and a temporary
+  file was removed while still open). Saving now works on Windows, and retries when another process briefly holds
+  the file.
 - The sidebar no longer pushes the account button off short windows.
 - After an update the app could keep running the previous version's cached scripts; pages now load versioned files.
 - App branding: the Mac app's name, version, category and copyright in Finder; the Windows installer's publisher,
