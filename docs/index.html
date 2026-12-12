@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Argus: open-source AI agent team for your computer (Mac, Windows, Linux)</title>
-<meta name="description" content="Argus is a free, open-source AI assistant and AI agent team that runs on your own computer. It researches, browses, writes and codes on a schedule, with Claude, ChatGPT, any API or a local model like Ollama. Nothing goes out without your OK.">
-<meta name="keywords" content="AI agent, AI assistant, open source AI agent, self-hosted AI, local AI, personal AI assistant, multi-agent, AI team, Claude, ChatGPT, Ollama, local LLM, browser automation, desktop app, privacy">
+<title>Argus: free, open-source AI agent team for your computer (Mac, Windows, Linux)</title>
+<meta name="description" content="Argus is a free, open-source AI assistant and team of AI agents that runs on your own computer. It researches, browses, writes and codes on a schedule, with your Claude or ChatGPT subscription, any API, or a local model like Ollama. Nothing goes out without your OK.">
+<meta name="keywords" content="AI agent, AI assistant, open source AI agent, self-hosted AI, local AI, personal AI assistant, multi-agent, AI team, AI employees, Claude, ChatGPT, Ollama, local LLM, browser automation, desktop app, privacy">
 <link rel="canonical" href="https://masterbase-creator.github.io/argus/">
 <link rel="icon" href="assets/argus-logo.svg" type="image/svg+xml">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#07080c">
+<meta name="color-scheme" content="dark">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Argus">
 <meta property="og:title" content="Argus: your own AI team, on your computer">
@@ -17,95 +18,360 @@
 <meta property="og:image" content="https://masterbase-creator.github.io/argus/assets/social-preview.png">
 <meta property="og:image:width" content="1280">
 <meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="Argus: your own AI team, on your computer">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Argus: your own AI team, on your computer">
 <meta name="twitter:description" content="Free, open-source AI agents for Mac, Windows and Linux. Claude, ChatGPT, any API or a local model.">
 <meta name="twitter:image" content="https://masterbase-creator.github.io/argus/assets/social-preview.png">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"Argus","applicationCategory":"ProductivityApplication",
- "operatingSystem":"macOS, Windows, Linux","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
+ "operatingSystem":"macOS, Windows, Linux","softwareVersion":"0.4.0","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},
  "description":"Free, open-source AI assistant and AI agent team that runs on your own computer, with Claude, ChatGPT, any API or a local model.",
  "url":"https://masterbase-creator.github.io/argus/","downloadUrl":"https://github.com/masterbase-creator/argus/releases/latest",
  "license":"https://www.gnu.org/licenses/agpl-3.0.html","image":"https://masterbase-creator.github.io/argus/assets/social-preview.png",
- "codeRepository":"https://github.com/masterbase-creator/argus"}
+ "screenshot":"https://masterbase-creator.github.io/argus/screenshots/board.png"}
+</script>
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
+ {"@type":"Question","name":"Is Argus free?","acceptedAnswer":{"@type":"Answer","text":"Yes. Argus is free and open source under the AGPL-3.0. You pay only for the AI model you use: nothing with a local model, your existing Claude or ChatGPT subscription, or per use with an API key."}},
+ {"@type":"Question","name":"Do I need an API key?","acceptedAnswer":{"@type":"Answer","text":"No. Sign in with the Claude Pro/Max or ChatGPT Plus/Pro subscription you already have, or use a free local model with Ollama or LM Studio."}},
+ {"@type":"Question","name":"Where does my data go?","acceptedAnswer":{"@type":"Answer","text":"It stays on your computer, encrypted. There is no Argus account, no telemetry and no Argus server. Only the AI model you choose sees what you send it, and a local model keeps everything offline."}},
+ {"@type":"Question","name":"Can the agents send emails or buy things on their own?","acceptedAnswer":{"@type":"Answer","text":"Not without you. Anything that leaves your computer, like an email, a post, a pull request or a payment link, waits in Approvals until you say yes."}},
+ {"@type":"Question","name":"Does Argus work on Windows and Linux?","acceptedAnswer":{"@type":"Answer","text":"Yes. There are desktop apps for Mac (Apple Silicon and Intel), Windows 10/11 and Linux (AppImage)."}}]}
 </script>
 <style>
-*{box-sizing:border-box;margin:0}
-body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;background:#0b0d12;color:#eef0f5;line-height:1.6}
-a{color:inherit}
-.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
-nav{display:flex;align-items:center;gap:14px;padding:22px 0}
-nav img{width:40px;height:40px}nav b{font-size:22px}nav .sp{flex:1}
-nav a.gh{font-weight:600;text-decoration:none;padding:8px 14px;border:1px solid #2a3142;border-radius:999px}
-.hero{padding:60px 0 30px;text-align:center}
-h1{font-size:clamp(36px,6vw,64px);line-height:1.08;letter-spacing:-1.5px;font-weight:800}
-h1 span{background:linear-gradient(90deg,#a78bfa,#60a5fa);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{font-size:20px;color:#b7bcc9;max-width:760px;margin:22px auto 0}
-.dl{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:34px}
-.dl a{text-decoration:none;font-weight:650;padding:13px 20px;border-radius:12px;background:#1a1f2b;border:1px solid #2a3142}
-.dl a.main{background:#6d5ef6;border-color:#6d5ef6}
-.small{color:#8b91a1;font-size:14px;margin-top:14px}
-.shot{margin:46px auto 0;max-width:1000px;border-radius:16px;border:1px solid #2a3142;box-shadow:0 30px 80px rgba(0,0,0,.5);display:block;width:100%}
-h2{font-size:32px;letter-spacing:-.5px;margin:80px 0 26px;text-align:center}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px}
-.card{background:#12151d;border:1px solid #232938;border-radius:16px;padding:22px}
-.card h3{font-size:18px;margin-bottom:6px}.card p{color:#a9afbd;font-size:15.5px}
-.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
-.pics img{width:100%;border-radius:12px;border:1px solid #232938}
-.pics figcaption{color:#8b91a1;font-size:14px;margin-top:6px}
-footer{color:#8b91a1;font-size:14px;text-align:center;padding:70px 0 40px}
+:root{--bg:#07080c;--bg2:#0d0f16;--card:#10131b;--line:#1f2431;--line2:#2a3142;--tx:#eef0f5;--mut:#a3a9b8;--dim:#7b8192;
+--v:#8b7cf6;--g:#34d399;--r:18px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:80px}
+body{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",system-ui,sans-serif;background:var(--bg);color:var(--tx);line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+a{color:inherit;text-decoration:none}
+img{max-width:100%;display:block;height:auto}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px}
+.grad{background:linear-gradient(92deg,#b4a7ff 0%,#8b7cf6 35%,#60a5fa 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:600;letter-spacing:.02em;color:#c9c2ff;background:rgba(139,124,246,.1);border:1px solid rgba(139,124,246,.28);padding:6px 12px;border-radius:999px}
+.eyebrow i{width:7px;height:7px;border-radius:50%;background:var(--g);box-shadow:0 0 10px var(--g)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-weight:650;font-size:16px;padding:14px 22px;border-radius:12px;border:1px solid var(--line2);background:#141823;transition:transform .15s,background .15s,border-color .15s}
+.btn:hover{transform:translateY(-1px);border-color:#3a4258;background:#191e2b}
+.btn.pri{background:linear-gradient(180deg,#7d6ef8,#6253ee);border-color:#7d6ef8;box-shadow:0 10px 30px -8px rgba(109,94,246,.7),inset 0 1px 0 rgba(255,255,255,.2)}
+.btn.pri:hover{background:linear-gradient(180deg,#8a7cfa,#6d5ef6)}
+.btn svg{width:18px;height:18px}
+header{position:sticky;top:0;z-index:50;backdrop-filter:saturate(160%) blur(14px);-webkit-backdrop-filter:saturate(160%) blur(14px);background:rgba(7,8,12,.72);border-bottom:1px solid transparent;transition:border-color .2s}
+header.sc{border-bottom-color:var(--line)}
+.nav{display:flex;align-items:center;gap:28px;height:66px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;font-size:20px;letter-spacing:-.3px}
+.logo img{width:34px;height:34px}
+.links{display:flex;gap:24px;font-size:15px;color:var(--mut)}
+.links a:hover{color:var(--tx)}
+.sp{flex:1}
+.star{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;padding:8px 14px;border-radius:10px;border:1px solid var(--line2)}
+.star:hover{border-color:#3a4258}
+.star svg{width:16px;height:16px}
+.nav .btn{padding:9px 16px;font-size:14px;border-radius:10px}
+@media(max-width:860px){.links{display:none}}
+@media(max-width:520px){.star span{display:none}.nav{gap:14px}}
+.hero{position:relative;padding:84px 0 40px;text-align:center;isolation:isolate}
+.glow{position:absolute;inset:-200px 0 auto 0;height:900px;pointer-events:none;z-index:-1;
+background:radial-gradient(600px 380px at 50% 18%,rgba(109,94,246,.35),transparent 70%),radial-gradient(500px 300px at 78% 40%,rgba(96,165,250,.16),transparent 70%),radial-gradient(500px 300px at 20% 45%,rgba(167,139,250,.12),transparent 70%)}
+.grid-bg{position:absolute;inset:0;z-index:-1;pointer-events:none;opacity:.35;
+background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:56px 56px;
+mask-image:radial-gradient(ellipse 70% 55% at 50% 20%,#000 30%,transparent 75%);-webkit-mask-image:radial-gradient(ellipse 70% 55% at 50% 20%,#000 30%,transparent 75%)}
+h1{font-size:clamp(40px,7.2vw,80px);line-height:1.02;letter-spacing:-.045em;font-weight:820;margin:22px auto 0;max-width:900px}
+.lead{font-size:clamp(17px,2vw,20.5px);color:var(--mut);max-width:720px;margin:24px auto 0}
+.cta{display:flex;flex-wrap:wrap;gap:12px;justify-content:center;margin-top:36px}
+.other{margin-top:16px;font-size:14px;color:var(--dim)}
+.other a{color:var(--mut);text-decoration:underline;text-decoration-color:var(--line2);text-underline-offset:3px}
+.other a:hover{color:var(--tx)}
+.trust{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 22px;margin-top:22px;font-size:14px;color:var(--mut)}
+.trust span{display:inline-flex;align-items:center;gap:7px}
+.trust svg{width:15px;height:15px;color:var(--g)}
+.frame{position:relative;margin:60px auto 0;max-width:1080px;border-radius:16px;padding:8px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.02));border:1px solid var(--line2);box-shadow:0 50px 120px -30px rgba(0,0,0,.8)}
+.frame .bar{display:flex;gap:7px;padding:6px 8px 12px}
+.frame .bar i{width:11px;height:11px;border-radius:50%;background:#2a3142}
+.frame img{border-radius:10px;width:100%}
+.models{padding:56px 0 10px;text-align:center}
+.models p{font-size:13px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--dim)}
+.mrow{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin-top:18px}
+.mrow span{font-size:15px;font-weight:600;color:#c4c8d4;padding:8px 14px;border-radius:10px;background:var(--bg2);border:1px solid var(--line)}
+section.s{padding:110px 0 0}
+.head{text-align:center;max-width:760px;margin:0 auto 54px}
+.head h2{font-size:clamp(30px,4.4vw,48px);line-height:1.08;letter-spacing:-.035em;font-weight:800;margin-top:16px}
+.head p{color:var(--mut);font-size:18px;margin-top:16px}
+.kick{font-size:13px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--v)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:28px}
+.step b{display:inline-grid;place-items:center;width:34px;height:34px;border-radius:10px;background:rgba(139,124,246,.14);color:#c9c2ff;font-size:15px;border:1px solid rgba(139,124,246,.3)}
+.step h3{font-size:19px;margin:16px 0 6px;letter-spacing:-.01em}
+.step p{color:var(--mut);font-size:15.5px}
+@media(max-width:860px){.steps{grid-template-columns:1fr}}
+.row{display:grid;grid-template-columns:1fr 1.25fr;gap:56px;align-items:center;margin-bottom:110px}
+.row.rev{grid-template-columns:1.25fr 1fr}
+.row.rev .txt{order:2}
+.txt h3{font-size:clamp(26px,3.2vw,36px);line-height:1.12;letter-spacing:-.03em;font-weight:780;margin-top:12px}
+.txt>p{color:var(--mut);font-size:17px;margin-top:16px}
+.txt ul{list-style:none;margin-top:22px;display:grid;gap:12px}
+.txt li{display:flex;gap:12px;color:#d2d6df;font-size:15.5px}
+.txt li svg{flex:none;width:20px;height:20px;margin-top:2px;color:var(--v)}
+.shot{border-radius:14px;border:1px solid var(--line2);box-shadow:0 40px 90px -30px rgba(0,0,0,.85);overflow:hidden;background:var(--card)}
+@media(max-width:920px){.row,.row.rev{grid-template-columns:1fr;gap:30px;margin-bottom:80px}.row.rev .txt{order:0}}
+.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.card{position:relative;background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:26px;overflow:hidden;transition:border-color .2s,transform .2s}
+.card:hover{border-color:var(--line2);transform:translateY(-2px)}
+.card .ic{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:linear-gradient(180deg,rgba(139,124,246,.2),rgba(139,124,246,.06));border:1px solid rgba(139,124,246,.3);color:#c9c2ff}
+.card .ic svg{width:21px;height:21px}
+.card h3{font-size:17.5px;margin:16px 0 6px;letter-spacing:-.01em}
+.card p{color:var(--mut);font-size:15px}
+.card.w2{grid-column:span 2}
+@media(max-width:920px){.bento{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.bento{grid-template-columns:1fr}.card.w2{grid-column:auto}}
+.who{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.who div{background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:20px}
+.who b{display:block;font-size:16px}
+.who q{display:block;color:var(--mut);font-size:14.5px;margin-top:8px;font-style:italic}
+@media(max-width:920px){.who{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.who{grid-template-columns:1fr}}
+.tbl{border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--card)}
+table{width:100%;border-collapse:collapse;font-size:15.5px}
+th,td{padding:16px 22px;text-align:left;border-bottom:1px solid var(--line)}
+tr:last-child td{border-bottom:0}
+th{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);font-weight:700;background:var(--bg2)}
+th.a,td.a{background:rgba(139,124,246,.07)}
+td.a{color:#e9e6ff;font-weight:600}
+td{color:var(--mut)}
+td:first-child{color:#d2d6df;font-weight:550}
+@media(max-width:640px){th,td{padding:12px;font-size:14px}}
+.dl{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.dl a{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:24px;transition:border-color .2s,transform .2s}
+.dl a:hover{border-color:#4b4290;transform:translateY(-2px)}
+.dl a.me{border-color:#6d5ef6;box-shadow:0 0 0 1px #6d5ef6 inset,0 20px 50px -20px rgba(109,94,246,.6)}
+.dl svg{width:30px;height:30px}
+.dl b{display:block;font-size:17px;margin-top:14px}
+.dl span{display:block;color:var(--dim);font-size:13.5px;margin-top:3px}
+.dl em{display:inline-block;margin-top:14px;font-style:normal;font-size:14px;font-weight:650;color:#c9c2ff}
+@media(max-width:920px){.dl{grid-template-columns:1fr 1fr}}
+@media(max-width:480px){.dl{grid-template-columns:1fr}}
+.code{margin-top:22px;display:flex;align-items:center;gap:12px;background:var(--bg2);border:1px solid var(--line);border-radius:14px;padding:16px 18px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:14px;color:#cfd3dd}
+.code code{flex:1;white-space:pre;overflow-x:auto}
+.code button{flex:none;font:600 13px Inter,system-ui,sans-serif;color:var(--tx);background:#1a1f2b;border:1px solid var(--line2);border-radius:8px;padding:7px 12px;cursor:pointer}
+.note{color:var(--dim);font-size:14px;margin-top:14px;text-align:center}
+.note a{text-decoration:underline;text-underline-offset:3px;color:var(--mut)}
+.faq{max-width:820px;margin:0 auto;display:grid;gap:10px}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px 22px}
+details[open]{border-color:var(--line2)}
+summary{cursor:pointer;list-style:none;font-weight:620;font-size:16.5px;padding:16px 0;display:flex;justify-content:space-between;gap:16px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:"+";color:var(--dim);font-size:22px;line-height:1;transition:transform .2s}
+details[open] summary:after{transform:rotate(45deg)}
+details p{color:var(--mut);font-size:15.5px;padding:0 0 18px}
+.final{margin:120px 0 0;text-align:center;padding:80px 24px;border-radius:28px;border:1px solid var(--line2);overflow:hidden;
+background:radial-gradient(500px 260px at 50% 0%,rgba(109,94,246,.35),transparent 70%),var(--bg2)}
+.final img{width:76px;height:76px;margin:0 auto}
+.final h2{font-size:clamp(30px,4.6vw,50px);letter-spacing:-.035em;line-height:1.08;margin-top:18px}
+.final p{color:var(--mut);font-size:18px;margin-top:14px}
+footer{padding:70px 0 50px;color:var(--dim);font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:16px 28px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:28px}
+.foot .fl{display:flex;gap:22px;flex-wrap:wrap}
+.foot a:hover{color:var(--tx)}
+.rv{opacity:0;transform:translateY(18px);transition:opacity .7s ease,transform .7s ease}
+.rv.in{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="wrap">
-<nav><img src="assets/argus-logo.svg" alt="Argus logo"><b>Argus</b><span class="sp"></span>
-<a class="gh" href="https://github.com/masterbase-creator/argus">★ Star on GitHub</a></nav>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+ <symbol id="chk" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" d="M20 6 9 17l-5-5"/></symbol>
+ <symbol id="apple" viewBox="0 0 24 24"><path fill="currentColor" d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9-1.7 0-3.3 1-4.2 2.6-1.8 3.1-.5 7.7 1.3 10.2.9 1.2 1.9 2.6 3.2 2.6 1.3-.1 1.8-.8 3.3-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.5 1-1.4 1.4-2.8 1.4-2.9-.1 0-2.7-1-2.7-4.1zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></symbol>
+ <symbol id="win" viewBox="0 0 24 24"><path fill="currentColor" d="M3 5.5 10.4 4.5v7H3zm0 13 7.4 1v-7H3zm8.3 1.1L21 21v-8.5h-9.7zm0-15.2v7.1H21V3z"/></symbol>
+ <symbol id="lin" viewBox="0 0 24 24"><path fill="currentColor" d="M12 2c-2.2 0-3.6 1.9-3.6 4.4 0 1.4.4 2.3-.6 4-1 1.6-2.9 3.6-3 6.2 0 .8.3 1.3.8 1.6-.3.6-.2 1.3.4 1.6 1 .6 2.7.4 4 1.6.6.5 1.5.6 2.2.1.8.5 1.6.4 2.2-.1 1.3-1.2 3-1 4-1.6.6-.3.7-1 .4-1.6.5-.3.8-.8.8-1.6-.1-2.6-2-4.6-3-6.2-1-1.7-.6-2.6-.6-4C15.6 3.9 14.2 2 12 2zm-1.4 4.2c.4 0 .7.5.7 1.1 0 .5-.3 1-.7 1s-.7-.5-.7-1c0-.6.3-1.1.7-1.1zm2.9 0c.4 0 .7.5.7 1.1 0 .5-.3 1-.7 1s-.7-.5-.7-1c0-.6.3-1.1.7-1.1zM12 9.3c.8 0 2 .6 2 1 0 .3-1.2 1-2 1s-2-.7-2-1c0-.4 1.2-1 2-1z"/></symbol>
+ <symbol id="gh" viewBox="0 0 24 24"><path fill="currentColor" d="M12 .5a11.5 11.5 0 0 0-3.6 22.4c.6.1.8-.3.8-.6v-2c-3.2.7-3.9-1.5-3.9-1.5-.5-1.3-1.3-1.7-1.3-1.7-1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.4-2.7 5.4-5.3 5.7.4.4.8 1.1.8 2.2v3.2c0 .3.2.7.8.6A11.5 11.5 0 0 0 12 .5z"/></symbol>
+ <symbol id="dl" viewBox="0 0 24 24"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M12 3v12m0 0 5-5m-5 5-5-5M4 19h16"/></symbol>
+</svg>
 
-<section class="hero">
-<h1>Your own <span>AI team</span>,<br>on your computer</h1>
-<p class="lead">Argus is a free, open-source AI assistant and team of AI agents. They research, browse the web, write, code and
-follow up on a schedule, sharing one picture of your work, and nothing goes out without your OK. Use your Claude or ChatGPT
-subscription, any API, or a private local model.</p>
-<div class="dl">
-<a class="main" href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg">Download for Mac (Apple Silicon)</a>
-<a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-Intel.dmg">Mac (Intel)</a>
-<a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe">Windows</a>
-<a href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Linux-x86_64.AppImage">Linux</a>
-</div>
-<p class="small">Free and open source (AGPL-3.0) · No account · No telemetry · <a href="https://github.com/masterbase-creator/argus#quick-start-10-minutes">Install from source</a></p>
-<img class="shot" src="screenshots/demo.gif" alt="Argus in action: chat, model picker, the Board, the AI team and Approvals">
-</section>
+<header id="hd"><div class="wrap nav">
+ <a class="logo" href="#"><img src="assets/argus-logo.svg" alt="">Argus</a>
+ <nav class="links" aria-label="Sections"><a href="#how">How it works</a><a href="#features">Features</a><a href="#privacy">Privacy</a><a href="#faq">FAQ</a></nav>
+ <span class="sp"></span>
+ <a class="star" href="https://github.com/masterbase-creator/argus"><svg><use href="#gh"/></svg><span>Star on GitHub</span></a>
+ <a class="btn pri" href="#download">Download</a>
+</div></header>
 
-<h2>What it does</h2>
-<div class="grid">
-<div class="card"><h3>An AI team that works on a schedule</h3><p>Research analyst, marketing lead, inbox manager, tech lead and more, each with its own tools, routine and memory. Add your own teammates.</p></div>
-<div class="card"><h3>Goals that run for days</h3><p>Give it an objective. Argus plans the steps, hands them to teammates, checks the work and keeps going through restarts, within a budget you set.</p></div>
-<div class="card"><h3>A real browser and your desktop apps</h3><p>Agents use a real Chrome you can watch, pause and take over, and the native apps you allow, asking before anything that sends, buys or deletes.</p></div>
-<div class="card"><h3>Remembers your world</h3><p>A knowledge graph of people, companies, projects and facts, with sources, plus semantic search across memory, notes, reports and chats.</p></div>
-<div class="card"><h3>Learns from your decisions</h3><p>Every draft you approve, edit or reject teaches it. A daily briefing tells you what needs you, what's at risk and what the team did.</p></div>
-<div class="card"><h3>Private by design</h3><p>Runs on your computer, data encrypted at rest, code in a sandbox, approvals for anything that leaves. Works fully offline with a local model.</p></div>
-</div>
+<main>
+<section class="hero"><div class="glow"></div><div class="grid-bg"></div><div class="wrap">
+ <span class="eyebrow"><i></i>v0.4.0 · free and open source</span>
+ <h1>Your own <span class="grad">AI team</span>,<br>on your computer</h1>
+ <p class="lead">Argus gives you an assistant and a team of AI agents that research, browse the web, handle email, write and code, on a schedule. They share one picture of your work, and nothing goes out without your OK.</p>
+ <div class="cta">
+  <a class="btn pri" id="heroDl" href="#download"><svg><use href="#dl"/></svg><span>Download for free</span></a>
+  <a class="btn" href="https://github.com/masterbase-creator/argus"><svg><use href="#gh"/></svg>View on GitHub</a>
+ </div>
+ <p class="other" id="heroOther">Mac, Windows and Linux · <a href="#download">all downloads</a></p>
+ <div class="trust">
+  <span><svg><use href="#chk"/></svg>No account</span>
+  <span><svg><use href="#chk"/></svg>No telemetry</span>
+  <span><svg><use href="#chk"/></svg>Encrypted on your machine</span>
+  <span><svg><use href="#chk"/></svg>Works offline with local models</span>
+ </div>
+ <div class="frame rv"><div class="bar"><i></i><i></i><i></i></div>
+  <img src="screenshots/demo.gif" width="960" height="600" alt="Argus in action: chat with a launch plan, the model picker, the Board, the AI team, Approvals and dark mode"></div>
+</div></section>
 
-<h2>A look inside</h2>
-<div class="pics">
-<figure><img src="screenshots/board.png" alt="The Board: every job from queued to finished" loading="lazy"><figcaption>The Board: every job from queued to finished</figcaption></figure>
-<figure><img src="screenshots/approvals.png" alt="Approvals: nothing goes out until you say yes" loading="lazy"><figcaption>Approvals: nothing goes out until you say yes</figcaption></figure>
-<figure><img src="screenshots/drive.png" alt="Drive: every report, document and attachment in one place" loading="lazy"><figcaption>Drive: every report and file in one place</figcaption></figure>
-<figure><img src="screenshots/settings.png" alt="Settings: engine, skills, browser and desktop apps" loading="lazy"><figcaption>Settings: everything you set up once</figcaption></figure>
-</div>
+<section class="models"><div class="wrap">
+ <p>Works with the AI you already have</p>
+ <div class="mrow"><span>Claude subscription</span><span>ChatGPT subscription</span><span>Anthropic API</span><span>OpenAI</span><span>Gemini</span><span>Grok</span><span>DeepSeek</span><span>Qwen</span><span>Mistral</span><span>OpenRouter</span><span>Ollama</span><span>LM Studio</span></div>
+</div></section>
 
-<h2>Works with the AI you already have</h2>
-<div class="grid">
-<div class="card"><h3>Claude or ChatGPT subscription</h3><p>Sign in with the plan you pay for; no API key needed.</p></div>
-<div class="card"><h3>Any API</h3><p>OpenAI, Anthropic, Gemini, Grok, DeepSeek, Qwen, Mistral and 100+ more.</p></div>
-<div class="card"><h3>Local models</h3><p>Ollama or LM Studio, fully private and free.</p></div>
-</div>
+<section class="s" id="how"><div class="wrap">
+ <div class="head rv"><span class="kick">How it works</span><h2>Set up your team in minutes</h2><p>No servers, no sign-ups, no API key needed.</p></div>
+ <div class="steps">
+  <div class="step rv"><b>1</b><h3>Install and pick a brain</h3><p>Download the app and choose your Claude or ChatGPT plan, an API key, or a free local model. Mix them: a strong model for hard jobs, a local one for routine work.</p></div>
+  <div class="step rv"><b>2</b><h3>Tell it about your work</h3><p>Describe what you do and what you want done. Argus sets up a team from 16 ready-made roles, like Chief of Staff, Research Analyst and Inbox Manager, or ones you design.</p></div>
+  <div class="step rv"><b>3</b><h3>Approve, don't babysit</h3><p>Teammates work on schedules and toward goals, hand work to each other and report back. You check the Board and say yes or no in Approvals.</p></div>
+ </div>
+</div></section>
 
-<footer>Argus is open source under the AGPL-3.0 license ·
-<a href="https://github.com/masterbase-creator/argus">GitHub</a> ·
-<a href="https://github.com/masterbase-creator/argus/blob/main/SECURITY.md">Security</a> ·
-<a href="https://github.com/masterbase-creator/argus/blob/main/docs/USE_CASES.md">Use cases</a> ·
-<a href="https://github.com/masterbase-creator/argus/releases">Releases</a></footer>
-</div>
+<section class="s" id="features"><div class="wrap">
+ <div class="row rv"><div class="txt"><span class="kick">AI team</span><h3>Teammates with roles, routines and memory</h3>
+  <p>Each teammate has its own tools, schedule, chat thread and model. They pick up work, hand it on and keep going through restarts.</p>
+  <ul><li><svg><use href="#chk"/></svg>16 ready-made roles, plus your own teammates and teams</li>
+   <li><svg><use href="#chk"/></svg>Multi-day goals with deadlines and budgets</li>
+   <li><svg><use href="#chk"/></svg>A daily briefing: what needs you, what's at risk, what got done</li></ul></div>
+  <div class="shot"><img src="screenshots/team.png" width="1600" height="1000" loading="lazy" alt="The AI team page with teammates and their schedules"></div></div>
+
+ <div class="row rev rv"><div class="txt"><span class="kick">Board</span><h3>See every job, from queued to done</h3>
+  <p>A live board of everything your team is doing, waiting on and has finished, with the full report for each job.</p>
+  <ul><li><svg><use href="#chk"/></svg>To do, working, needs you, done</li>
+   <li><svg><use href="#chk"/></svg>Goals, today's plan and alerts in one place</li>
+   <li><svg><use href="#chk"/></svg>Every result saved in Drive with its sources</li></ul></div>
+  <div class="shot"><img src="screenshots/board.png" width="1600" height="1000" loading="lazy" alt="The Board: every job from queued to finished"></div></div>
+
+ <div class="row rv"><div class="txt"><span class="kick">Approvals</span><h3>Nothing goes out without your yes</h3>
+  <p>Emails, posts, pull requests, invites and payment links wait for you. Edit a draft, approve or reject it, and Argus learns from your choice.</p>
+  <ul><li><svg><use href="#chk"/></svg>One queue for everything that leaves your computer</li>
+   <li><svg><use href="#chk"/></svg>A real browser you can watch, pause and take over</li>
+   <li><svg><use href="#chk"/></svg>Asks before anything that sends, buys or deletes</li></ul></div>
+  <div class="shot"><img src="screenshots/approvals.png" width="1600" height="1000" loading="lazy" alt="Approvals: drafts waiting for your yes"></div></div>
+
+ <div class="row rev rv"><div class="txt"><span class="kick">Chat and research</span><h3>An assistant that knows your world</h3>
+  <p>Ask anything. Argus searches the web, news and your own files, runs multi-round deep research with sources, and remembers what matters to you.</p>
+  <ul><li><svg><use href="#chk"/></svg>A knowledge graph of people, companies and facts, each with its source</li>
+   <li><svg><use href="#chk"/></svg>Semantic search over memory, notes, reports and chats</li>
+   <li><svg><use href="#chk"/></svg>Switch models per chat, light or dark</li></ul></div>
+  <div class="shot"><img src="screenshots/chat-dark.png" width="1600" height="1000" loading="lazy" alt="Chat with sources in dark mode"></div></div>
+</div></section>
+
+<section class="s" style="padding-top:0"><div class="wrap">
+ <div class="head rv"><span class="kick">And much more</span><h2>Everything a one-person company needs</h2></div>
+ <div class="bento">
+  <div class="card w2 rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></div><h3>Operates a real browser and your apps</h3><p>Agents open sites in Chrome, read, click, type, fill forms and take screenshots, and use the desktop apps you allow. Up to 30 browser sessions at once.</p></div>
+  <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg></div><h3>Email, calendar, CRM</h3><p>Sorts your inbox, drafts replies, preps meetings and keeps your client list current.</p></div>
+  <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/></svg></div><h3>A coding teammate</h3><p>Fixes GitHub issues as pull requests you review, in a sandbox, and watches advisories and uptime.</p></div>
+  <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div><h3>Stripe, Slack, social</h3><p>Revenue and overdue invoices, team messages, and what people say on Reddit, Hacker News and X.</p></div>
+  <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 3 8l9 5 9-5-9-5zM3 16l9 5 9-5M3 12l9 5 9-5"/></svg></div><h3>Skills you can add</h3><p>Install open agent skills or write your own in plain words; Argus can also build new skills itself.</p></div>
+  <div class="card w2 rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17 10 11 4 5M12 19h8"/></svg></div><h3>Plugs into what you use</h3><p>Use it as a desktop app, a web app you reach from your phone, the terminal, MCP tools inside Claude Code, an OpenAI-compatible API, or a Python library.</p></div>
+  <div class="card rv"><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18M7 15l4-4 3 3 6-6"/></svg></div><h3>Learns from you</h3><p>Every approve, edit or reject teaches it your taste. A router picks the cheapest model that does the job well.</p></div>
+ </div>
+</div></section>
+
+<section class="s"><div class="wrap">
+ <div class="head rv"><span class="kick">Who it's for</span><h2>One person, a whole team behind them</h2><p>Founders, freelancers, developers, researchers, and anyone who wants an assistant they own.</p></div>
+ <div class="who rv">
+  <div><b>🚀 Founder</b><q>Top 10 competitors, pricing and gaps, as a spreadsheet.</q></div>
+  <div><b>💼 Freelancer</b><q>Which clients haven't paid? Draft a polite reminder for each.</q></div>
+  <div><b>👩‍💻 Developer</b><q>Fix issue #42 and open a pull request.</q></div>
+  <div><b>🏢 Business owner</b><q>What needs my decision today?</q></div>
+  <div><b>🔬 Researcher</b><q>State of the art in protein folding since 2024, cited.</q></div>
+  <div><b>🎓 Student</b><q>Quiz me on thermodynamics, harder each time I'm right.</q></div>
+  <div><b>⚖️ Lawyer</b><q>Compare version 2 and 3 of this contract, every change.</q></div>
+  <div><b>🧑‍🚀 Solopreneur</b><q>Find people asking for a tool like mine and draft helpful replies.</q></div>
+ </div>
+ <p class="note"><a href="https://github.com/masterbase-creator/argus/blob/main/docs/USE_CASES.md">See 18 use cases with ready prompts →</a></p>
+</div></section>
+
+<section class="s" id="privacy"><div class="wrap">
+ <div class="head rv"><span class="kick">Privacy and safety</span><h2>Yours, not a cloud's</h2><p>Argus is not a service. It's software you run, with your data encrypted on your own disk.</p></div>
+ <div class="tbl rv"><table>
+  <tr><th></th><th class="a">Argus</th><th>Typical cloud AI agent</th></tr>
+  <tr><td>Where your data lives</td><td class="a">Your computer, encrypted</td><td>Their servers</td></tr>
+  <tr><td>Account or sign-up</td><td class="a">None</td><td>Required</td></tr>
+  <tr><td>Telemetry</td><td class="a">None</td><td>Usually</td></tr>
+  <tr><td>Choice of AI model</td><td class="a">Any, including fully local</td><td>Theirs</td></tr>
+  <tr><td>Before sending, posting or buying</td><td class="a">Waits for your approval</td><td>Varies</td></tr>
+  <tr><td>Code it writes and runs</td><td class="a">Sandboxed (Seatbelt, bubblewrap or Docker)</td><td>Varies</td></tr>
+  <tr><td>Audit trail</td><td class="a">Tamper-evident log</td><td>Varies</td></tr>
+  <tr><td>Price</td><td class="a">Free and open source</td><td>Monthly subscription</td></tr>
+ </table></div>
+</div></section>
+
+<section class="s" id="download"><div class="wrap">
+ <div class="head rv"><span class="kick">Download</span><h2>Get Argus for free</h2><p>Python included. Your data stays in your Argus folder when you update.</p></div>
+ <div class="dl rv">
+  <a id="d-mac" href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-AppleSilicon.dmg"><svg><use href="#apple"/></svg><b>Mac</b><span>Apple Silicon (M1 and later)</span><em>Download .dmg →</em></a>
+  <a id="d-intel" href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-macOS-Intel.dmg"><svg><use href="#apple"/></svg><b>Mac</b><span>Intel</span><em>Download .dmg →</em></a>
+  <a id="d-win" href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Windows-Setup.exe"><svg><use href="#win"/></svg><b>Windows</b><span>Windows 10 and 11, 64-bit</span><em>Download installer →</em></a>
+  <a id="d-lin" href="https://github.com/masterbase-creator/argus/releases/latest/download/Argus-Linux-x86_64.AppImage"><svg><use href="#lin"/></svg><b>Linux</b><span>x86_64 AppImage</span><em>Download AppImage →</em></a>
+ </div>
+ <div class="code rv"><code>git clone https://github.com/masterbase-creator/argus.git &amp;&amp; cd argus &amp;&amp; ./install.sh</code><button id="cp" type="button">Copy</button></div>
+ <p class="note">Or install from source (Python 3.12+). First open on a Mac: System Settings → Privacy &amp; Security → Open Anyway. On Windows: More info → Run anyway.</p>
+</div></section>
+
+<section class="s" id="faq"><div class="wrap">
+ <div class="head rv"><span class="kick">FAQ</span><h2>Questions</h2></div>
+ <div class="faq">
+  <details class="rv"><summary>Is Argus really free?</summary><p>Yes. Argus is free and open source under the AGPL-3.0. You pay only for the AI model you use: nothing with a local model, your existing Claude or ChatGPT subscription, or per use with an API key.</p></details>
+  <details class="rv"><summary>Do I need an API key?</summary><p>No. Sign in with the Claude Pro/Max or ChatGPT Plus/Pro plan you already have, or use a free local model in Ollama or LM Studio. API keys for 15+ providers work too.</p></details>
+  <details class="rv"><summary>Where does my data go?</summary><p>It stays on your computer, encrypted, with the key in your system keychain. There's no Argus account, no telemetry and no Argus server. Only the AI model you choose sees what you send it, and with a local model nothing leaves your machine.</p></details>
+  <details class="rv"><summary>Can the agents send emails or spend money by themselves?</summary><p>Not without you. Anything that leaves your computer, like an email, a post, a pull request or a payment link, waits in Approvals until you say yes. The browser asks before buying, sending or submitting.</p></details>
+  <details class="rv"><summary>Can I use it for my business?</summary><p>Yes, for yourself, your company and your clients. The AGPL only asks that if you change Argus and let others use your changed version over a network, you share your source code too.</p></details>
+  <details class="rv"><summary>Does it work offline?</summary><p>Yes, with a local model. Chat, memory, notes, documents and code all work offline; web search and connections naturally need the internet.</p></details>
+  <details class="rv"><summary>Can several people share one Argus?</summary><p>Argus is built for one owner. Each person runs their own copy with their own data. You can reach yours from your phone over your own network.</p></details>
+ </div>
+</div></section>
+
+<div class="wrap"><div class="final rv">
+ <img src="assets/argus-logo.svg" alt="">
+ <h2>Put your AI team to work</h2>
+ <p>Free, open source and private. Ready in minutes.</p>
+ <div class="cta"><a class="btn pri" href="#download"><svg><use href="#dl"/></svg>Download Argus</a>
+  <a class="btn" href="https://github.com/masterbase-creator/argus"><svg><use href="#gh"/></svg>Star on GitHub</a></div>
+</div></div>
+</main>
+
+<footer><div class="wrap foot">
+ <a class="logo" href="#"><img src="assets/argus-logo.svg" alt="">Argus</a>
+ <nav class="fl" aria-label="Links">
+  <a href="https://github.com/masterbase-creator/argus">GitHub</a>
+  <a href="https://github.com/masterbase-creator/argus/releases">Releases</a>
+  <a href="https://github.com/masterbase-creator/argus/blob/main/docs/USE_CASES.md">Use cases</a>
+  <a href="https://github.com/masterbase-creator/argus/blob/main/SECURITY.md">Security</a>
+  <a href="https://github.com/masterbase-creator/argus/blob/main/CHANGELOG.md">Changelog</a>
+  <a href="https://github.com/masterbase-creator/argus/issues">Report an issue</a>
+ </nav>
+ <span>Open source · AGPL-3.0 · Supported by <a href="https://recentriq.com">recentriq</a></span>
+</div></footer>
+
+<script>
+(function(){
+ var hd=document.getElementById('hd');
+ addEventListener('scroll',function(){hd.classList.toggle('sc',scrollY>8)},{passive:true});
+ var ua=navigator.userAgent, p=(navigator.userAgentData&&navigator.userAgentData.platform)||navigator.platform||'';
+ var s=p+' '+ua;
+ var os=/Win/i.test(s)?'win':(/Mac/i.test(s)&&!/iPhone|iPad/i.test(ua))?'mac':(/Linux/i.test(s)&&!/Android/i.test(ua))?'lin':null;
+ var names={mac:'Download for Mac',win:'Download for Windows',lin:'Download for Linux'};
+ function pick(id){var a=document.getElementById(id),b=document.getElementById('heroDl');
+  document.querySelectorAll('.dl a').forEach(function(x){x.classList.remove('me')});
+  a.classList.add('me');b.href=a.href;b.querySelector('span').textContent=names[os];}
+ if(os==='mac'){
+  pick('d-mac');
+  document.getElementById('heroOther').innerHTML='Apple Silicon · <a href="'+document.getElementById('d-intel').href+'">Intel Mac</a> · <a href="#download">Windows and Linux</a>';
+  if(navigator.userAgentData&&navigator.userAgentData.getHighEntropyValues){
+   navigator.userAgentData.getHighEntropyValues(['architecture']).then(function(v){if(v.architecture==='x86')pick('d-intel')}).catch(function(){});}
+ } else if(os==='win') pick('d-win'); else if(os==='lin') pick('d-lin');
+ document.getElementById('cp').onclick=function(){var t=this;navigator.clipboard.writeText(t.previousElementSibling.textContent).then(function(){t.textContent='Copied';setTimeout(function(){t.textContent='Copy'},1500)})};
+ if('IntersectionObserver' in window){
+  var io=new IntersectionObserver(function(es){es.forEach(function(e){if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}})},{rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.rv').forEach(function(el){io.observe(el)});
+ } else document.querySelectorAll('.rv').forEach(function(el){el.classList.add('in')});
+})();
+</script>
 </body>
 </html>
