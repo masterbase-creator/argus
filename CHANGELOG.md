@@ -7,6 +7,12 @@ include breaking changes.
 ## [Unreleased]
 
 ### Added
+- **Automatic updates for the desktop app:** Argus checks GitHub for a new release now and then, shows a bar when one
+  is out, and on **Update now** downloads the file for your computer, verifies it against the release's
+  `SHA256SUMS.txt`, installs it (macOS: replaces Argus.app; Windows: silent installer; Linux: replaces the AppImage),
+  restarts the 24/7 team service if you use it, and reopens. **Settings > General > Updates**: tell me (default),
+  install automatically (downloads in the background, installs when you quit), or don't check. A download that doesn't
+  match its checksum is never installed; installing is only possible from this computer; your data is never touched.
 - **Connected apps (MCP):** connect Argus to any MCP server, so your assistant and teammates can use Notion, GitHub,
   Stripe, Airtable, Linear, databases and thousands of other apps. Add one in **Settings > Connected apps** (pick a
   popular app, fill in a form, or paste the `mcpServers` JSON from the server's instructions) or with `argus mcp add`.

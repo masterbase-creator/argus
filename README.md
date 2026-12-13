@@ -182,6 +182,12 @@ Approvals, Leads), **You** (Profile, Memory, Knowledge, Skills, Security) and **
 **⌘Q** (Ctrl+Q) to quit; teammates you started keep working in the background. Argus is also reachable in any browser
 at `http://127.0.0.1:7860` while it runs. On a Linux without GTK or Qt, Argus opens in your browser instead.
 
+**Updates:** the app checks GitHub for a new version now and then. When there is one, a bar at the top says so: press
+**Update now** and Argus downloads it, checks it against the release's SHA-256 checksums, installs it and reopens.
+Choose **Install automatically** in **Settings > General > Updates** to have new versions download in the background
+and install when you quit, or **Don't check** to turn it off. Your data lives apart from the app, so updates never touch
+it. (From version 0.5.0 on; earlier versions need one manual download.)
+
 **Code sandbox:** on Mac and Linux, code runs in the system's built-in sandbox. On **Windows**, install
 [Docker Desktop](https://www.docker.com/products/docker-desktop/) so Argus can run code safely; without it, chat,
 research, documents and your team all work, but running code is turned off.

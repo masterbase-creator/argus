@@ -927,3 +927,11 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .mcp-tool > div { display: grid; gap: 2px; }
 .mcp-tool b { font-size: 13.5px; } .mcp-tool .pilltag { justify-self: start; }
 .mcp-log { max-height: 50vh; overflow: auto; font-size: 12px; background: var(--elev); border-radius: 10px; padding: 12px; white-space: pre-wrap; }
+
+/* update bar */
+.update-bar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 16px 8px; padding: 9px 14px; border-radius: 12px;
+  border: 1px solid color-mix(in srgb, var(--accent) 40%, var(--line)); background: color-mix(in srgb, var(--accent) 9%, var(--panel)); font-size: 13.5px; }
+.update-bar a { color: var(--accent); font-weight: 600; }
+.update-bar .spacer { flex: 1; }
+.update-bar.ok { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: var(--ok-soft); }
+.update-bar.err { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--danger-soft); }

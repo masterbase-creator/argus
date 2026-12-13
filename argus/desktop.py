@@ -48,6 +48,9 @@ def _serve() -> str:
             break
         time.sleep(0.05)
     threading.Thread(target=agentskills.ensure_installed, daemon=True).start()
+    from . import updater
+
+    updater.background()  # checks GitHub for a new version now and then (Settings > General > Updates)
     return link
 
 
@@ -151,6 +154,9 @@ def main() -> None:
         skills.configure(load_config())
         link = _serve()
         if _window(link):
+            from . import updater
+
+            updater.install_on_quit()  # "Install automatically": a downloaded, verified update goes in now
             os._exit(0)  # window closed or Cmd+Q: stop Argus
         runtime.open_browser(link)  # no native window here: the browser it is
         threading.Event().wait()

@@ -41,6 +41,7 @@ const SET_FN = {
       setRow("Memory and notes", "What Argus remembers about you, and your own notes and documents.", setBtn("Memory", "bookmark", () => openDrawer("memory")), setBtn("Notes", "book", () => openDrawer("notes"))),
       setRow("Theme", null, switchEl(theme !== "light", (v) => applyTheme(v ? "dark" : "light")), h("span", { class: "muted small", text: "Dark" })),
       setRow("Menu", "Choose which pages are in the sidebar, and add your own chats, teammates or project boards.", setBtn("Customize menu", "sliders", () => openMenuEditor())),
+      await setUpdates(),
       setRow("Engine pages", "The full views behind the engine, if you want them.", setBtn("Autopilot", "radar", () => showView("autopilot")), setBtn("Graph", "share", () => showView("graph")), setBtn("Browser", "globe", () => showView("browser"))));
   },
   async company() {
@@ -331,4 +332,23 @@ function mcpPaste() {
       h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), go));
     ta.focus();
   });
+}
+
+// ---------------------------------------------------------------- updates
+async function setUpdates() {
+  const d = await api("/api/update");
+  const sel = h("select", { class: "input ap-time", onchange: async (e) => {
+    const r = await api("/api/update", { method: "PATCH", body: { mode: e.target.value } }); toast(r.error || "Saved", !!r.error); renderSettings(); } },
+    h("option", { value: "ask", text: "Tell me, I'll press Update" }), h("option", { value: "auto", text: "Install automatically" }), h("option", { value: "off", text: "Don't check" }));
+  sel.value = d.mode || "ask";
+  const when = d.checked ? new Date(d.checked * 1000).toLocaleString() : "not yet";
+  const state = d.available ? `Argus ${d.latest} is available.` : d.latest ? "You have the latest version." : "";
+  const text = `You have ${d.current}. ${state} Last checked: ${when}.` + (d.check_error ? " (The last check failed; Argus tries again later.)" : "")
+    + (d.kind === "source" ? " You run Argus from source: update with git pull." : d.cannot ? " " + d.cannot : "")
+    + (d.mode === "auto" ? " New versions download in the background and install when you quit Argus." : "")
+    + " Each download is checked against the release's checksums before it installs. Your data is never touched.";
+  return setRow("Updates", text, sel, setBtn("Check now", "activity", async (e) => {
+    e.target.closest("button").disabled = true; const r = await api("/api/update/check", { method: "POST" });
+    toast(r.error || (r.available ? `Argus ${r.latest} is available` : r.check_error ? "Couldn't reach GitHub. Try again later." : "You have the latest version"), !!(r.error || r.check_error));
+    updateBar(r); renderSettings(); }));
 }

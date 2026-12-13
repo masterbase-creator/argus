@@ -1900,6 +1900,63 @@ async def browser_settings_set(request: Request):
     return browser_settings()
 
 
+# --------------------------------------------------------------------------- updates
+
+@app.get("/api/update")
+async def update_status(refresh: int = 0):
+    """refresh=1: ask GitHub if the last check is over 12 hours old (the page does this on load), unless updates are off."""
+    from argus import updater
+
+    if refresh and updater.mode() != "off":
+        await asyncio.to_thread(updater.check, False)
+    out = updater.status()
+    out["desktop"] = bool(STATE.get("desktop"))
+    return out
+
+
+@app.post("/api/update/check")
+async def update_check():
+    from argus import updater
+
+    await asyncio.to_thread(updater.check, True)
+    return await update_status()
+
+
+@app.post("/api/update/install")
+def update_install(request: Request):
+    """Download, verify and install the new version, then restart. Only from this computer, in the desktop app."""
+    from argus import updater
+
+    if not _local_request(request):
+        return _err(ValueError("Update Argus from the computer it runs on."), 403)
+    if not STATE.get("desktop"):
+        return _err(ValueError("Only the desktop app updates itself. Download the new version from the releases page."))
+    why = updater.cannot_install()
+    if why:
+        return _err(ValueError(why))
+    threading.Thread(target=updater.update_now, name="argus-update", daemon=True).start()
+    out = updater.status()
+    out["desktop"] = True
+    return out
+
+
+@app.patch("/api/update")
+async def update_settings(request: Request):
+    from argus import updater
+
+    body = await request.json()
+    try:
+        if "mode" in body:
+            updater.set_mode(str(body["mode"]))
+        if body.get("skip"):
+            updater.skip(str(body["skip"]))
+        if body.get("seen"):
+            updater.seen_update()
+    except ValueError as e:
+        return _err(e)
+    return await update_status()
+
+
 # --------------------------------------------------------------------------- connected apps (MCP servers)
 
 def _mcp_list():

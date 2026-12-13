@@ -797,6 +797,48 @@ document.addEventListener("keydown", (e) => {
 });
 
 // ---------------------------------------------------------------- boot
+// ---------------------------------------------------------------- updates: a bar under the top bar
+const UPD = { hidden: false, timer: null };
+async function updateBar(d) {
+  d = d || await api("/api/update?refresh=1");
+  document.getElementById("updateBar")?.remove();
+  if (!d || d.error) return;
+  const bar = (cls, ...kids) => { const el = h("div", { class: "update-bar " + cls, id: "updateBar" }, ...kids);
+    document.querySelector(".main .topbar").after(el); return el; };
+  const link = (text, href) => h("a", { href, target: "_blank", rel: "noopener", text });
+  const job = d.job || {};
+  if (["downloading", "installing", "restarting"].includes(job.phase)) {
+    const pct = job.total ? Math.round(100 * job.done / job.total) : 0;
+    const text = job.phase === "downloading" ? `Downloading Argus ${d.latest}… ${pct ? pct + "%" : ""}`
+      : job.phase === "installing" ? "Installing… Argus will restart by itself." : "Restarting Argus…";
+    bar("busy", icon("download", "sm"), h("span", { text }));
+    clearTimeout(UPD.timer); UPD.timer = setTimeout(async () => updateBar(await api("/api/update")), 1000);
+    return;
+  }
+  if (job.phase === "error" && job.error) {
+    bar("err", icon("alert", "sm"), h("span", { text: `The update didn't install: ${job.error}` }), link("Download it yourself", d.url),
+      h("button", { class: "btn tiny ghost", onclick: () => document.getElementById("updateBar")?.remove() }, "Close"));
+    return;
+  }
+  if (d.just_updated) {
+    bar("ok", icon("check", "sm"), h("span", { text: `Argus is updated to ${d.current}.` }), link("What's new", d.url),
+      h("button", { class: "btn tiny ghost", onclick: async () => { await api("/api/update", { method: "PATCH", body: { seen: true } }); updateBar(); } }, "Close"));
+    return;
+  }
+  if (!d.available || d.skipped || d.mode === "off" || UPD.hidden) return;
+  const later = h("button", { class: "btn tiny ghost", onclick: () => { UPD.hidden = true; updateBar(d); } }, "Later");
+  const skip = h("button", { class: "btn tiny ghost", onclick: async () => updateBar(await api("/api/update", { method: "PATCH", body: { skip: d.latest } })) }, "Skip this version");
+  let act;
+  if (d.kind === "source") act = h("span", { class: "muted", text: "Update with git pull." });
+  else if (d.desktop && !d.cannot) act = h("button", { class: "btn tiny primary", onclick: async (e) => {
+    e.target.disabled = true; const r = await api("/api/update/install", { method: "POST" });
+    if (r.error) { toast(r.error, true); e.target.disabled = false; return; } updateBar(r); } }, d.ready ? "Restart to update" : "Update now");
+  else act = link("Download", d.url);
+  bar("", icon("sparkles", "sm"), h("span", {}, h("b", { text: `Argus ${d.latest} is available.` }), " ", link("What's new", d.url)),
+    d.cannot && d.kind !== "source" ? h("small", { class: "muted", text: d.cannot }) : null, h("span", { class: "spacer" }), act, later, skip);
+}
+window.updateBar = updateBar;
+
 (async function boot() {
   setThink(store.get("think", false));
   await loadState(); await loadConvs();
@@ -811,4 +853,5 @@ document.addEventListener("keydown", (e) => {
   let skipped = false; try { skipped = sessionStorage.getItem("argus-skip-pw") === "1"; } catch (_) {}
   if (!S.state.password_chosen && !skipped) openPasswordSetup(needBrain); else needBrain();
   input.focus();
+  setTimeout(() => updateBar().catch(() => {}), 2500);
 })();
