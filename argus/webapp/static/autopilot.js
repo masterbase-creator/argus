@@ -18,7 +18,7 @@ const STEP_IC = { todo: "clock", queued: "clock", running: "activity", review: "
 
 function apOpen(tab, goal) {
   if (goal) AP.goal = goal;
-  const onBoard = { goals: "goals", today: "today", watches: "alerts" }[tab];
+  const onBoard = { goals: "goals", recipes: "recipes", today: "today", watches: "alerts" }[tab];
   if (onBoard && window.boardTab) return boardTab(onBoard);
   if (window.settingsOpen && { evidence: 1, memory: 1, learning: 1, factory: 1, models: 1, apps: 1 }[tab]) return settingsOpen(tab);
   AP.tab = tab; store.set("apTab", tab); showView("autopilot");
@@ -222,6 +222,105 @@ async function apWatches(soft) {
     watches.length ? h("div", { class: "ap-watches" }, ...watches) : h("p", { class: "muted", text: "Nothing is being watched. Describe what to watch above, in a sentence." }));
 }
 function apEvery(m) { return m % 1440 === 0 ? `${m / 1440} day${m === 1440 ? "" : "s"}` : m % 60 === 0 ? `${m / 60} h` : `${m} min`; }
+
+// ---------------------------------------------------------------- recipes
+const RECIPE_SCHEDULES = [["manual", "Only when I run it"], ["daily 08:00", "Every day at 08:00"], ["weekdays 09:00", "Weekdays at 09:00"],
+  ["weekly mon 09:00", "Mondays at 09:00"], ["weekly fri 16:00", "Fridays at 16:00"], ["every 2h 08-20", "Every 2 hours, 08-20"]];
+const RUN_ST = { ok: ["Done", "allow"], failed: ["Failed", "deny"], stopped: ["Stopped", "muted-pill"] };
+function scheduleText(s) { const hit = RECIPE_SCHEDULES.find(([v]) => v === s); return hit ? hit[1] : s; }
+
+async function apRecipes(soft) {
+  const d = await api("/api/recipes");
+  if (unchanged("ap-recipes", d, soft)) return null;
+  AP.recipeMates = d.teammates || [];
+  const mate = (id) => AP.recipeMates.find(a => a.id === id) || { id, title: id };
+  const refresh = (r) => { if (r) { T.sig["ap-recipes"] = ""; apRerender(); } };
+  const describe = h("input", { class: "input", placeholder: "Describe one… e.g. \"every Monday, pull last week's Stripe revenue, compare it with the week before and write me a summary\"" });
+  const draft = h("button", { class: "btn primary", onclick: async () => {
+    if (!describe.value.trim()) return recipeEditor();
+    draft.disabled = true; draft.lastChild.textContent = "Planning…";
+    const r = await apPost("/api/recipes/draft", { text: describe.value });
+    draft.disabled = false; draft.lastChild.textContent = "Plan it";
+    if (r) recipeEditor(r, describe.value);
+  } }, icon("sparkles", "sm"), "Plan it");
+  describe.onkeydown = (e) => { if (e.key === "Enter") draft.click(); };
+  const card = (r) => {
+    const a = r.active, last = (r.runs || [])[0];
+    const chain = h("ol", { class: "rc-steps" }, ...r.steps.map((s, i) => h("li", { class: a && a.step === i ? "on" : a && a.step > i ? "done" : "" },
+      agentIcon(mate(s.agent)), h("div", {}, h("b", { text: mate(s.agent).title }), h("small", { class: "muted", text: s.text })))));
+    const when = a ? `Running: step ${a.step + 1} of ${r.steps.length} · started ${ago(a.started)}`
+      : `${scheduleText(r.schedule)}` + (r.next ? ` · next ${new Date(r.next).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : "")
+        + (last ? ` · last run ${ago(last.finished)}` : " · never run");
+    const history = (r.runs || []).slice(0, 5).map(x => h("details", { class: "rc-run" },
+      h("summary", {}, pill(x.status, RUN_ST), h("span", { class: "muted small", text: ` ${new Date(x.finished).toLocaleString()} · ${x.reason === "schedule" ? "scheduled" : x.reason || ""}` }),
+        x.tainted ? h("span", { class: "pilltag ask", title: "A step read content from outside (web, email or apps)", text: "outside content" }) : null,
+        x.page ? h("a", { href: x.page, target: "_blank", rel: "noopener", class: "small", text: " Open page" }) : null),
+      x.note ? h("p", { class: "ap-err", text: x.note }) : null,
+      x.result ? h("div", { class: "md rc-result" }, renderMd(x.result)) : null,
+      h("ul", { class: "rc-run-steps" }, ...(x.steps || []).map(st => h("li", {}, h("b", { text: `${st.step}. ${mate(st.agent).title}` }), " ", pill(st.status, RUN_ST), h("small", { class: "muted", text: " " + (st.summary || "") }))))));
+    return h("div", { class: "rc-card" + (r.enabled ? "" : " off") },
+      h("div", { class: "rc-head" }, h("div", { class: "rc-title" }, h("b", { text: r.title }), h("small", { class: "muted", text: when })),
+        switchEl(r.enabled, async (on) => { await api(`/api/recipes/${r.id}`, { method: "PATCH", body: { enabled: on } }); T.sig["ap-recipes"] = ""; }, "On or off")),
+      chain,
+      h("div", { class: "br-controls" },
+        a ? h("button", { class: "btn tiny", onclick: async () => refresh(await apPost(`/api/recipes/${r.id}/stop`, {}, "Stopped")) }, icon("pause", "sm"), "Stop")
+          : h("button", { class: "btn tiny primary", onclick: async () => refresh(await apPost(`/api/recipes/${r.id}/run`, {}, "Started: the steps show on the Work tab")) }, icon("play", "sm"), "Run now"),
+        h("button", { class: "btn tiny ghost", onclick: () => recipeEditor(r) }, icon("edit", "sm"), "Edit"),
+        h("button", { class: "btn tiny ghost", onclick: async () => { if (!confirm(`Delete the recipe "${r.title}"?`)) return;
+          const x = await api(`/api/recipes/${r.id}`, { method: "DELETE" }); if (x.error) toast(x.error, true); refresh(true); } }, icon("trash", "sm"), "Delete")),
+      history.length ? h("div", { class: "rc-history" }, h("div", { class: "section-title", text: "Recent runs" }), ...history) : null);
+  };
+  const scheduled = (d.recipes || []).some(r => r.enabled && r.schedule !== "manual");
+  return h("div", {},
+    h("div", { class: "ap-add" }, describe, draft, h("button", { class: "btn", onclick: () => recipeEditor() }, icon("plus", "sm"), "Build by hand")),
+    scheduled && !d.daemon ? h("p", { class: "ap-err small", text: "Scheduled recipes run while the team runs in the background (Team > Run in background). Run now always works." }) : null,
+    (d.recipes || []).length ? h("div", { class: "rc-list" }, ...d.recipes.map(card))
+      : apEmpty("layers", "No recipes yet", "Describe a routine in a sentence and Argus plans the steps, or build one by hand. Steps are done by your teammates; anything that goes out still waits for your approval."));
+}
+
+function recipeEditor(r = {}, described = "") {
+  const mates = AP.recipeMates || [];
+  modal((box, close) => {
+    const title = h("input", { class: "input", value: r.title || "", placeholder: "Weekly revenue summary" });
+    const sched = h("select", { class: "input" }, ...RECIPE_SCHEDULES.map(([v, l]) => h("option", { value: v, text: l })), h("option", { value: "custom", text: "Something else…" }));
+    const custom = h("input", { class: "input mono", placeholder: "weekly wed 14:00, every 30m 08-20, or a cron line", hidden: true });
+    const known = RECIPE_SCHEDULES.some(([v]) => v === (r.schedule || "manual"));
+    sched.value = known ? (r.schedule || "manual") : "custom"; custom.value = known ? "" : r.schedule; custom.hidden = known;
+    sched.onchange = () => { custom.hidden = sched.value !== "custom"; if (!custom.hidden) custom.focus(); };
+    let steps = (r.steps || [{ agent: mates.find(a => a.id === "chief")?.id || mates[0]?.id, text: "" }]).map(s => ({ ...s }));
+    const list = h("div", { class: "rc-edit-steps" });
+    const draw = () => list.replaceChildren(...steps.map((s, i) => {
+      const who = h("select", { class: "input", onchange: (e) => { s.agent = e.target.value; } }, ...mates.map(a => h("option", { value: a.id, text: a.title })));
+      who.value = s.agent;
+      const what = h("textarea", { class: "input", rows: 2, placeholder: i ? "What to do with the previous step's result" : "What to do first", oninput: (e) => { s.text = e.target.value; } });
+      what.value = s.text || "";
+      const btn = (ic, title, fn, off) => h("button", { class: "btn tiny ghost", title, disabled: !!off, onclick: () => { fn(); draw(); } }, ic === "up" ? "↑" : icon(ic, "sm"));
+      return h("div", { class: "rc-edit-step" }, h("span", { class: "rc-n", text: String(i + 1) }),
+        h("div", { class: "rc-edit-main" }, who, what),
+        h("div", { class: "rc-edit-btns" }, btn("up", "Move up", () => { [steps[i - 1], steps[i]] = [steps[i], steps[i - 1]]; }, i === 0),
+          btn("trash", "Remove step", () => steps.splice(i, 1), steps.length === 1)));
+    }), steps.length < 8 ? h("button", { class: "btn small ghost", onclick: () => { steps.push({ agent: steps[steps.length - 1]?.agent || mates[0]?.id, text: "" }); draw(); } }, icon("plus", "sm"), "Add a step") : null);
+    draw();
+    const [email, emailRow] = apCheck("Email me the result", "To your own address (Connections > Email), like the morning digest");
+    const [page, pageRow] = apCheck("Publish the result as a page I can share", "A private link anyone you give it to can open; you can turn it off");
+    email.checked = !!r.deliver?.email; page.checked = !!r.deliver?.page;
+    const save = async (runNow) => {
+      const body = { title: title.value, schedule: sched.value === "custom" ? custom.value : sched.value, steps, deliver: { email: email.checked, page: page.checked } };
+      const x = r.id ? await api(`/api/recipes/${r.id}`, { method: "PATCH", body }) : await api("/api/recipes", { method: "POST", body: { ...body, run_now: runNow } });
+      if (x.error) return toast(x.error, true);
+      if (r.id && runNow) await apPost(`/api/recipes/${r.id}/run`, {});
+      toast(runNow ? "Saved and started" : "Saved"); close(); T.sig["ap-recipes"] = ""; apRerender();
+    };
+    box.append(h("h2", { text: r.id ? "Edit recipe" : "New recipe" }),
+      described ? h("p", { class: "sub", text: (r.drafted ? "Argus planned this from: " : "Argus couldn't plan the steps (no model gave a usable answer), so here's a one-step start for: ") + `"${described}". Change anything before saving.` }) : h("p", { class: "sub", text: "Each step is a job for one teammate, who gets the previous step's result. Anything that goes out (email, posts, payments) still waits in Approvals." }),
+      apField("Name", title), apField("When", sched), custom,
+      h("div", { class: "section-title", text: "Steps" }), list,
+      h("div", { class: "section-title", text: "When it's done" }), h("p", { class: "muted small", text: "You always get a notification, and the result is kept here and in the last teammate's chat." }), emailRow, pageRow,
+      h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"),
+        h("button", { class: "btn", onclick: () => save(false) }, "Save"), h("button", { class: "btn primary", onclick: () => save(true) }, icon("play", "sm"), "Save and run")));
+    title.focus();
+  });
+}
 
 // ---------------------------------------------------------------- evidence
 async function apEvidence(soft) {

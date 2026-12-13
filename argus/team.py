@@ -261,7 +261,7 @@ ROLES: dict[str, dict] = {
     },
 }
 EVIDENCE = ["evidence_for", "check_claims", "goal_status", "search_everything"]  # every teammate can check claims and see the goals
-LEAD_TOOLS = ["start_goal", "watch_create", "watch_alerts", "draft_skill", "briefing", "meeting_prep"]  # the chief of staff runs the engine
+LEAD_TOOLS = ["start_goal", "watch_create", "watch_alerts", "draft_skill", "briefing", "meeting_prep", "recipe_list", "recipe_run"]  # the chief of staff runs the engine
 for _id, _spec in ROLES.items():
     _extra = GRAPH + EVIDENCE + (LEAD_TOOLS if _id in ("chief", "assistant") else [])
     _spec["tools"] = _spec["tools"] + [t for t in _extra if t not in _spec["tools"]]
@@ -793,7 +793,7 @@ def _prompt(agent: dict, kind: str, task: dict | None) -> str:
     if task:
         if task["source"] == "schedule":
             return f"It is {now}. This is your scheduled {agent['schedule']} run.\n\nYour routine: {agent['routine']}"
-        who = "the owner" if task["source"] == "owner" else f"your teammate {task['source']}"
+        who = {"owner": "the owner", "recipe": "a recipe the owner set up"}.get(task["source"], f"your teammate {task['source']}")
         convo = reports.context(agent["id"]) if task.get("thread") else ""
         return (f"It is {now}." + (f"\n\n{convo}" if convo else "") +
                 f"\n\nNew {'message' if task.get('thread') else 'task'} from {who} (task #{task['id']}):\n\n{task['text']}\n\n"
@@ -1095,10 +1095,10 @@ def serve(stop: threading.Event | None = None, poll: float = 15) -> None:
 def engine_tick(state: dict | None = None) -> None:
     """Goals (move each one step along), watches (check the due ones) and evidence (claims from new reports).
     Each is cheap when there's nothing to do; a failure in one never stops the daemon."""
-    from . import briefing, evidence, goals, learning, vectors, watches
+    from . import briefing, evidence, goals, learning, recipes, vectors, watches
 
     state = {} if state is None else state
-    jobs = [("goals", goals.tick, 0), ("watches", watches.tick, 60), ("evidence", evidence.tick, 300),
+    jobs = [("goals", goals.tick, 0), ("recipes", recipes.tick, 20), ("watches", watches.tick, 60), ("evidence", evidence.tick, 300),
             ("learning", learning.tick, 600), ("briefing", briefing.tick, 120), ("vectors", vectors.tick, 900)]
     for name, fn, every in jobs:
         if time.time() - state.get(name, 0) < every:
@@ -1163,6 +1163,12 @@ def drain(max_wait: float = 6 * 3600) -> int:
                 goals.tick()
             except Exception as e:
                 log(f"goals tick failed: {type(e).__name__}")
+            try:  # the same for recipes: a finished step queues the next
+                from . import recipes
+
+                recipes.progress()
+            except Exception as e:
+                log(f"recipes tick failed: {type(e).__name__}")
             task = business.claim_task()
             if task:
                 _run_task(task)

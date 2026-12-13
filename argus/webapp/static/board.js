@@ -4,7 +4,7 @@
 
 const B = { project: store.get("boardProject", ""), q: "", qTimer: null, tab: store.get("boardTab", "work") };
 // The Board is where all work shows up: single jobs (Work), long-running goals, today's briefing and alerts from watches.
-const BOARD_TABS = [["work", "Work", "kanban"], ["goals", "Goals", "target"], ["today", "Today", "sun"], ["alerts", "Alerts", "radar"]];
+const BOARD_TABS = [["work", "Work", "kanban"], ["goals", "Goals", "target"], ["recipes", "Recipes", "layers"], ["today", "Today", "sun"], ["alerts", "Alerts", "radar"]];
 function boardTab(t) { B.tab = t; store.set("boardTab", t); if (T.view === "board") renderBoard(); else showView("board"); }
 window.boardTab = boardTab;
 function boardTabs() {
@@ -13,10 +13,11 @@ function boardTabs() {
 }
 async function renderBoardPanel(soft) {
   AP.host = renderBoard;
-  const tab = B.tab, fn = { goals: apGoals, today: apToday, alerts: apWatches }[tab];
+  const tab = B.tab, fn = { goals: apGoals, recipes: apRecipes, today: apToday, alerts: apWatches }[tab];
   const body = await fn(soft);
   if (body === null || T.view !== "board" || B.tab !== tab) return;
   const sub = { goals: "Work that takes many steps and maybe days. Argus plans it, hands each step to a teammate and keeps going through restarts.",
+    recipes: "Automations you save and reuse: a few steps, each done by a teammate, each handing its result to the next. Run them when you like or on a schedule.",
     today: "Your day: meetings with prep, what needs you, deadlines at risk, hot alerts and what the team did.",
     alerts: "What your watches noticed, scored for how much it matters to you. Turn any alert into a goal." }[B.tab];
   $("page").replaceChildren(h("div", { class: "page-inner" }, pageHead("Board", sub, boardTabs()), body));

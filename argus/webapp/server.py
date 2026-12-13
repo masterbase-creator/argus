@@ -2134,6 +2134,102 @@ async def router_set(request: Request):
     return await asyncio.to_thread(router.overview)
 
 
+# --------------------------------------------------------------------------- recipes (saved multi-step automations)
+
+def _recipe_view(r: dict) -> dict:
+    from argus import team
+
+    out = {k: v for k, v in r.items() if k != "last_slot"}
+    try:
+        nxt = team.next_run(r["schedule"]) if r.get("enabled", True) else None
+    except ValueError:
+        nxt = None
+    out["next"] = nxt.isoformat(timespec="minutes") if nxt else None
+    return out
+
+
+def _recipes_list():
+    from argus import recipes, team
+
+    return {"recipes": [_recipe_view(r) for r in recipes.recipes()],
+            "teammates": [{"id": a["id"], "title": a["title"], "icon": a.get("icon")} for a in team.roster()],
+            "daemon": team.status().get("running", False)}
+
+
+@app.get("/api/recipes")
+def recipes_list():
+    return _recipes_list()
+
+
+@app.post("/api/recipes/draft")
+async def recipes_draft(request: Request):
+    from argus import recipes
+
+    body = await request.json()
+    try:
+        return await asyncio.to_thread(recipes.draft, str(body.get("text") or ""))
+    except recipes.RecipeError as e:
+        return _err(e)
+
+
+@app.post("/api/recipes")
+async def recipes_create(request: Request):
+    from argus import recipes
+
+    body = await request.json()
+    try:
+        r = recipes.create(body)
+        if body.get("run_now"):
+            r = recipes.start(r["id"])
+    except recipes.RecipeError as e:
+        return _err(e)
+    return {**_recipes_list(), "recipe": _recipe_view(r)}
+
+
+@app.patch("/api/recipes/{rid}")
+async def recipes_edit(rid: int, request: Request):
+    from argus import recipes
+
+    try:
+        recipes.edit(rid, await request.json())
+    except recipes.RecipeError as e:
+        return _err(e)
+    return _recipes_list()
+
+
+@app.delete("/api/recipes/{rid}")
+def recipes_delete(rid: int):
+    from argus import recipes
+
+    try:
+        recipes.delete(rid)
+    except recipes.RecipeError as e:
+        return _err(e, 404)
+    return _recipes_list()
+
+
+@app.post("/api/recipes/{rid}/run")
+def recipes_run(rid: int):
+    from argus import recipes
+
+    try:
+        recipes.start(rid)
+    except recipes.RecipeError as e:
+        return _err(e)
+    return _recipes_list()
+
+
+@app.post("/api/recipes/{rid}/stop")
+def recipes_stop(rid: int):
+    from argus import recipes
+
+    try:
+        recipes.stop(rid)
+    except recipes.RecipeError as e:
+        return _err(e, 404)
+    return _recipes_list()
+
+
 @app.get("/api/watches")
 def watches_list():
     from argus import watches

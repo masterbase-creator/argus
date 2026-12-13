@@ -231,6 +231,7 @@ TOOL_RISK = {
     # goals, watches, evidence, skill factory: starting long-running work or a schedule is "persist" (asks after
     # outside content); reading alerts and evidence returns outside text ("net")
     "start_goal": "persist", "goal_status": "net", "watch_create": "persist", "watch_alerts": "net",
+    "recipe_list": "net", "recipe_run": "persist",
     "evidence_for": "net", "check_claims": "net", "draft_skill": "persist",
     "check_inbox": "net", "read_email": "net", "crm_find": "net", "team_reports": "net", "check_site": "net",
     "crm_add_lead": "record", "crm_update_lead": "record", "delegate": "record",
