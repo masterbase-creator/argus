@@ -195,7 +195,12 @@ const TOOLS = {
   evidence_for: ["shield", "Looked at the evidence", "Looking at the evidence"], check_claims: ["shield", "Checked the claims", "Checking the claims"],
   draft_skill: ["sparkles", "Drafted a skill", "Drafting a skill"],
 };
-const toolInfo = (n) => TOOLS[n] || ["sparkles", n || "Used a tool", "Working"];
+function niceTool(n) {  // "send_email" -> "Send email"; "mcp__notion__search_pages" -> "Notion: search pages"
+  const m = /^mcp__([a-z0-9-]+?)__(.+)$/.exec(n || ""); const words = (x) => x.replace(/[_-]+/g, " ").trim();
+  const cap = (x) => x.charAt(0).toUpperCase() + x.slice(1);
+  return m ? `${cap(words(m[1]))}: ${words(m[2])}` : cap(words(n || "")) || "Used a tool";
+}
+const toolInfo = (n) => TOOLS[n] || ["sparkles", niceTool(n), niceTool(n)];
 const VERB = { run_python: "run Python code", run_shell: "run a shell command", remember: "save this to your memory",
   forget: "delete a memory", update_profile: "update your profile", generate_image: "create an image (sends the prompt to your image provider)",
   fetch_url: "open a web page", read_file: "read a file", describe_image: "look at an image" };
@@ -392,7 +397,7 @@ function assistantMsg(t) {
     const [ic, done, doing] = toolInfo((running || steps[steps.length - 1]).name);
     stepsHead.replaceChildren(...[running ? h("span", { class: "spin" }) : icon(ic, "sm"),
       h("span", { text: running ? doing + "…" : steps.length === 1 ? done : `${done} and ${steps.length - 1} more step${steps.length > 2 ? "s" : ""}` }),
-      srcCount ? h("span", { class: "tag", text: `${srcCount} sources` }) : null, h("span", { class: "chev" }, icon("chevron", "sm"))].filter(Boolean));
+      srcCount ? h("span", { class: "tag", text: `${srcCount} source${srcCount === 1 ? "" : "s"}` }) : null, h("span", { class: "chev" }, icon("chevron", "sm"))].filter(Boolean));
     stepsBody.replaceChildren(...steps.map(stepRow));
   };
   m.addText = (txt) => { m.t.content += txt; schedule(m); };
@@ -423,7 +428,7 @@ function assistantMsg(t) {
 function stepRow(s) {
   const [ic, done, doing] = toolInfo(s.name);
   const row = h("div", { class: "step " + s.status }, h("span", { class: "ic" }, s.status === "running" ? h("span", { class: "spin" }) : icon(s.status === "blocked" ? "alert" : ic, "sm")));
-  const col = h("div", {}, h("div", { class: "step-title", text: s.status === "running" ? doing + "…" : s.status === "blocked" ? done.replace(/^\w+/, "Blocked:") + "" : done }),
+  const col = h("div", {}, h("div", { class: "step-title", text: s.status === "running" ? doing + "…" : s.status === "blocked" ? "Blocked: " + doing.charAt(0).toLowerCase() + doing.slice(1) : done }),
     argSummary(s.args) ? h("div", { class: "step-arg", text: argSummary(s.args) }) : null,
     s.reason ? h("div", { class: "step-reason", text: s.reason }) : null);
   if (s.sources && s.sources.length) col.append(h("div", { class: "sources" }, s.sources.slice(0, 8).map((u, i) =>
@@ -621,11 +626,15 @@ async function renderSkills(body) {
 
 // ---------------------------------------------------------------- modals
 function modal(build) {
-  const back = h("div", { class: "backdrop" }); const box = h("div", { class: "modal" });
-  const close = () => back.remove();
+  const back = h("div", { class: "backdrop" }); const box = h("div", { class: "modal", role: "dialog", "aria-modal": "true" });
+  const prev = document.activeElement;
+  const close = () => { back.remove(); if (prev && prev.isConnected) prev.focus?.({ preventScroll: true }); };
   back.onclick = (e) => { if (e.target === back) close(); };
-  box.append(h("button", { class: "icon-btn close", onclick: close }, icon("x"))); back.append(box); document.body.append(back);
-  build(box, close); return close;
+  box.append(h("button", { class: "icon-btn close", title: "Close", "aria-label": "Close", onclick: close }, icon("x"))); back.append(box); document.body.append(back);
+  build(box, close);
+  const title = box.querySelector("h2"); if (title) { title.id = title.id || "dlg-" + Math.random().toString(36).slice(2, 8); box.setAttribute("aria-labelledby", title.id); }
+  if (!matchMedia("(pointer: coarse)").matches) box.querySelector("input:not([type=hidden]), textarea, select")?.focus({ preventScroll: true });
+  return close;
 }
 function openOnboarding() {
   modal((box, close) => {
@@ -774,6 +783,7 @@ $("securityBtn").onclick = openSecurity;
 function applyTheme(t) {
   document.documentElement.dataset.theme = t; store.set("theme", t); try { localStorage.setItem("argus-theme", t); } catch (_) {}
   $("hlDark").disabled = t === "light"; $("hlLight").disabled = t !== "light";
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", t === "light" ? "#f7f7fa" : "#0b0d12");
   $("themeIcon").replaceChildren(icon(t === "light" ? "moon" : "sun", "sm"));
   $("themeLabel").textContent = t === "light" ? "Dark mode" : "Light mode";
 }
@@ -805,7 +815,7 @@ function closeSide() { $("app").classList.remove("side-open"); }
 $("closeSideBtn").onclick = closeSide;
 document.addEventListener("keydown", (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); newChat(); }
-  if (e.key === "Escape") { closeMenus(); $("drawer").classList.remove("open"); document.querySelector(".backdrop")?.remove(); }
+  if (e.key === "Escape") { closeMenus(); $("drawer").classList.remove("open"); [...document.querySelectorAll(".backdrop")].pop()?.querySelector(".modal > .close")?.click(); }
   if ((e.metaKey || e.ctrlKey) && /^[1-9]$/.test(e.key) && window.menuShortcut) { e.preventDefault(); menuShortcut(+e.key - 1); }
 });
 

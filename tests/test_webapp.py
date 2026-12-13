@@ -394,3 +394,18 @@ def test_pages_carry_the_version_so_updates_never_run_cached_scripts(web):
     assert f"/static/app.js?v={__version__}" in r.text and "__V__" not in r.text
     assert "apple-touch-icon" in r.text and r.headers["cache-control"] == "no-cache"
     assert web.get("/static/icon.png").status_code == 200
+
+
+def test_review_reports_read_as_words():
+    from argus.drive import _excerpt, _title
+    from argus.webapp.server import _summary, _task_title
+
+    assert _title("APPROVE\nGood list, sources cited.") == "Review: approved. Good list, sources cited."
+    assert _title("REVISE\nAdd sources.\nMore detail") == "Review: changes asked. Add sources."
+    assert _excerpt("REVISE\nAdd sources.\nMore detail") == "More detail"
+    assert _title("Approved the plan today") == "Approved the plan today"
+    assert _summary("APPROVE\nGood list.") == "Approved. Good list."
+    step = ("You are working on one step of a longer goal (goal #3: Win 3 Berlin agency clients).\n"
+            "Your step (step 2 of 5): Research the top 5\n")
+    title, sub = _task_title(step)
+    assert "Research the top 5" in title and "step 2 of 5" in sub

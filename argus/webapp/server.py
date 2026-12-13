@@ -1537,6 +1537,11 @@ def _first_line(text: str, n: int = 140) -> str:
 
 
 def _summary(text: str, n: int = 260) -> str:
+    from argus.drive import _VERDICT
+
+    m = _VERDICT.match(text or "")
+    if m:  # a goal-step review starts with APPROVE or REVISE on its own line
+        text = ("Approved. " if m.group(1) == "APPROVE" else "Changes asked. ") + text[m.end():]
     flat = re.sub(r"[#*_`>]+", "", re.sub(r"\[([^\]]*)\]\([^)]*\)", r"\1", text or ""))
     flat = " ".join(flat.split())
     return flat[:n] + ("…" if len(flat) > n else "")

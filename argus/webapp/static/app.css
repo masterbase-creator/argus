@@ -56,7 +56,8 @@ svg.i.sm { width: 15px; height: 15px; } svg.i.lg { width: 22px; height: 22px; }
 .conv:hover { background: var(--elev); color: var(--text); }
 .conv.active { background: var(--accent-soft); color: var(--text); }
 .conv .del { opacity: 0; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--muted); }
-.conv:hover .del { opacity: 1; } .conv .del:hover { color: var(--danger); background: var(--danger-soft); }
+.conv:hover .del, .conv.active .del, .conv:focus-within .del { opacity: 1; }
+@media (hover: none) { .conv .del { opacity: .55; } } .conv .del:hover { color: var(--danger); background: var(--danger-soft); }
 .conv-empty { color: var(--muted); font-size: 13px; padding: 18px 12px; }
 .side-foot { border-top: 1px solid var(--line); padding: 8px; position: relative; }
 .me { width: 100%; display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: 12px; text-align: left; min-width: 0; }
@@ -245,7 +246,8 @@ svg.i.sm { width: 15px; height: 15px; } svg.i.lg { width: 22px; height: 22px; }
 .gen-images img { width: 100%; border-radius: 14px; border: 1px solid var(--line); }
 .err { color: var(--danger); background: var(--danger-soft); border: 1px solid rgba(242,98,107,.3); border-radius: 12px; padding: 10px 14px; font-size: 14px; margin-top: 10px; }
 .actions { display: flex; gap: 2px; margin-top: 8px; opacity: 0; transition: opacity .15s; }
-.msg:hover .actions, .actions.show { opacity: 1; }
+.msg:hover .actions, .actions.show, .msg:focus-within .actions { opacity: 1; }
+@media (hover: none) { .actions { opacity: 1; } }
 .actions .icon-btn { width: 30px; height: 30px; }
 .actions .icon-btn.on { color: var(--accent-2); }
 .flip { transform: scaleY(-1); }
@@ -982,4 +984,26 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 @media (max-width: 600px) {
   .shield-chip #sandboxLabel { display: none; }
   .shield-chip { padding: 7px 9px; }
+}
+
+/* phones: real visible height (Safari's toolbar), the home-indicator gap, and no zoom-on-focus */
+@supports (height: 100dvh) { .app, .main, .drawer { height: 100dvh; } }
+.composer-wrap { padding-bottom: max(14px, env(safe-area-inset-bottom)); }
+@media (pointer: coarse) { input:not([type=checkbox]):not([type=radio]):not([type=range]), textarea, select { font-size: 16px; } }
+
+/* dialogs: keep titles clear of the close button; on phones they rise from the bottom as a sheet */
+.modal > h2:first-of-type, .modal .modal-title { padding-right: 36px; }
+@supports (height: 100dvh) { .modal { max-height: 90dvh; } }
+@media (max-width: 600px) {
+  .backdrop { place-items: end center; padding: 0; }
+  .modal { border-radius: 22px 22px 0 0; max-height: 92dvh; padding: 22px 18px calc(18px + env(safe-area-inset-bottom)); border-bottom: 0; animation: sheet .28s cubic-bezier(.2,.8,.2,1); }
+  .modal h2 { font-size: 20px; line-height: 1.3; }
+  .modal .close { top: 12px; right: 10px; }
+  .modal-actions { flex-wrap: wrap; }
+}
+@keyframes sheet { from { transform: translateY(40px); opacity: 0; } }
+/* tab rows scroll sideways instead of running off the edge; menu editor rows give the name the room */
+.tabs { overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; } .tab { flex: none; white-space: nowrap; }
+@media (max-width: 600px) {
+  .menu-row { gap: 6px; padding: 8px; } .menu-row .icon-btn-space { display: none; } .menu-row .icon-btn { width: 30px; height: 30px; }
 }

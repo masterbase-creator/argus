@@ -25,3 +25,4 @@
 .link-btn { background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; cursor: pointer; text-align: left; }
 .link-btn:hover { text-decoration: underline; }
 .help-msg { margin: 0; font-size: 13px; color: var(--text-2); min-height: 1.2em; }
+@supports (height: 100dvh) { .login-page { min-height: 100dvh; } }

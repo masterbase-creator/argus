@@ -33,7 +33,15 @@ def _kind_of(name: str) -> str:
     return DOC_TYPES.get(Path(name).suffix.lower(), "File")
 
 
+_VERDICT = re.compile(r"^[^\w\n]*(APPROVE|REVISE)\b[^\w\n]*")
+
+
 def _title(report: str) -> str:
+    m = _VERDICT.match(report or "")
+    if m:  # a goal-step review: "APPROVE\nGood list" reads as "Review: approved. Good list"
+        rest = _title(report[m.end():])
+        verdict = "approved" if m.group(1).upper() == "APPROVE" else "changes asked"
+        return (f"Review: {verdict}" + ("" if rest == "Report" else f". {rest[:1].upper()}{rest[1:]}"))[:120]
     for line in (report or "").splitlines():
         t = re.sub(r"^[#>*\-\s]+|\*\*", "", line).strip()
         if len(t) > 3:
@@ -42,6 +50,8 @@ def _title(report: str) -> str:
 
 
 def _excerpt(report: str) -> str:
+    m = _VERDICT.match(report or "")
+    report = report[m.end():] if m else report
     lines = (report or "").splitlines()
     for i, line in enumerate(lines):
         if len(re.sub(r"^[#>*\-\s]+|\*\*", "", line).strip()) > 3:
