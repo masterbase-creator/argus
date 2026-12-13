@@ -4,7 +4,8 @@
    Reuses the panels from autopilot.js (apModels, apLearning, apMemory, apEvidence, apFactory, apApps, apWatches)
    and helpers from app.js / team.js (h, icon, api, toast, modal, pageHead, switchEl, openCompany, openDrawer). */
 
-const SET = { sec: store.get("setSec", "general") };
+// On small screens Settings is a list, and a section opens full screen with a back button (SET.detail).
+const SET = { sec: store.get("setSec", "general"), detail: false };
 const SET_SECTIONS = [
   ["You", [["general", "General", "user"], ["company", "Company and connections", "building"], ["security", "Security and privacy", "shield"], ["people", "People", "users"], ["pages", "Shared pages", "globe"]]],
   ["Engine", [["briefing", "Daily briefing", "sun"], ["models", "Models", "cpu"], ["learning", "Learning", "brain"],
@@ -13,7 +14,12 @@ const SET_SECTIONS = [
   ["Abilities", [["mcp", "Connected apps", "plug"], ["skills", "Skills", "sparkles"], ["browser", "Browser", "globe"], ["apps", "Desktop apps", "monitor"]]],
 ];
 
-function settingsOpen(sec) { SET.sec = sec; store.set("setSec", sec); if (T.view === "settings") renderSettings(); else showView("settings"); }
+function settingsOpen(sec) {
+  SET.sec = sec; SET.detail = true; store.set("setSec", sec);
+  if (T.view === "settings") renderSettings().then(() => { $("page").scrollTop = 0; }); else showView("settings");
+}
+function settingsHome() { SET.detail = false; if (T.view === "settings") renderSettings(); else showView("settings"); }
+window.settingsHome = settingsHome;
 window.settingsOpen = settingsOpen;
 
 // Members and viewers get their own account page only: everything else is for the owner and admins (the server refuses it too).
@@ -32,7 +38,9 @@ async function renderSettings(soft) {
     ...items.map(([k, l, ic]) => h("button", { class: "set-item" + (SET.sec === k ? " active" : ""), onclick: () => settingsOpen(k) }, icon(ic, "sm"), h("span", { text: l }))))));
   const title = sections.flatMap(([, i]) => i).find(([k]) => k === SET.sec)?.[1] || "Settings";
   $("page").replaceChildren(h("div", { class: "page-inner" }, pageHead("Settings", "How Argus works for you. The engine runs by itself; tune it here."),
-    h("div", { class: "set-grid" }, nav, h("div", { class: "set-body" }, h("h2", { class: "set-title", text: title }), body))));
+    h("div", { class: "set-grid" + (SET.detail ? " detail" : "") }, nav, h("div", { class: "set-body" },
+      h("button", { class: "set-back", onclick: () => { settingsHome(); $("page").scrollTop = 0; } }, icon("back", "sm"), "Settings"),
+      h("h2", { class: "set-title", text: title }), body))));
 }
 window.renderSettings = renderSettings;
 

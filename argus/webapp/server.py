@@ -1542,6 +1542,25 @@ def _summary(text: str, n: int = 260) -> str:
     return flat[:n] + ("…" if len(flat) > n else "")
 
 
+_GOAL_STEP = re.compile(r"goal #(\d+): (.+?)\)\.?\n.*?Your step \(step (\d+) of (\d+)\): (.+?)(?:\n|$)", re.S)
+_GOAL_REVIEW = re.compile(r"^Review a teammate's work on one step of a goal \(goal #(\d+): (.+?)\)\..*?The step: (.+?)(?:\n|$)", re.S)
+_REDO = re.compile(r"^The owner rejected your \w+ #\d+ \((.+?)\)(?: with this feedback: (.+?))?\.?(?:\s*Learn from it|$)", re.S)
+_RECIPE_STEP = re.compile(r'^This is step (\d+) of (\d+) of the recipe "(.+?)".*?\nYour part: (.+?)(?:\n|$)', re.S)
+
+
+def _task_title(text: str) -> tuple[str, str]:
+    """A card's title and summary. Goal and recipe steps show the step, not the instructions wrapped around it."""
+    if m := _GOAL_REVIEW.search(text or ""):
+        return _first_line("Review: " + m[3]), f"Goal: {m[2]}"
+    if (text or "").startswith("You are working on one step") and (m := _GOAL_STEP.search(text)):
+        return _first_line(m[5]), f"Goal: {m[2]} · step {m[3]} of {m[4]}"
+    if m := _REDO.search(text or ""):
+        return _first_line("Redo: " + m[1]), (f"Your feedback: {_summary(m[2], 180)}" if m[2] else "You rejected the first version.")
+    if m := _RECIPE_STEP.search(text or ""):
+        return _first_line(m[4]), f"Recipe: {m[3]} · step {m[1]} of {m[2]}"
+    return _first_line(text), _summary(text, 200)
+
+
 @app.get("/api/board")
 def board(project: str = "", q: str = "", limit: int = 60):
     """The Board: what's queued, being worked on, waiting for you, and finished. Projects are your teams."""
@@ -1558,11 +1577,11 @@ def board(project: str = "", q: str = "", limit: int = 60):
                 "project": proj_of(agent_id)}
 
     tasks = {t["id"]: t for t in business.tasks()}
-    todo = [{"id": f"t{t['id']}", "kind": "task", "title": _first_line(t["text"]), "summary": _summary(t["text"], 200),
+    todo = [{"id": f"t{t['id']}", "kind": "task", "title": _task_title(t["text"])[0], "summary": _task_title(t["text"])[1],
              "when": t.get("not_before") or t["created"], "status": "queued", "source": t["source"], **who(t["agent"])}
             for t in tasks.values() if t["status"] == "queued" and keep(t["agent"]) and match(t["text"])]
     live = [r for r in team.runs(None, 20) if r.get("status") == "running"]
-    working = [{"id": r["id"], "kind": "run", "title": _first_line((tasks.get(r.get("task_id")) or {}).get("text", "")) or
+    working = [{"id": r["id"], "kind": "run", "title": _task_title((tasks.get(r.get("task_id")) or {}).get("text", ""))[0] or
                 f"{(agents.get(r['agent']) or {}).get('title', r['agent'])}: scheduled run", "summary": "",
                 "when": r["started"], "status": "running", **who(r["agent"])} for r in live if keep(r["agent"])]
     needs = [{"id": f"o{i['id']}", "kind": "approval", "title": i["title"], "summary": "",
@@ -1576,7 +1595,7 @@ def board(project: str = "", q: str = "", limit: int = 60):
             if r.get("status") in ("running", "skipped") or not keep(r["agent"]):
                 continue
             task = tasks.get(r.get("task_id")) or {}
-            title = _first_line(task.get("text", "")) or (f"Scheduled run · {(agents.get(r['agent']) or {}).get('schedule', '')}".strip(" ·")
+            title = _task_title(task.get("text", ""))[0] or (f"Scheduled run · {(agents.get(r['agent']) or {}).get('schedule', '')}".strip(" ·")
                                                           if r.get("kind") == "scheduled" else _first_line(r.get("report", "")))
             done.append({"id": r["id"], "kind": "run", "title": title or "Run", "summary": _summary(r.get("report") or r.get("error") or ""),
                          "when": r.get("finished") or r["started"], "status": "ok" if r.get("status") == "ok" else "failed",

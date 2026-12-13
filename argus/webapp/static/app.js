@@ -3,6 +3,7 @@
 
 // ---------------------------------------------------------------- icons (paths from Lucide, ISC licence)
 const ICONS = {
+  back: '<path d="m15 18-6-6 6-6"/>',
   download: '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
   brain: '<path d="M9.5 2A2.5 2.5 0 0 0 7 4.5v.2A3 3 0 0 0 4.5 9a3 3 0 0 0 .5 5.6V15a3 3 0 0 0 4.5 2.6A2.5 2.5 0 0 0 12 19.5V4.5A2.5 2.5 0 0 0 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 1 17 4.5v.2A3 3 0 0 1 19.5 9a3 3 0 0 1-.5 5.6V15a3 3 0 0 1-4.5 2.6A2.5 2.5 0 0 1 12 19.5"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/>',
@@ -789,7 +790,7 @@ document.addEventListener("click", (e) => { if (!e.target.closest("#meMenu") && 
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") meMenu(false); });
 $("meProfile").onclick = () => openDrawer("profile");
 $("meMemory").onclick = () => openDrawer("memory");
-$("meSettings").onclick = () => showView("settings");
+$("meSettings").onclick = () => window.settingsHome ? settingsHome() : showView("settings");
 $("meSecurity").onclick = () => openSecurity();
 $("quitBtn").onclick = async () => {
   if (!confirm("Quit Argus? Your AI team stops until you open the app again.")) return;

@@ -252,7 +252,7 @@ async function apRecipes(soft) {
       : `${scheduleText(r.schedule)}` + (r.next ? ` · next ${new Date(r.next).toLocaleString([], { weekday: "short", hour: "2-digit", minute: "2-digit" })}` : "")
         + (last ? ` · last run ${ago(last.finished)}` : " · never run");
     const history = (r.runs || []).slice(0, 5).map(x => h("details", { class: "rc-run" },
-      h("summary", {}, pill(x.status, RUN_ST), h("span", { class: "muted small", text: ` ${new Date(x.finished).toLocaleString()} · ${x.reason === "schedule" ? "scheduled" : x.reason || ""}` }),
+      h("summary", {}, pill(x.status, RUN_ST), h("span", { class: "muted small", text: " " + [new Date(x.finished).toLocaleString([], { dateStyle: "medium", timeStyle: "short" }), x.reason === "schedule" ? "scheduled" : x.reason].filter(Boolean).join(" · ") }),
         x.tainted ? h("span", { class: "pilltag ask", title: "A step read content from outside (web, email or apps)", text: "outside content" }) : null,
         null),
       x.note ? h("p", { class: "ap-err", text: x.note }) : null,
@@ -275,7 +275,7 @@ async function apRecipes(soft) {
   };
   const scheduled = (d.recipes || []).some(r => r.enabled && r.schedule !== "manual");
   return h("div", {},
-    h("div", { class: "ap-add" }, describe, draft, h("button", { class: "btn", onclick: () => recipeEditor() }, icon("plus", "sm"), "Build by hand")),
+    h("div", { class: "ap-add rc-add" }, describe, draft, h("button", { class: "btn", onclick: () => recipeEditor() }, icon("plus", "sm"), "Build by hand")),
     scheduled && !d.daemon ? h("p", { class: "ap-err small", text: "Scheduled recipes run while the team runs in the background (Team > Run in background). Run now always works." }) : null,
     (d.recipes || []).length ? h("div", { class: "rc-list" }, ...d.recipes.map(card))
       : apEmpty("layers", "No recipes yet", "Describe a routine in a sentence and Argus plans the steps, or build one by hand. Steps are done by your teammates; anything that goes out still waits for your approval."));
