@@ -6,6 +6,11 @@ include breaking changes.
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-13
+
+The 0.4.2 downloads had the right code but still called themselves 0.4.1; 0.4.3 is the same features with the right
+version number (and the first version that updates itself).
+
 ### Added
 - **Automatic updates for the desktop app:** Argus checks GitHub for a new release now and then, shows a bar when one
   is out, and on **Update now** downloads the file for your computer, verifies it against the release's
@@ -202,7 +207,8 @@ First public release.
 - No telemetry; LiteLLM's model list is read from the bundled copy.
 - About 200 security, behaviour and web tests.
 
-[Unreleased]: https://github.com/masterbase-creator/argus/compare/v0.4.1...HEAD
+[Unreleased]: https://github.com/masterbase-creator/argus/compare/v0.4.3...HEAD
+[0.4.3]: https://github.com/masterbase-creator/argus/compare/v0.4.1...v0.4.3
 [0.4.1]: https://github.com/masterbase-creator/argus/compare/v0.4.0...v0.4.1
 [0.4.0]: https://github.com/masterbase-creator/argus/compare/v0.2.0...v0.4.0
 [0.3.0]: https://github.com/masterbase-creator/argus/compare/v0.2.0...v0.4.0
