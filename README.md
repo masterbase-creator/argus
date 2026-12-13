@@ -68,6 +68,7 @@
   - [Agent skills](#9-agent-skills)
   - [Autopilot: goals, watches, evidence, skills, models](#10-autopilot-goals-watches-evidence-skills-models)
   - [Five ways to use Argus](#11-five-ways-to-use-argus)
+  - [Working together: people on one Argus](#12-working-together-people-on-one-argus)
 - [A tour of the web app](#a-tour-of-the-web-app)
 - [Terminal reference](#terminal-reference)
 - [Configuration](#configuration)
@@ -450,8 +451,21 @@ The **Board** is a kanban view of all the work your teammates take on:
 Filter by **project** (each team is a project), search by words, and click a finished card to read the full report,
 open its files or jump to that teammate's chat. Jobs that didn't finish are marked so you can follow up.
 
-Tabs at the top switch between **Work** (the columns above), **Goals** (long-running work), **Today** (your daily
-briefing) and **Alerts** (what your watches noticed).
+Tabs at the top switch between **Work** (the columns above), **Goals** (long-running work), **Recipes**
+(automations you reuse), **Today** (your daily briefing) and **Alerts** (what your watches noticed).
+
+**Recipes** are automations you save: a few steps, each done by a teammate, each handing its result to the next
+("every Monday: Finance pulls last week's Stripe revenue, then Chief of Staff writes me a short summary"). Describe
+one in a sentence and press **Plan it**, or **Build by hand**. Run it when you like or on a schedule (daily, weekdays,
+weekly or your own); each run can notify you, email you, and update a shared page. Steps are normal teammate jobs,
+so approvals and limits apply as always, and output that read outside content stays marked untrusted for the next
+step. Your assistant can list and start recipes too (`recipe_list`, `recipe_run`).
+
+**Shared pages** turn a report into a web page behind a long, unguessable link: **Share as page** on any report in
+Drive, or let a recipe update its page after every run (one link that always shows the newest result). Pages have
+no scripts and load nothing from other sites. Turn a page off, make a new link or delete it in **Settings > Shared
+pages**, or **Download** it as one `.html` file to send. A link opens for other people only when Argus has a public
+address (see [Running Argus elsewhere](#running-argus-elsewhere)).
 
 **Drive** is the single place for everything the team made and everything you attached: every report, every
 document (PDF, Word, Excel, slides, CSV, images) and every chat attachment, grouped by **project**, **goal**,
@@ -519,8 +533,18 @@ teammates can use; give a teammate only the apps it needs in Edit teammate > Too
 Their output is treated like a web page (untrusted: it can't give orders). Tokens and keys you give a server are
 encrypted, scrubbed from every tool output and refused in every tool argument. A local server is a program running as
 you, so only add ones you trust; they can only be added from this computer, never from a remote session, and get a
-minimal environment, not Argus's own keys. Remote servers that need a browser sign-in (OAuth) aren't supported yet:
-use one that takes a token in a header.
+minimal environment, not Argus's own keys.
+
+**Signing in.** Many remote servers (Notion, Linear, Atlassian and others) ask you to sign in with your account
+instead of pasting a token. Add the server, press **Sign in** on its card, approve Argus on the app's own page, and
+you're back in Argus with the app connected. Argus registers itself with the app, uses PKCE, keeps the tokens
+encrypted and refreshes them; **Sign out** forgets them. If an app wants a client you made yourself, open **Sign-in uses my
+own OAuth app** in the form. From a terminal: `argus mcp login <name>` / `argus mcp logout <name>`.
+
+**App directory.** **Settings > Connected apps > App directory** searches the official MCP Registry. Each result shows
+who publishes it (a ✓ means the publisher proved they own that domain; still check it's the app's own) and opens the
+add form filled in: a remote address where there is one, otherwise the `npx`, `uvx` or `docker` command, with the
+keys it needs as fields.
 
 ### 7. The coding teammate
 
@@ -648,6 +672,28 @@ web tools are disabled in this mode, so everything goes through Argus' guards.
 
 ---
 
+### 12. Working together: people on one Argus
+
+Invite colleagues to your Argus in **Settings > People**: pick a role, press **Make invite link** and send it
+privately. The link works once, for 7 days; they choose their own name and password and sign in with **I was invited
+to this Argus** on the sign-in page.
+
+| Role | What they can do |
+|---|---|
+| **Owner** (you) | Everything |
+| **Admin** | Everything except your password and where your data key lives; approves what the team sends out |
+| **Member** | Their own private chats; gives teammates jobs; Board, Drive, CRM, goals and recipes. No settings or connections. Approves outward actions only if you tick **Can approve** |
+| **Viewer** | Reads the Board, Drive, reports and pages |
+
+Everyone shares the team, the Board, Drive, CRM, goals and recipes. Chats are private to each person (you don't see
+theirs either). **Your personal side stays yours:** other people's chats, and jobs they give your teammates, run
+without your profile, memory, notes, inbox, calendar, knowledge graph, this computer's files, the desktop and the
+browser with your logins. Shared things are shared, though: reports your teammates write land on the Board, so keep a
+teammate that reads your inbox out of a shared Argus if that matters to you. Roles are enforced by the server on every
+request, not only hidden in the app. Turn someone off or remove them and they're signed out at once; approvals and
+sign-ins are recorded in the audit log with who did them. For people on other computers, Argus needs a public address
+(see [Running Argus elsewhere](#running-argus-elsewhere)).
+
 ## A tour of the web app
 
 | | |
@@ -729,6 +775,7 @@ argus -t -f report.pdf "find the weak arguments in this"
 | `argus mcp add <name> -- <command> [args...]`, `argus mcp add <name> <https-url>` | Connect a local or remote MCP server |
 | `argus mcp import <file.json>` | Connect every server in an `mcpServers` JSON file (Claude Desktop, Cursor or VS Code format) |
 | `argus mcp check \| tools \| on \| off \| remove <name>`, `argus mcp mode <name> ask\|auto\|read` | Reconnect, list tools, switch on or off, remove, or choose what it may do without asking |
+| `argus mcp login <name>`, `argus mcp logout <name>` | Sign in to a remote app in your browser (OAuth), or forget that sign-in |
 | `argus sandbox start \| stop \| status` | Argus' own Docker VM (Colima) |
 | `argus doctor` | Security self-check |
 | `argus audit [--verify]` | Show the audit log, verify its hash chain |
@@ -793,7 +840,8 @@ Argus is built on defence in depth: several independent layers, each with attack
 - **Storage:** memory, profile, notes, chats, tokens and the audit log are encrypted at rest; the key is in your OS
   keychain.
 - **Audit:** a hash-chained log of every tool decision. Editing or deleting an entry breaks the chain.
-- **Web app:** loopback only, password or one-time link, strict cookies, Host and Origin checks, strict CSP.
+- **Web app:** loopback only, password or one-time link, strict cookies, Host and Origin checks, strict CSP. People
+  you invite get roles the server enforces, private chats and no access to your personal data.
 
 **What leaves your computer:** only what you ask for. Your prompts go to the AI provider you chose (use a local model
 to keep everything on your machine). Web searches go to the search engine. Connections talk only to their fixed API
@@ -1034,7 +1082,11 @@ argus/
   drive.py          Drive: one index over reports, documents and attachments
   keyagent.py       shares the unlocked data key with Argus's own processes (one keychain prompt per launch)
   mcp_server.py     MCP server for Claude Code
-  mcpclient.py      Connected apps: Argus as an MCP client (local and remote servers, behind Argus's approvals)
+  mcpclient.py      Connected apps: Argus as an MCP client (local and remote servers, OAuth sign-in, behind Argus's approvals)
+  mcpdirectory.py   the app directory: search the official MCP Registry and turn an entry into a server spec
+  recipes.py        recipes: saved multi-step automations, run on demand or on a schedule
+  pages.py          shared pages: reports as self-contained web pages behind unguessable links
+  people.py         shared team mode: invites, roles, per-person passwords and what each role may do
   api.py            OpenAI-compatible API
   cli.py            the `argus` command
   webapp/           the web app (FastAPI backend, vendored front end)

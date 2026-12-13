@@ -6,6 +6,28 @@ include breaking changes.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-13
+
+### Added
+- **Sign in to connected apps (OAuth):** remote MCP servers that need your account (Notion, Linear, Atlassian and
+  more) now work: press **Sign in** on the app's card, approve Argus on the app's own page, and you're back with it
+  connected. Argus registers itself (or uses your own OAuth app), uses PKCE, stores the tokens encrypted and refreshes
+  them; **Sign out** forgets them. In a terminal: `argus mcp login <name>` and `argus mcp logout <name>`. Notion is
+  now the hosted server; Linear and Jira/Confluence are in Popular apps.
+- **App directory:** search the official MCP Registry from **Settings > Connected apps**. Each result shows its
+  publisher (✓ when they proved they own the domain) and opens the add form filled in, with the keys it needs as fields.
+- **Recipes** (Board > Recipes): save automations of a few steps, each done by a teammate and handing its result to
+  the next. Describe one and press **Plan it**, or build it by hand; run it now or on a schedule; each run can notify
+  you, email you and update a shared page. The assistant can list and start recipes.
+- **Shared pages:** turn a report (Drive > Share as page) or a recipe's latest result into a web page behind an
+  unguessable link: no scripts, nothing loaded from other sites. Turn pages off, make a new link, download them as
+  one `.html` file or delete them in **Settings > Shared pages**.
+- **Shared team mode:** invite people in **Settings > People** with a one-time link. Roles (admin, member, viewer)
+  are enforced by the server; members can be allowed to approve what the team sends out. Each person has their own
+  password and private chats, and nobody but you gets your personal side (profile, memory, notes, inbox, calendar,
+  knowledge graph, local files, desktop, browser logins), in chats or in jobs they give teammates. Approvals and
+  sign-ins are logged with who did them.
+
 ## [0.4.3] - 2026-12-13
 
 The 0.4.2 downloads had the right code but still called themselves 0.4.1; 0.4.3 is the same features with the right
