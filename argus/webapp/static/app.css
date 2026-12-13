@@ -935,3 +935,4 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .update-bar .spacer { flex: 1; }
 .update-bar.ok { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: var(--ok-soft); }
 .update-bar.err { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--danger-soft); }
+.mcp-own { margin: 4px 0 10px; } .mcp-own summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-bottom: 8px; }

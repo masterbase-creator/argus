@@ -109,7 +109,8 @@ def _set_cookie(resp, token: str):
 
 # The OAuth callback is reached from the provider's site, so the SameSite=Strict session cookie isn't sent with it.
 # It is safe without one: it only accepts a single-use state that a signed-in session created minutes earlier.
-PUBLIC = {"/login", "/api/login", "/api/login/info", "/api/login/reveal", "/api/login/link", "/auth/magic", "/favicon.svg", "/api/oauth/reddit/callback"}
+PUBLIC = {"/login", "/api/login", "/api/login/info", "/api/login/reveal", "/api/login/link", "/auth/magic", "/favicon.svg", "/api/oauth/reddit/callback",
+          "/api/oauth/mcp/callback"}
 
 
 @app.middleware("http")
@@ -2035,6 +2036,31 @@ async def mcp_remove(name: str):
     return _mcp_list() if ok else _err(ValueError(f"No server called {name}"), 404)
 
 
+@app.post("/api/mcp/{name}/signin")
+async def mcp_signin(name: str):
+    """Start signing in to a remote app. Returns {url}: the app's own sign-in page, which sends you back to
+    /api/oauth/mcp/callback. Or {done} if no sign-in page was needed."""
+    from argus import mcpclient
+
+    mcpclient.REDIRECT_BASE = STATE["base"]
+    try:
+        out = await asyncio.to_thread(mcpclient.start_sign_in, name, oauth_redirect("mcp"))
+    except ValueError as e:
+        return _err(e)
+    return {**out, **_mcp_list()}
+
+
+@app.post("/api/mcp/{name}/signout")
+async def mcp_signout(name: str):
+    from argus import mcpclient
+
+    try:
+        await asyncio.to_thread(mcpclient.sign_out, name)
+    except ValueError as e:
+        return _err(e, 404)
+    return _mcp_list()
+
+
 @app.get("/api/mcp/{name}/log")
 def mcp_log(name: str):
     from argus import mcpclient
@@ -2340,9 +2366,30 @@ def oauth_start(name: str):
 
 
 @app.get("/api/oauth/{name}/callback")
-def oauth_callback(name: str, code: str = "", state: str = "", error: str = ""):
+async def oauth_callback(name: str, code: str = "", state: str = "", error: str = "", iss: str = ""):
+    if name == "mcp":
+        return await _mcp_callback(code, state, error, iss)
     if name != "reddit":
         return _bad(ValueError("unknown sign-in"), 404)
+    return await asyncio.to_thread(_reddit_callback, code, state, error)
+
+
+async def _mcp_callback(code: str, state: str, error: str, iss: str):
+    from argus import mcpclient
+
+    try:
+        server = mcpclient.finish_sign_in(state, code, iss, error)
+    except ValueError as e:
+        return _back(f"/#settings?mcp=&error={urllib_quote(str(e)[:200])}")
+    view = await asyncio.to_thread(mcpclient.wait_sign_in, server, 90)
+    if view.get("error") or not view.get("signed_in"):
+        msg = view.get("error") or "The sign-in didn't finish."
+        return _back(f"/#settings?mcp={urllib_quote(server)}&error={urllib_quote(msg[:200])}")
+    return _back(f"/#settings?mcp={urllib_quote(server)}&ok={len(view.get('tools') or [])}")
+
+
+def _reddit_callback(code: str, state: str, error: str):
+    name = "reddit"
     try:
         if error:
             raise business.BusinessError(f"Reddit said: {error}")

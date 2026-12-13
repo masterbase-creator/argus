@@ -862,6 +862,7 @@ function openLead(l, statuses) {
 
 // ---------------------------------------------------------------- back from "Sign in with Reddit"
 window.afterSignIn = (params) => {
+  if (params.has("mcp")) return window.mcpAfterSignIn?.(params);
   if (params.get("connect") !== "reddit") return;
   history.replaceState(null, "", "#team");
   if (params.get("error")) toast("Reddit sign-in: " + params.get("error"), true);

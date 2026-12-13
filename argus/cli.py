@@ -550,16 +550,68 @@ def cmd_skills(rest: list[str]) -> None:
             console.print(f"{'●' if x['enabled'] else '○'} {x['name']:<24} {x['source']:<9} {x['description'][:90]}")
 
 
+def _mcp_login(name: str) -> dict:
+    """Sign in to a remote app from the terminal: a one-time listener on this computer receives the callback."""
+    import http.server
+    import threading
+    import urllib.parse
+    import webbrowser
+
+    from . import mcpclient
+
+    result: dict = {}
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):  # noqa: N802
+            u = urllib.parse.urlparse(self.path)
+            q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}
+            if u.path != mcpclient.CALLBACK_PATH or "state" not in q:
+                self.send_response(404)
+                self.end_headers()
+                return
+            try:
+                result["server"] = mcpclient.finish_sign_in(q["state"], q.get("code", ""), q.get("iss", ""), q.get("error", ""))
+                body = "Signed in. You can close this tab and go back to the terminal."
+            except ValueError as e:
+                result["error"] = str(e)
+                body = f"Sign-in didn't work: {e}"
+            self.send_response(200)
+            self.send_header("Content-Type", "text/plain; charset=utf-8")
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def log_message(self, *a):
+            pass
+
+    srv = http.server.HTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    try:
+        start = mcpclient.start_sign_in(name, f"http://127.0.0.1:{srv.server_port}{mcpclient.CALLBACK_PATH}")
+        if start.get("url"):
+            console.print(f"Opening {name}'s sign-in page in your browser. If it doesn't open, visit:\n{start['url']}")
+            webbrowser.open(start["url"])
+            flow = mcpclient._FLOWS.get(name)
+            if flow:
+                flow.done.wait(mcpclient.SIGNIN_TIMEOUT + 60)
+        if result.get("error"):
+            raise ValueError(result["error"])
+        return mcpclient.public(mcpclient.get_server(name))
+    finally:
+        srv.shutdown()
+
+
 def cmd_mcp(rest: list[str]) -> None:
     """argus mcp [list | add <name> -- <command> [args...] | add <name> <https-url> | import <file.json> |
-    check <name> | tools <name> | mode <name> ask|auto|read | on|off <name> | remove <name>]"""
+    check <name> | login <name> | logout <name> | tools <name> | mode <name> ask|auto|read | on|off <name> |
+    remove <name>]"""
     from . import mcpclient
 
     action = rest[0] if rest else "list"
     arg = rest[1] if len(rest) > 1 else ""
 
     def show(v):
-        state = f"error: {v['error']}" if v.get("error") else f"{sum(t['on'] for t in v['tools'])}/{len(v['tools'])} tools"
+        state = ("sign-in needed" if v.get("needs_signin") else f"error: {v['error']}" if v.get("error")
+                 else f"{sum(t['on'] for t in v['tools'])}/{len(v['tools'])} tools")
         where = v.get("url") or " ".join([v.get("command", "")] + v.get("args", []))
         console.print(f"{'●' if v['enabled'] else '○'} {v['name']:<16} {v['mode']:<5} {state:<14} {where[:70]}")
 
@@ -579,6 +631,10 @@ def cmd_mcp(rest: list[str]) -> None:
                 show(mcpclient.refresh(mcpclient.save_server(spec)["name"]))
         elif action in ("check", "refresh") and arg:
             show(mcpclient.refresh(arg))
+        elif action == "login" and arg:
+            show(_mcp_login(arg))
+        elif action == "logout" and arg:
+            show(mcpclient.sign_out(arg))
         elif action == "tools" and arg:
             v = mcpclient.public(mcpclient.get_server(arg) or {"name": arg})
             for t in v["tools"]:

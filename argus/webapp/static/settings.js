@@ -226,16 +226,30 @@ function mcpCard(x) {
   const patch = async (body) => { const r = await api(`/api/mcp/${encodeURIComponent(x.name)}`, { method: "PATCH", body }); toast(r.error || "Saved", !!r.error); renderSettings(); };
   const mode = h("select", { class: "input ap-time", onchange: (e) => patch({ mode: e.target.value }) }, ...MCP_MODES.map(([v, l]) => h("option", { value: v, text: l })));
   mode.value = x.mode || "ask";
-  const status = x.error ? h("small", { class: "mcp-err", text: x.error })
+  const signIn = async (e) => {
+    const b = e.target.closest("button"); b.disabled = true; b.lastChild.textContent = "Opening sign-in…";
+    const r = await api(`/api/mcp/${encodeURIComponent(x.name)}/signin`, { method: "POST" });
+    if (r.error) { b.disabled = false; b.lastChild.textContent = "Sign in"; return toast(r.error, true); }
+    if (r.url) { location.href = r.url; return; }  // the app's own sign-in page; it sends you back here
+    toast("Signed in"); renderSettings();
+  };
+  const signBtn = x.transport !== "http" ? null
+    : x.needs_signin ? setBtn("Sign in", "key", signIn, true)
+    : x.signed_in ? setBtn("Sign out", "key", async () => { if (!confirm(`Sign out of ${x.name}? Its tools stop working until you sign in again.`)) return;
+        const r = await api(`/api/mcp/${encodeURIComponent(x.name)}/signout`, { method: "POST" }); toast(r.error || "Signed out", !!r.error); renderSettings(); })
+    : null;
+  const status = x.needs_signin ? h("small", { class: "muted", text: "This app asks you to sign in with your account. Press Sign in: its sign-in page opens, then you come back here." })
+    : x.error ? h("small", { class: "mcp-err", text: x.error })
     : h("small", { class: "muted", text: `${on} of ${x.tools.length} tools on` + (x.server_info?.name ? ` · ${x.server_info.name} ${x.server_info.version || ""}` : "") + (x.checked ? ` · checked ${new Date(x.checked * 1000).toLocaleString()}` : "") });
   const where = x.transport === "http" ? x.url : [x.command, ...(x.args || [])].join(" ");
   return h("div", { class: "mcp-card" + (x.enabled ? "" : " off") },
     h("div", { class: "mcp-head" },
       h("div", { class: "mcp-title" }, h("b", { text: x.name }), h("span", { class: "pilltag", text: x.transport === "http" ? "Remote" : "Local" }),
-        x.error ? h("span", { class: "pilltag deny", text: "Not connected" }) : null),
+        x.signed_in ? h("span", { class: "pilltag allow", text: "Signed in" }) : null,
+        x.needs_signin ? h("span", { class: "pilltag ask", text: "Sign-in needed" }) : x.error ? h("span", { class: "pilltag deny", text: "Not connected" }) : null),
       switchEl(x.enabled, (v) => patch({ enabled: v }), "On or off")),
     h("code", { class: "mcp-where", text: where }), status,
-    h("div", { class: "mcp-actions" }, mode,
+    h("div", { class: "mcp-actions" }, signBtn, mode,
       setBtn("Tools", "sliders", () => mcpTools(x)), setBtn("Check again", "activity", async (e) => {
         e.target.closest("button").disabled = true; const r = await api(`/api/mcp/${encodeURIComponent(x.name)}/refresh`, { method: "POST" });
         const s = (r.servers || []).find(y => y.name === x.name); toast(r.error || (s?.error ? "Couldn't connect" : `Connected: ${s?.tools.length || 0} tools`), !!(r.error || s?.error)); renderSettings(); }),
@@ -278,7 +292,11 @@ function mcpAdd(pre = {}, need = [], label = "") {
     const tabs = h("div", { class: "seg" }, ...[["stdio", "Local (a command)"], ["http", "Remote (a URL)"]].map(([k, l]) =>
       h("button", { class: "seg-b" + (kind === k ? " on" : ""), onclick: (e) => { kind = k; tabs.querySelectorAll(".seg-b").forEach(b => b.classList.toggle("on", b === e.target)); sync(); } }, l)));
     const localBox = h("div", {}, apField("Command", command, "Usually npx (needs Node.js) or uvx (needs uv)."), apField("Arguments", args));
-    const remoteBox = h("div", {}, apField("Server URL", url));
+    const clientId = h("input", { class: "input mono", placeholder: "Only if the app's docs say to register an OAuth app", value: pre.oauth_client?.client_id || "" });
+    const clientSecret = h("input", { class: "input", type: "password", autocomplete: "off", placeholder: "Client secret (if it has one)" });
+    const own = h("details", { class: "mcp-own" }, h("summary", { text: "Sign-in uses my own OAuth app (advanced)" }),
+      apField("Client ID", clientId, `Register the app with this redirect address: ${location.origin}/api/oauth/mcp/callback`), apField("Client secret", clientSecret));
+    const remoteBox = h("div", {}, apField("Server URL", url, "Apps that ask you to sign in show a Sign in button after you add them."), own);
     const kvField = apField("", kv);
     const sync = () => { localBox.hidden = kind !== "stdio"; remoteBox.hidden = kind !== "http";
       kvField.querySelector("label").textContent = kind === "stdio" ? "Environment variables (optional)" : "HTTP headers (optional)";
@@ -293,13 +311,14 @@ function mcpAdd(pre = {}, need = [], label = "") {
         if ((where === "env") === (kind === "stdio")) extra[key] = prefix + inp.value.trim();
       }
       const body = kind === "stdio" ? { name: name.value, command: command.value, args: splitArgs(args.value), env: extra, mode: mode.value }
-        : { name: name.value, url: url.value, headers: extra, mode: mode.value };
+        : { name: name.value, url: url.value, headers: extra, mode: mode.value,
+            ...(clientId.value.trim() ? { oauth_client: { client_id: clientId.value.trim(), client_secret: clientSecret.value.trim() } } : {}) };
       go.disabled = true; go.textContent = "Connecting…";
       const r = await api("/api/mcp", { method: "POST", body });
       go.disabled = false; go.textContent = "Add and connect";
       if (r.error) return toast(r.error, true);
       const s = (r.servers || []).find(y => r.added?.includes(y.name));
-      toast(s?.error ? `Added, but it couldn't connect yet: ${s.error}` : `Connected: ${s?.tools.length || 0} tools ready`, !!s?.error);
+      toast(s?.needs_signin ? "Added. Press Sign in to connect your account." : s?.error ? `Added, but it couldn't connect yet: ${s.error}` : `Connected: ${s?.tools.length || 0} tools ready`, !!s?.error && !s?.needs_signin);
       close(); renderSettings();
     } }, "Add and connect");
     box.append(h("h2", { text: label ? `Connect ${label}` : "Add an app" }),
@@ -333,6 +352,15 @@ function mcpPaste() {
     ta.focus();
   });
 }
+
+// Back from an app's sign-in page (/#settings?mcp=<name>&ok=<tools> or &error=...).
+window.mcpAfterSignIn = (params) => {
+  history.replaceState(null, "", "#settings");
+  const name = params.get("mcp");
+  if (params.get("error")) toast(`${name ? name + ": " : ""}sign-in didn't work: ${params.get("error")}`, true);
+  else toast(`Signed in to ${name}: ${params.get("ok") || 0} tools ready`);
+  setTimeout(() => settingsOpen("mcp"), 200);
+};
 
 // ---------------------------------------------------------------- updates
 async function setUpdates() {

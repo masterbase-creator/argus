@@ -32,6 +32,10 @@ from typing import Any
 
 SERVERS_KEY = "mcp_servers"
 TOOLS_KEY = "mcp_tools"
+OAUTH_KEY = "mcp_oauth"  # server -> {tokens, expires_at, client, redirect_uri}: the sign-ins (encrypted like everything)
+CALLBACK_PATH = "/api/oauth/mcp/callback"
+REDIRECT_BASE = "http://127.0.0.1:7860"  # the web app sets this to the address it serves on
+SIGNIN_TIMEOUT = 600
 PREFIX = "mcp__"
 MODES = ("ask", "auto", "read")
 IDLE_SECONDS = 600
@@ -91,6 +95,12 @@ def _clean(spec: dict) -> dict:
             raise ValueError("Use https:// for remote servers; plain http:// is only allowed on this computer.")
         headers = {str(k): str(v) for k, v in (spec.get("headers") or {}).items() if str(k).strip()}
         out.update(transport="http", url=url, headers=headers)
+        if spec.get("auth") == "oauth":
+            out["auth"] = "oauth"
+        client = spec.get("oauth_client") or {}
+        if str(client.get("client_id") or "").strip():  # an OAuth app you registered yourself (servers without
+            out["oauth_client"] = {"client_id": str(client["client_id"]).strip(),  # self-registration need one)
+                                   "client_secret": str(client.get("client_secret") or "")}
     else:
         args = spec.get("args") or []
         if isinstance(args, str):
@@ -113,6 +123,11 @@ def save_server(spec: dict, replace: str | None = None) -> dict:
         for key in ("env", "headers"):
             if key in clean:  # a blank value means "keep what you had" (the UI never shows stored secrets)
                 clean[key] = {k: (v if v else (old.get(key) or {}).get(k, "")) for k, v in clean[key].items()}
+        oc, was = clean.get("oauth_client"), old.get("oauth_client") or {}
+        if oc and not oc["client_secret"] and oc["client_id"] == was.get("client_id"):
+            oc["client_secret"] = was.get("client_secret", "")
+        if old.get("auth") == "oauth" and clean.get("transport") == "http" and clean.get("url") == old.get("url"):
+            clean["auth"] = "oauth"  # editing a signed-in server keeps its sign-in
 
     def upd(lst):
         lst[:] = [s for s in lst if s["name"] not in (clean["name"], replace)] + [clean]
@@ -138,6 +153,7 @@ def remove_server(name: str) -> bool:
         lst[:] = [s for s in lst if s["name"] != name]
 
     _store().update(SERVERS_KEY, upd, [])
+    _store().update(OAUTH_KEY, lambda d: d.pop(name, None), {})
     _drop_tools(name)
     close(name)
     return bool(found)
@@ -186,10 +202,17 @@ def parse_config(text: str) -> list[dict]:
 
 def public(spec: dict) -> dict:
     """A server as the UI may see it: secrets replaced by a mark that they're set."""
-    out = {k: v for k, v in spec.items() if k not in ("env", "headers")}
+    out = {k: v for k, v in spec.items() if k not in ("env", "headers", "oauth_client")}
     for key in ("env", "headers"):
         if key in spec:
             out[key] = {k: ("•••" if v else "") for k, v in (spec.get(key) or {}).items()}
+    if spec.get("oauth_client"):
+        out["oauth_client"] = {"client_id": spec["oauth_client"]["client_id"],
+                               "client_secret": "•••" if spec["oauth_client"].get("client_secret") else ""}
+    rec = _oauth_rec(spec["name"])
+    out["signed_in"] = bool(rec.get("tokens"))
+    flow = _FLOWS.get(spec["name"])
+    out["signin_pending"] = bool(flow and not flow.done.is_set())
     tools = (_store().get(TOOLS_KEY, {}) or {}).get(spec["name"]) or {}
     out["tools"] = [{"name": t["name"], "title": t.get("title") or "", "description": (t.get("description") or "")[:300],
                      "read_only": bool(t.get("read_only")), "argus_name": tool_name(spec["name"], t["name"]),
@@ -197,6 +220,7 @@ def public(spec: dict) -> dict:
     out["checked"] = tools.get("at")
     out["error"] = tools.get("error")
     out["server_info"] = tools.get("server_info")
+    out["needs_signin"] = bool(tools.get("needs_signin")) and not out["signin_pending"]
     return out
 
 
@@ -209,6 +233,15 @@ def _register_secrets() -> None:
             m = re.match(r"(?i)^(bearer|token|basic)\s+(.+)$", v or "")
             if m:
                 security.register_secret(m.group(2))
+        security.register_secret((s.get("oauth_client") or {}).get("client_secret"))
+    try:
+        signins = _store().get(OAUTH_KEY, {}) or {}
+    except Exception:  # noqa: BLE001
+        signins = {}
+    for rec in signins.values():
+        for k in ("access_token", "refresh_token"):
+            security.register_secret((rec.get("tokens") or {}).get(k))
+        security.register_secret((rec.get("client") or {}).get("client_secret"))
 
 
 # --------------------------------------------------------------------------- the background connections
@@ -263,7 +296,11 @@ async def _transport(spec: dict, stack: contextlib.AsyncExitStack):
         from mcp.client.streamable_http import streamable_http_client
         from mcp.shared._httpx_utils import create_mcp_http_client
 
-        http = await stack.enter_async_context(create_mcp_http_client(headers=spec.get("headers") or None))
+        headers = spec.get("headers") or {}
+        auth = None
+        if spec.get("auth") == "oauth" or not any(k.lower() == "authorization" for k in headers):
+            auth = _oauth_provider(spec)  # inert unless the server answers 401 and asks for a sign-in
+        http = await stack.enter_async_context(create_mcp_http_client(headers=headers or None, auth=auth))
         return streamable_http_client(spec["url"], http_client=http)
     from mcp.client.stdio import StdioServerParameters, stdio_client
 
@@ -308,7 +345,7 @@ class _Runtime:
         c.task = asyncio.create_task(c.run())
         self.conns[spec["name"]] = c
         try:
-            client = await asyncio.wait_for(asyncio.shield(c.ready), CONNECT_TIMEOUT)
+            client = await asyncio.wait_for(asyncio.shield(c.ready), _connect_timeout(spec["name"]))
         except BaseException:
             await self._close(spec["name"])
             raise
@@ -364,6 +401,255 @@ def close(name: str | None = None) -> None:
             pass
 
 
+def _connect_timeout(name: str) -> float:
+    return SIGNIN_TIMEOUT + 30 if name in _FLOWS else CONNECT_TIMEOUT
+
+
+# --------------------------------------------------------------------------- signing in (OAuth)
+#
+# Remote servers such as Linear, Notion, Atlassian or Asana ask you to sign in in the browser instead of pasting a token.
+# Argus does what Claude Desktop does: it registers itself with the server's sign-in service (or uses an OAuth app you
+# give it), opens the server's sign-in page with PKCE, and receives the code at its own callback address. Tokens are
+# kept in the encrypted store, refreshed automatically, scrubbed from tool output and refused in tool arguments.
+#
+# A sign-in only starts when you ask for one (the Sign in button or `argus mcp login`). In the background, when a
+# server says the sign-in has expired and can't be refreshed, the call fails with "sign in again" instead of waiting.
+
+class NeedsSignIn(Exception):
+    pass
+
+
+def _quiet_sign_in_logs() -> None:
+    """The SDK logs a traceback for every interrupted sign-in; "you need to sign in" is not a crash."""
+    import logging
+
+    class _Drop(logging.Filter):
+        def filter(self, record):
+            exc = record.exc_info[1] if record.exc_info else None
+            return not (isinstance(exc, NeedsSignIn) or (isinstance(exc, BaseExceptionGroup) and _is_signin_error(exc)))
+
+    logging.getLogger("mcp.client.auth.oauth2").addFilter(_Drop())
+
+
+_quiet_sign_in_logs()
+
+
+class _Flow:
+    """One sign-in in progress: the page to open, then the code the callback brings back."""
+
+    def __init__(self, name: str, redirect_uri: str):
+        self.name, self.redirect_uri = name, redirect_uri
+        self.url = ""
+        self.state = ""
+        self.error = ""
+        self.ready = threading.Event()  # the sign-in page is known, or the attempt finished
+        self.done = threading.Event()
+        self.code: asyncio.Future | None = None
+        self.started = time.time()
+
+
+_FLOWS: dict[str, _Flow] = {}
+
+
+def _oauth_rec(name: str) -> dict:
+    try:
+        return dict((_store().get(OAUTH_KEY, {}) or {}).get(name) or {})
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def _oauth_put(name: str, **changes) -> None:
+    def upd(d):
+        rec = dict(d.get(name) or {})
+        rec.update(changes)
+        d[name] = {k: v for k, v in rec.items() if v is not None}
+
+    _store().update(OAUTH_KEY, upd, {})
+
+
+def _redirect_uri(name: str) -> str:
+    flow = _FLOWS.get(name)
+    if flow:
+        return flow.redirect_uri
+    return _oauth_rec(name).get("redirect_uri") or (REDIRECT_BASE.rstrip("/") + CALLBACK_PATH)
+
+
+class _TokenStore:
+    """The SDK's TokenStorage, backed by Argus's encrypted store."""
+
+    def __init__(self, spec: dict, redirect_uri: str):
+        self.spec, self.name, self.redirect_uri = spec, spec["name"], redirect_uri
+
+    async def get_tokens(self):
+        from mcp.shared.auth import OAuthToken
+
+        rec = _oauth_rec(self.name)
+        t = rec.get("tokens")
+        if not t:
+            return None
+        exp = rec.get("expires_at")
+        return OAuthToken(**{**t, "expires_in": max(0, int(exp - time.time())) if exp else None})
+
+    async def set_tokens(self, tokens) -> None:
+        from . import security
+
+        data = tokens.model_dump(mode="json", exclude_none=True)
+        data.pop("expires_in", None)
+        _oauth_put(self.name, tokens=data, redirect_uri=self.redirect_uri,
+                   expires_at=(time.time() + tokens.expires_in) if tokens.expires_in else None)
+        security.register_secret(tokens.access_token)
+        security.register_secret(tokens.refresh_token)
+
+    async def get_client_info(self):
+        from mcp.shared.auth import OAuthClientInformationFull
+
+        own = self.spec.get("oauth_client")
+        if own:
+            return OAuthClientInformationFull(
+                client_id=own["client_id"], client_secret=own.get("client_secret") or None,
+                redirect_uris=[self.redirect_uri],
+                token_endpoint_auth_method="client_secret_post" if own.get("client_secret") else "none")
+        c = _oauth_rec(self.name).get("client")
+        if not c:
+            return None
+        info = OAuthClientInformationFull.model_validate(c)
+        if info.redirect_uris and self.redirect_uri not in [str(u) for u in info.redirect_uris]:
+            return None  # registered for another callback address: register again
+        return info
+
+    async def set_client_info(self, info) -> None:
+        if not self.spec.get("oauth_client"):
+            _oauth_put(self.name, client=info.model_dump(mode="json", exclude_none=True))
+
+
+def _oauth_provider(spec: dict):
+    from mcp.client.auth import OAuthClientProvider
+    from mcp.shared.auth import AuthorizationCodeResult, OAuthClientMetadata
+
+    from . import __version__
+
+    name = spec["name"]
+    redirect_uri = _redirect_uri(name)
+
+    async def redirect_handler(url: str) -> None:
+        flow = _FLOWS.get(name)
+        if not flow:
+            raise NeedsSignIn(f"{name} needs you to sign in (Settings > Connected apps > Sign in, "
+                              f"or `argus mcp login {name}`).")
+        from urllib.parse import parse_qs, urlparse
+
+        flow.state = (parse_qs(urlparse(url).query).get("state") or [""])[0]
+        flow.code = asyncio.get_running_loop().create_future()
+        flow.url = url
+        flow.ready.set()
+
+    async def callback_handler():
+        flow = _FLOWS.get(name)
+        if not flow or not flow.code:
+            raise NeedsSignIn(f"{name} needs you to sign in.")
+        try:
+            code, state, iss = await asyncio.wait_for(flow.code, SIGNIN_TIMEOUT)
+        except asyncio.TimeoutError:
+            raise NeedsSignIn("The sign-in wasn't finished in time. Try again.") from None
+        return AuthorizationCodeResult(code=code, state=state, iss=iss or None)
+
+    class Provider(OAuthClientProvider):
+        async def _initialize(self) -> None:
+            await super()._initialize()
+            exp = _oauth_rec(name).get("expires_at")
+            if exp:
+                self.context.token_expiry_time = float(exp) - 30  # refresh a little early
+
+    meta = OAuthClientMetadata(redirect_uris=[redirect_uri], client_name="Argus", software_id="argus",
+                               software_version=__version__, grant_types=["authorization_code", "refresh_token"],
+                               response_types=["code"], token_endpoint_auth_method="none")
+    if (spec.get("oauth_client") or {}).get("client_secret"):
+        meta.token_endpoint_auth_method = "client_secret_post"
+    return Provider(server_url=spec["url"], client_metadata=meta, storage=_TokenStore(spec, redirect_uri),
+                    redirect_handler=redirect_handler, callback_handler=callback_handler)
+
+
+def _is_signin_error(e: BaseException) -> bool:
+    if isinstance(e, BaseExceptionGroup):
+        return any(_is_signin_error(x) for x in e.exceptions)
+    return isinstance(e, NeedsSignIn)
+
+
+def start_sign_in(name: str, redirect_uri: str | None = None, wait: float = 25.0) -> dict:
+    """Begin signing in to a remote server. Returns {"url": page to open} or, when no sign-in page was needed
+    (still signed in), {"done": True}. Finish with finish_sign_in() when the callback arrives."""
+    spec = get_server(name)
+    if not spec:
+        raise ValueError(f"No MCP server called {name}.")
+    if spec.get("transport") != "http":
+        raise ValueError("Only remote servers (a URL) have a sign-in; local servers take keys in their settings.")
+    if spec.get("auth") != "oauth":
+        spec = save_server({**spec, "auth": "oauth"})
+    old = _FLOWS.pop(name, None)
+    if old and old.code and not old.code.done():
+        _rt().loop.call_soon_threadsafe(old.code.cancel)
+    close(name)
+    _oauth_put(name, tokens=None, expires_at=None)  # a fresh sign-in (you may be switching accounts)
+    flow = _Flow(name, redirect_uri or (REDIRECT_BASE.rstrip("/") + CALLBACK_PATH))
+    _FLOWS[name] = flow
+
+    def run():
+        try:
+            out = refresh(name)
+            flow.error = "" if out.get("tools") is not None and not out.get("error") else (out.get("error") or "")
+        except Exception as e:  # noqa: BLE001
+            flow.error = _explain(e, name)
+        finally:
+            if _FLOWS.get(name) is flow:
+                _FLOWS.pop(name, None)
+            flow.done.set()
+            flow.ready.set()
+
+    threading.Thread(target=run, name=f"argus-mcp-signin-{name}", daemon=True).start()
+    flow.ready.wait(wait)
+    if flow.url and not flow.done.is_set():
+        return {"url": flow.url}
+    if flow.done.is_set():
+        if flow.error:
+            raise ValueError(flow.error)
+        return {"done": True}
+    raise ValueError("The server didn't offer a sign-in page in time. Check its URL, then try again.")
+
+
+def finish_sign_in(state: str, code: str = "", iss: str = "", error: str = "") -> str:
+    """The sign-in page sent the browser back. Returns the server's name; raises ValueError if the sign-in is unknown,
+    expired or was refused."""
+    import secrets as _secrets
+
+    flow = next((f for f in _FLOWS.values() if f.state and state and _secrets.compare_digest(f.state, state)), None)
+    if not flow or not flow.code or flow.code.done():
+        raise ValueError("This sign-in has expired or was already used. Start it again from Connected apps.")
+    loop = _rt().loop
+    if error:
+        loop.call_soon_threadsafe(flow.code.set_exception, NeedsSignIn(f"The sign-in was refused ({error})."))
+        raise ValueError(f"The sign-in was refused ({error}).")
+    loop.call_soon_threadsafe(flow.code.set_result, (code, state, iss))
+    return flow.name
+
+
+def wait_sign_in(name: str, timeout: float = 120.0) -> dict:
+    """Wait for a sign-in to finish connecting (after finish_sign_in). Returns the public view."""
+    flow = _FLOWS.get(name)
+    if flow:
+        flow.done.wait(timeout)
+    return public(get_server(name))
+
+
+def sign_out(name: str) -> dict:
+    spec = get_server(name)
+    if not spec:
+        raise ValueError(f"No MCP server called {name}.")
+    close(name)
+    _store().update(OAUTH_KEY, lambda d: d.pop(name, None), {})
+    _store().update(TOOLS_KEY, lambda d: d.get(name, {}).update(needs_signin=True), {})
+    return public(get_server(name))
+
+
 # --------------------------------------------------------------------------- tools
 
 def refresh(name: str) -> dict:
@@ -385,7 +671,7 @@ def refresh(name: str) -> dict:
 
     entry: dict[str, Any] = {"at": int(time.time())}
     try:
-        tools, info = _rt().submit(_rt().run(spec, list_all), CONNECT_TIMEOUT + 60)
+        tools, info = _rt().submit(_rt().run(spec, list_all), _connect_timeout(name) + 60)
         entry["tools"] = [_tool_entry(t) for t in tools]
         if info is not None:
             entry["server_info"] = {"name": getattr(info, "name", ""), "version": getattr(info, "version", "")}
@@ -395,6 +681,7 @@ def refresh(name: str) -> dict:
         old = (_store().get(TOOLS_KEY, {}) or {}).get(name) or {}
         entry["tools"] = old.get("tools", [])  # keep the last good list
         entry["error"] = security.redact(_explain(e, name))[:600]
+        entry["needs_signin"] = _is_signin_error(e)
     _store().update(TOOLS_KEY, lambda d: d.__setitem__(name, entry), {})
     register_all()
     return public(get_server(name))
@@ -417,6 +704,11 @@ def _explain(e: BaseException, name: str | None = None) -> str:
         if inner:
             return _explain(inner[0], name)
     msg = str(e) or type(e).__name__
+    if isinstance(e, NeedsSignIn):
+        return msg
+    if type(e).__name__ in ("OAuthFlowError", "OAuthTokenError", "OAuthRegistrationError"):
+        return (f"Signing in to the server didn't work ({msg}). If it needs a token instead, add it as a header; "
+                "if it needs an OAuth app you registered yourself, give its client ID.")
     if "Connection closed" in msg and name:
         tail = ""
         try:
