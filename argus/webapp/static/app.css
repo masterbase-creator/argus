@@ -957,3 +957,7 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .rc-edit-step { display: flex; gap: 8px; align-items: flex-start; } .rc-edit-main { flex: 1; display: grid; gap: 6px; min-width: 0; }
 .rc-edit-btns { display: grid; gap: 4px; } .rc-n { width: 22px; height: 22px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 12px; margin-top: 8px; flex: none; }
 .pg-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.set-sub { font-size: 14px; margin: 22px 0 8px; }
+.inv-link { flex: 1; min-width: 0; overflow-wrap: anywhere; font-size: 12px; padding: 6px 8px; background: var(--bg-2, rgba(127,127,127,.08)); border-radius: 6px; user-select: all; }
+.acct-pw { display: grid; gap: 8px; max-width: 360px; margin: 10px 0 18px; justify-items: start; }
+.acct-pw .input { width: 100%; }

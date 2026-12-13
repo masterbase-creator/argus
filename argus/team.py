@@ -793,7 +793,8 @@ def _prompt(agent: dict, kind: str, task: dict | None) -> str:
     if task:
         if task["source"] == "schedule":
             return f"It is {now}. This is your scheduled {agent['schedule']} run.\n\nYour routine: {agent['routine']}"
-        who = {"owner": "the owner", "recipe": "a recipe the owner set up"}.get(task["source"], f"your teammate {task['source']}")
+        who = {"owner": "the owner", "recipe": "a recipe the owner set up",
+               "member": f"{task.get('by') or 'someone'}, a member of the owner's team (not the owner)"}.get(task["source"], f"your teammate {task['source']}")
         convo = reports.context(agent["id"]) if task.get("thread") else ""
         return (f"It is {now}." + (f"\n\n{convo}" if convo else "") +
                 f"\n\nNew {'message' if task.get('thread') else 'task'} from {who} (task #{task['id']}):\n\n{task['text']}\n\n"
@@ -836,9 +837,13 @@ def run_agent(agent_id: str, *, kind: str = "manual", task: dict | None = None, 
 
     cfg = load_config()
     tools = list(agent["tools"])
-    if task and task["source"] == "owner":  # you asked for it yourself: the agent can deliver it whatever its role
+    if task and task["source"] in ("owner", "member"):  # asked for it in person: the agent can deliver it whatever its role
         tools += [t for t in OWNER_TASK_TOOLS if t not in tools]
     tools += [t for t in ALWAYS_TOOLS if t not in tools]
+    if task and task["source"] == "member":  # someone else on the team asked: nothing from the owner's personal side
+        from . import people
+
+        tools = people.chat_tools(tools)
     cfg.update(model=model, team_agent=agent_id, team_run=run["id"], team_depth=int(task["depth"]) if task else 0,
                only_tools=tools, save_sessions=False, auto_memory=False, think=False, max_tool_rounds=30)
     cfg.update(authority_cfg(business.authority(agent_id), cfg))

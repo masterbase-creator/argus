@@ -6,7 +6,7 @@
 
 const SET = { sec: store.get("setSec", "general") };
 const SET_SECTIONS = [
-  ["You", [["general", "General", "user"], ["company", "Company and connections", "building"], ["security", "Security and privacy", "shield"], ["pages", "Shared pages", "globe"]]],
+  ["You", [["general", "General", "user"], ["company", "Company and connections", "building"], ["security", "Security and privacy", "shield"], ["people", "People", "users"], ["pages", "Shared pages", "globe"]]],
   ["Engine", [["briefing", "Daily briefing", "sun"], ["models", "Models", "cpu"], ["learning", "Learning", "brain"],
     ["memory", "Memory", "search"], ["knowledge", "Knowledge graph", "share"], ["evidence", "Evidence", "shield"],
     ["watches", "Watches", "radar"]]],
@@ -16,15 +16,21 @@ const SET_SECTIONS = [
 function settingsOpen(sec) { SET.sec = sec; store.set("setSec", sec); if (T.view === "settings") renderSettings(); else showView("settings"); }
 window.settingsOpen = settingsOpen;
 
+// Members and viewers get their own account page only: everything else is for the owner and admins (the server refuses it too).
+const MEMBER_SECTIONS = [["You", [["account", "My account", "user"]]]];
+const isManager = () => ["owner", "admin"].includes((S.state?.me || { role: "owner" }).role);
+
 async function renderSettings(soft) {
   AP.host = renderSettings;
+  const sections = isManager() ? SET_SECTIONS : MEMBER_SECTIONS;
+  if (!sections.some(([, i]) => i.some(([k]) => k === SET.sec))) SET.sec = sections[0][1][0][0];
   const fn = SET_FN[SET.sec] || SET_FN.general;
   const body = await fn(soft);
   if (body === null || T.view !== "settings") return;
-  const nav = h("nav", { class: "set-nav" }, ...SET_SECTIONS.map(([group, items]) => h("div", { class: "set-group" },
+  const nav = h("nav", { class: "set-nav" }, ...sections.map(([group, items]) => h("div", { class: "set-group" },
     h("div", { class: "set-group-t", text: group }),
     ...items.map(([k, l, ic]) => h("button", { class: "set-item" + (SET.sec === k ? " active" : ""), onclick: () => settingsOpen(k) }, icon(ic, "sm"), h("span", { text: l }))))));
-  const title = SET_SECTIONS.flatMap(([, i]) => i).find(([k]) => k === SET.sec)?.[1] || "Settings";
+  const title = sections.flatMap(([, i]) => i).find(([k]) => k === SET.sec)?.[1] || "Settings";
   $("page").replaceChildren(h("div", { class: "page-inner" }, pageHead("Settings", "How Argus works for you. The engine runs by itself; tune it here."),
     h("div", { class: "set-grid" }, nav, h("div", { class: "set-body" }, h("h2", { class: "set-title", text: title }), body))));
 }
@@ -90,6 +96,8 @@ const SET_FN = {
   apps: (soft) => apApps(soft),
   mcp: () => setMcp(),
   pages: () => setPages(),
+  people: () => setPeople(),
+  account: () => setAccount(),
   async knowledge() {
     const d = await api("/api/graph?limit=1");
     const s = d.stats || {};
@@ -425,6 +433,76 @@ async function setPages() {
     d.public ? null : h("p", { class: "mcp-warn small", text: "Argus only runs on this computer, so links open here only. To share, use Download and send the file, or run Argus with a public address (argus-web --public-url, e.g. behind Tailscale)." }),
     list.length ? h("div", { class: "mcp-list" }, ...rows) : h("div", { class: "mcp-empty" }, h("b", { text: "No shared pages" }),
       h("small", { class: "muted", text: "Make one from a report in Drive (Share as page), or let a recipe publish its result after every run." })));
+}
+
+// ---------------------------------------------------------------- people (shared team mode)
+const ROLE_TEXT = { owner: "Everything.", admin: "Everything except the owner's password and data key. Approves what the team sends out.",
+  member: "Private chats, gives teammates jobs, Board, Drive, goals and recipes. No settings or connections.",
+  viewer: "Reads the Board, Drive, reports and pages." };
+
+async function setPeople() {
+  const d = await api("/api/people");
+  if (d.error) return h("p", { class: "muted", text: d.error });
+  const me = S.state?.me || { role: "owner" };
+  const edit = async (u, body, msg) => { const r = await api(`/api/people/${u.id}`, { method: "PATCH", body }); toast(r.error || msg, !!r.error); renderSettings(); };
+  const card = (u) => {
+    const owner = u.role === "owner", locked = owner || (u.role === "admin" && me.role !== "owner") || u.id === me.id;
+    const role = h("select", { class: "input ap-time", disabled: locked, onchange: (e) => edit(u, { role: e.target.value }, "Role changed") },
+      ...(owner ? ["owner"] : d.roles).map(r => h("option", { value: r, text: ROLE_LABEL[r] })));
+    role.value = u.role;
+    return h("div", { class: "mcp-card" + (u.disabled ? " off" : "") },
+      h("div", { class: "mcp-head" }, h("div", { class: "mcp-title" }, h("b", { text: u.name + (u.id === me.id ? " (you)" : "") }),
+        u.disabled ? pill("Turned off", "ask") : null, u.role === "member" && u.can_approve ? pill("Can approve", "allow") : null),
+        role),
+      h("small", { class: "muted", text: ROLE_TEXT[u.role] + (u.last_login ? ` Last signed in ${ago(u.last_login)}.` : owner ? "" : " Hasn't signed in yet.") }),
+      locked ? null : h("div", { class: "mcp-actions" },
+        u.role === "member" ? h("label", { class: "ap-check" }, h("input", { type: "checkbox", checked: !!u.can_approve,
+          onchange: (e) => edit(u, { can_approve: e.target.checked }, e.target.checked ? "Can approve now" : "Can't approve now") }), " Can approve what the team sends out") : null,
+        setBtn(u.disabled ? "Turn on" : "Turn off", u.disabled ? "play" : "pause", () => edit(u, { disabled: !u.disabled }, u.disabled ? "Turned on" : "Turned off and signed out")),
+        setBtn("Remove", "trash", async () => { if (!confirm(`Remove ${u.name}? They're signed out and can't sign in again. Their chats stay stored but nobody can open them.`)) return;
+          const r = await api(`/api/people/${u.id}`, { method: "DELETE" }); toast(r.error || "Removed", !!r.error); renderSettings(); })));
+  };
+  const invRole = h("select", { class: "input ap-time" }, ...d.roles.filter(r => r !== "admin" || me.role === "owner").map(r => h("option", { value: r, text: ROLE_LABEL[r] })));
+  invRole.value = "member";
+  const invApprove = h("input", { type: "checkbox" });
+  const linkBox = h("div", {});
+  const invite = async () => {
+    const r = await api("/api/people/invite", { method: "POST", body: { role: invRole.value, can_approve: invApprove.checked } });
+    if (r.error) return toast(r.error, true);
+    linkBox.replaceChildren(h("div", { class: "mcp-card" }, h("b", { text: "Send this link to the person you're inviting" }),
+      h("small", { class: "muted", text: "It works once, for 7 days. They choose their own name and password. Send it privately: whoever opens it first joins." }),
+      h("div", { class: "pg-links" }, h("code", { class: "inv-link", text: r.url }),
+        setBtn("Copy link", "copy", async () => { await navigator.clipboard.writeText(r.url).catch(() => {}); toast("Copied"); }, true))));
+    setTimeout(renderSettings, 60000);
+  };
+  const invites = (d.invites || []).map(i => h("div", { class: "set-row" },
+    h("div", { class: "set-row-t" }, h("b", { text: `Invite as ${ROLE_LABEL[i.role]}${i.role === "member" && i.can_approve ? ", can approve" : ""}` }),
+      h("small", { class: "muted", text: `made ${ago(i.created)}, not used yet, ends ${new Date(i.expires * 1000).toLocaleDateString()}` })),
+    h("div", { class: "set-row-r" }, setBtn("Cancel", "trash", async () => { await api(`/api/people/invites/${i.id}`, { method: "DELETE" }); renderSettings(); }))));
+  return h("div", {},
+    h("p", { class: "muted", text: "Invite people to work with your Argus. They share the Board, Drive, CRM, goals, recipes and the AI team. Each has their own sign-in and private chats. Your personal side (profile, memory, notes, inbox, calendar, this computer's files and your browser logins) stays yours: their chats run without it." }),
+    d.public ? null : h("p", { class: "mcp-warn small", text: "Argus only runs on this computer, so invite links open here only. For people on other computers, run Argus with a public address (argus-web --public-url, e.g. behind Tailscale)." }),
+    h("div", { class: "mcp-list" }, ...d.people.map(card)),
+    h("h3", { class: "set-sub", text: "Invite someone" }),
+    setRow("Role", "You can change it later.", invRole),
+    h("label", { class: "ap-check" }, invApprove, " Members can approve what the team sends out (admins always can)"),
+    h("div", { class: "mcp-actions" }, setBtn("Make invite link", "share", invite, true)),
+    linkBox, ...invites);
+}
+
+async function setAccount() {
+  const me = S.state?.me || {};
+  const cur = h("input", { class: "input", type: "password", autocomplete: "current-password", placeholder: "Current password" });
+  const nw = h("input", { class: "input", type: "password", autocomplete: "new-password", placeholder: "New password (12+ characters)" });
+  return h("div", {},
+    setRow("Signed in as", `${me.name} · ${ROLE_LABEL[me.role] || me.role}. ${ROLE_TEXT[me.role] || ""}${me.role === "member" ? (me.can_approve ? " You can approve what the team sends out." : " Outward actions wait for the owner or an admin.") : ""}`),
+    h("p", { class: "muted", text: "Your chats are private to you. The owner's personal memory, inbox and calendar aren't available in them." }),
+    h("h3", { class: "set-sub", text: "Change your password" }),
+    h("small", { class: "muted", text: "Changing it signs you out everywhere else." }),
+    h("div", { class: "acct-pw" }, cur, nw, setBtn("Change password", "key", async () => {
+      const r = await api("/api/me/password", { method: "POST", body: { current: cur.value, new: nw.value } });
+      toast(r.error || "Password changed", !!r.error); if (!r.error) { cur.value = nw.value = ""; } }, true)),
+    setRow("Sign out", "", setBtn("Sign out", "logout", async () => { await api("/api/logout", { method: "POST", body: {} }); location.href = "/login"; })));
 }
 
 // ---------------------------------------------------------------- updates

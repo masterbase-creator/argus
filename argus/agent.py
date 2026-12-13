@@ -76,7 +76,13 @@ class Agent:
     def system(self) -> str:
         from .agentskills import prompt_block
 
-        base = system_prompt(self.cfg.get("persona", "witty"), self.cfg.get("personas"), skills.personal().context_block())
+        if self.cfg.get("guest_name"):  # someone else on the owner's team: none of the owner's personal context
+            personal = (f"## Who you're helping\nYou are helping {self.cfg['guest_name']}, a member of the owner's team. "
+                        "You don't have the owner's personal profile, memories, notes, inbox or calendar, and you must not "
+                        "claim to. Use the company's tools, teammates and reports.")
+        else:
+            personal = skills.personal().context_block()
+        base = system_prompt(self.cfg.get("persona", "witty"), self.cfg.get("personas"), personal)
         if self.cfg.get("purpose"):  # a chat the owner set up for one purpose, from their own menu
             base += "\n\n## What this chat is for (set by the owner)\n" + str(self.cfg["purpose"])[:2000]
         return base + ("\n" + prompt_block() if "use_skill" in skills.enabled_skills(self.cfg) else "")

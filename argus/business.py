@@ -355,7 +355,7 @@ def queue_task(agent: str, text: str, source: str = "owner", tainted: bool = Fal
         if thread:
             t["thread"] = True
         for k, v in (extra or {}).items():  # goal steps: {"goal": id, "review": bool}
-            if k in ("goal", "review", "watch", "skill", "recipe"):
+            if k in ("goal", "review", "watch", "skill", "recipe", "by"):
                 t[k] = v
         q["next"] += 1
         items.append(t)

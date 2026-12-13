@@ -20,13 +20,18 @@
     <p class="sub" id="subtitle">Argus is private to this computer. Sign in to continue.</p>
     <p class="notice hidden" id="expired">That sign-in link expired or was already used. Use the password, or restart <code>argus-web</code> for a new link.</p>
     <form id="form" autocomplete="on">
-      <input type="text" name="username" value="argus" autocomplete="username" hidden>
+      <input type="text" name="username" value="argus" autocomplete="username" hidden id="ownerUser">
+      <div class="field hidden" id="nameField">
+        <label for="name">Your name</label>
+        <input class="input" id="name" type="text" autocomplete="username" maxlength="40">
+      </div>
       <div class="field">
         <label for="pw">Password</label>
         <input class="input" id="pw" type="password" autocomplete="current-password" autofocus required>
       </div>
       <p class="error hidden" id="error"></p>
       <button class="btn primary block" id="go" type="submit">Sign in</button>
+      <button class="link-btn" id="asMember" type="button">I was invited to this Argus</button>
     </form>
     <div class="helpers hidden" id="helpers">
       <div class="reveal-box hidden" id="revealBox">

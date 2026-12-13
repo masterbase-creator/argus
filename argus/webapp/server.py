@@ -73,19 +73,36 @@ def _h(token: str) -> str:
     return hashlib.sha256(token.encode()).hexdigest()
 
 
-def new_session() -> str:
+def _exp(v) -> float:
+    return v if isinstance(v, (int, float)) else float((v or {}).get("exp", 0))
+
+
+def new_session(user: str = "owner") -> str:
+    """A sign-in for one person. Old sessions (a bare expiry time) belong to the owner."""
     token = secrets.token_urlsafe(32)
-    sessions = {k: v for k, v in (st().get("web_sessions", {}) or {}).items() if v > time.time()}
-    sessions[_h(token)] = time.time() + SESSION_TTL
+    sessions = {k: v for k, v in (st().get("web_sessions", {}) or {}).items() if _exp(v) > time.time()}
+    sessions[_h(token)] = {"exp": time.time() + SESSION_TTL, "user": user, "at": time.time()}
     st().put("web_sessions", sessions)
     return token
 
 
-def valid_session(token: str | None) -> bool:
+def session_user(token: str | None) -> dict | None:
+    """The person signed in with this session cookie, or None."""
+    from argus import people
+
     if not token:
-        return False
-    exp = (st().get("web_sessions", {}) or {}).get(_h(token))
-    return bool(exp and exp > time.time())
+        return None
+    v = (st().get("web_sessions", {}) or {}).get(_h(token))
+    if not v or _exp(v) <= time.time():
+        return None
+    uid = "owner" if isinstance(v, (int, float)) else v.get("user", "owner")
+    if not people.session_valid(uid, 0 if isinstance(v, (int, float)) else v.get("at", 0)):
+        return None
+    return people.get(uid)
+
+
+def valid_session(token: str | None) -> bool:
+    return session_user(token) is not None
 
 
 def end_session(token: str | None) -> None:
@@ -109,7 +126,7 @@ def _set_cookie(resp, token: str):
 
 # The OAuth callback is reached from the provider's site, so the SameSite=Strict session cookie isn't sent with it.
 # It is safe without one: it only accepts a single-use state that a signed-in session created minutes earlier.
-PUBLIC = {"/login", "/api/login", "/api/login/info", "/api/login/reveal", "/api/login/link", "/auth/magic", "/favicon.svg", "/api/oauth/reddit/callback",
+PUBLIC = {"/login", "/invite", "/api/invite/info", "/api/invite/accept", "/api/login", "/api/login/info", "/api/login/reveal", "/api/login/link", "/auth/magic", "/favicon.svg", "/api/oauth/reddit/callback",
           "/api/oauth/mcp/callback"}
 
 
@@ -122,10 +139,18 @@ async def guard(request: Request, call_next):
         if request.headers.get("origin") not in STATE["origins"] or request.headers.get("x-argus") != "1":
             return JSONResponse({"error": "cross-site request blocked"}, status_code=403)
     public = path in PUBLIC or path.startswith("/p/") or path.startswith("/static/login") or path.startswith("/static/vendor/") or path == "/static/app.css"
-    if not public and not valid_session(request.cookies.get(COOKIE)):
+    user = None if public else session_user(request.cookies.get(COOKIE))
+    if not public and not user:
         if path.startswith("/api/"):
             return JSONResponse({"error": "not signed in"}, status_code=401)
         return RedirectResponse("/login", status_code=303)
+    request.state.user = user or {}
+    if user:
+        from argus import people
+
+        if not people.allowed(user, request.method, path):
+            return JSONResponse({"error": f"Your role ({user['role']}) can't do this. Ask the owner or an admin."},
+                                status_code=403)
     resp = await call_next(request)
     for k, v in SEC_HEADERS.items():
         resp.headers.setdefault(k, v)
@@ -179,6 +204,17 @@ async def login(request: Request):
     if len(LOGIN_FAILS) >= 10:
         return JSONResponse({"error": "Too many attempts. Wait a few minutes."}, status_code=429)
     body = await request.json()
+    name = str(body.get("name") or "").strip()
+    if name:  # a person you invited
+        from argus import people
+
+        u = await asyncio.to_thread(people.verify, name, str(body.get("password", "")))
+        if not u:
+            LOGIN_FAILS.append(now)
+            await asyncio.sleep(0.6)
+            return JSONResponse({"error": "Wrong name or password."}, status_code=401)
+        security.AuditLog(st()).record("web_sign_in", person=u["name"], role=u["role"])
+        return _set_cookie(JSONResponse({"ok": True}), new_session(u["id"]))
     if not secrets.compare_digest(str(body.get("password", "")).encode(), st().secret("web_password").encode()):
         LOGIN_FAILS.append(now)
         await asyncio.sleep(0.6)
@@ -200,6 +236,137 @@ def logout(request: Request):
     resp = JSONResponse({"ok": True})
     resp.delete_cookie(COOKIE, path="/")
     return resp
+
+
+# --------------------------------------------------------------------------- people (shared team mode)
+
+@app.get("/invite")
+def invite_page():
+    return _page("invite.html")
+
+
+@app.get("/api/invite/info")
+def invite_info(t: str = ""):
+    from argus import people
+
+    i = people.invite_info(t)
+    if not i:
+        return JSONResponse({"error": "This invite has expired or was already used. Ask for a new one."}, status_code=404)
+    return {**i, "team": (skills.personal().profile() or {}).get("company") or ""}
+
+
+@app.post("/api/invite/accept")
+async def invite_accept(request: Request):
+    from argus import people
+
+    now = time.monotonic()
+    while LOGIN_FAILS and now - LOGIN_FAILS[0] > 300:
+        LOGIN_FAILS.popleft()
+    if len(LOGIN_FAILS) >= 10:
+        return JSONResponse({"error": "Too many attempts. Wait a few minutes."}, status_code=429)
+    body = await request.json()
+    try:
+        u = await asyncio.to_thread(people.accept, str(body.get("token", "")), str(body.get("name", "")), str(body.get("password", "")))
+    except people.PeopleError as e:
+        LOGIN_FAILS.append(now)
+        return _err(e)
+    security.AuditLog(st()).record("person_joined", person=u["name"], role=u["role"])
+    return _set_cookie(JSONResponse({"ok": True}), new_session(u["id"]))
+
+
+def _people_list():
+    from argus import people
+
+    return {"people": [people.public(u) for u in people.people()], "invites": people.invites(),
+            "public": bool(STATE["secure"]), "roles": ["admin", "member", "viewer"]}
+
+
+@app.get("/api/people")
+def people_list():
+    return _people_list()
+
+
+@app.post("/api/people/invite")
+async def people_invite(request: Request):
+    from argus import people
+
+    body = await request.json()
+    me = _me(request)
+    if body.get("role") == "admin" and me.get("role") != "owner":
+        return _err(ValueError("Only the owner can invite admins."), 403)
+    try:
+        token = people.invite(str(body.get("role") or "member"), bool(body.get("can_approve")), by=me.get("id", "owner"),
+                              note=str(body.get("note") or ""))
+    except people.PeopleError as e:
+        return _err(e)
+    security.AuditLog(st()).record("person_invited", role=body.get("role"), by=me.get("name"))
+    return {**_people_list(), "url": f"{STATE['base']}/invite?t={token}"}
+
+
+@app.patch("/api/people/{uid}")
+async def people_edit(uid: str, request: Request):
+    from argus import people
+
+    body = await request.json()
+    me = _me(request)
+    target = people.get(uid)
+    if not target:
+        return _err(ValueError("No such person."), 404)
+    if me.get("role") != "owner" and (target["role"] == "admin" or body.get("role") == "admin"):
+        return _err(ValueError("Only the owner can change admins."), 403)
+    try:
+        if "role" in body:
+            people.set_role(uid, str(body["role"]), body.get("can_approve"))
+        elif "can_approve" in body:
+            people.set_role(uid, target["role"], bool(body["can_approve"]))
+        if "disabled" in body:
+            people.set_disabled(uid, bool(body["disabled"]))
+    except people.PeopleError as e:
+        return _err(e)
+    security.AuditLog(st()).record("person_changed", person=target.get("name"), by=me.get("name"),
+                                   change={k: body[k] for k in ("role", "can_approve", "disabled") if k in body})
+    return _people_list()
+
+
+@app.delete("/api/people/{uid}")
+def people_remove(uid: str, request: Request):
+    from argus import people
+
+    me = _me(request)
+    target = people.get(uid)
+    if not target:
+        return _err(ValueError("No such person."), 404)
+    if me.get("role") != "owner" and target["role"] == "admin":
+        return _err(ValueError("Only the owner can remove admins."), 403)
+    try:
+        people.remove(uid)
+    except people.PeopleError as e:
+        return _err(e)
+    security.AuditLog(st()).record("person_removed", person=target.get("name"), by=me.get("name"))
+    return _people_list()
+
+
+@app.delete("/api/people/invites/{iid}")
+def people_revoke(iid: str):
+    from argus import people
+
+    people.revoke_invite(iid)
+    return _people_list()
+
+
+@app.post("/api/me/password")
+async def my_password(request: Request):
+    from argus import people
+
+    me = _me(request)
+    if me.get("id") == "owner":
+        return _err(ValueError("Use Settings > Security to change the owner's password."))
+    body = await request.json()
+    try:
+        people.set_password(me["id"], str(body.get("new", "")), current=str(body.get("current", "")))
+    except people.PeopleError as e:
+        return _err(e)
+    return {"ok": True}
 
 
 @app.post("/api/quit")
@@ -427,8 +594,21 @@ async def save_menu(request: Request):
     return {"ok": True, "menu": _menu()}
 
 
+def _me(request: Request) -> dict:
+    return getattr(request.state, "user", None) or {"id": "owner", "role": "owner", "can_approve": True}
+
+
 @app.get("/api/state")
-def state():
+def state(request: Request):
+    out = _state()
+    me = _me(request)
+    out["me"] = {k: me.get(k) for k in ("id", "name", "role", "can_approve")}
+    if me.get("role") != "owner":  # the owner's profile, keys and memory are theirs alone
+        out.update(profile={"name": me.get("name")}, saved_keys=[], kb_count=0, memory_count=0)
+    return out
+
+
+def _state():
     groups = models.picker()
     prof = skills.personal().profile()
     return {
@@ -555,11 +735,20 @@ def _index() -> list[dict]:
     return st().get("conversations", []) or []
 
 
+def _mine(request: Request) -> str:
+    return _me(request).get("id") or "owner"
+
+
+def _owns(c: dict | None, uid: str) -> bool:
+    return bool(c) and (c.get("user") or "owner") == uid
+
+
 def _save_conv(conv: dict) -> None:
     conv["updated"] = datetime.now().isoformat(timespec="seconds")
     st().put(f"conv-{conv['id']}", conv)
     idx = [c for c in _index() if c["id"] != conv["id"]]
-    idx.insert(0, {"id": conv["id"], "title": conv["title"], "updated": conv["updated"], "purpose": conv.get("purpose")})
+    idx.insert(0, {"id": conv["id"], "title": conv["title"], "updated": conv["updated"], "purpose": conv.get("purpose"),
+                   **({"user": conv["user"]} if conv.get("user", "owner") != "owner" else {})})
     st().put("conversations", idx[:500])
 
 
@@ -570,14 +759,15 @@ def _load_conv(cid: str) -> dict | None:
 
 
 @app.get("/api/conversations")
-def conversations():
-    return _index()
+def conversations(request: Request):
+    uid = _mine(request)
+    return [c for c in _index() if (c.get("user") or "owner") == uid]
 
 
 @app.get("/api/conversations/{cid}")
-def conversation(cid: str):
+def conversation(cid: str, request: Request):
     c = _load_conv(cid)
-    if not c:
+    if not _owns(c, _mine(request)):
         return JSONResponse({"error": "not found"}, status_code=404)
     return {"id": c["id"], "title": c["title"], "display": c.get("display", []), "model": c.get("model"), "purpose": c.get("purpose")}
 
@@ -585,7 +775,7 @@ def conversation(cid: str):
 @app.patch("/api/conversations/{cid}")
 async def rename(cid: str, request: Request):
     c = _load_conv(cid)
-    if not c:
+    if not _owns(c, _mine(request)):
         return JSONResponse({"error": "not found"}, status_code=404)
     c["title"] = str((await request.json()).get("title", ""))[:120] or c["title"]
     _save_conv(c)
@@ -593,9 +783,11 @@ async def rename(cid: str, request: Request):
 
 
 @app.delete("/api/conversations/{cid}")
-def delete_conv(cid: str):
+def delete_conv(cid: str, request: Request):
     if not re.fullmatch(r"[a-f0-9]{16}", cid):
         return JSONResponse({"error": "bad id"}, status_code=400)
+    if not _owns(_load_conv(cid), _mine(request)):
+        return JSONResponse({"error": "not found"}, status_code=404)
     (Path(CFG["data_dir"]) / f"conv-{cid}.enc").unlink(missing_ok=True)
     st().put("conversations", [c for c in _index() if c["id"] != cid])
     return {"ok": True}
@@ -638,12 +830,17 @@ async def chat(request: Request):
         p = Path(str(a)).resolve()
         if UPLOADS.resolve() in p.parents and p.is_file():
             attachments.append(str(p))
+    me = _me(request)
     cid = body.get("conversation_id")
     conv = _load_conv(cid) if cid else None
+    if conv and not _owns(conv, me.get("id", "owner")):
+        conv = None
     if not conv:
         conv = {"id": uuid.uuid4().hex[:16], "title": text[:60] + ("…" if len(text) > 60 else ""),
                 "created": datetime.now().isoformat(timespec="seconds"), "messages": [], "display": [],
                 "tainted": False, "claude_session": None}
+        if me.get("id", "owner") != "owner":
+            conv["user"] = me["id"]
         item = next((m for m in _menu() if m["kind"] == "chat" and m["id"] == str(body.get("purpose") or "")), None)
         if item:
             conv["purpose"] = item["id"]
@@ -654,9 +851,12 @@ async def chat(request: Request):
     run = RUNS[conv["id"]] = {"stop": False}
 
     def approver(tool: str, args: str, reason: str) -> bool:
+        if not me.get("can_approve"):  # a member who can't approve: the action is refused, never silently allowed
+            q.put({"type": "blocked", "reason": f"{tool} needs approval, and your role can't approve. Ask the owner or an admin."})
+            return False
         rid = uuid.uuid4().hex
         ev = threading.Event()
-        PENDING[rid] = {"event": ev, "allow": False, "conv": conv["id"]}
+        PENDING[rid] = {"event": ev, "allow": False, "conv": conv["id"], "user": me.get("id", "owner")}
         q.put({"type": "approval", "id": rid, "tool": tool, "args": security.redact(args)[:4000], "reason": reason})
         ev.wait(300)
         item = PENDING.pop(rid, {})
@@ -668,6 +868,11 @@ async def chat(request: Request):
         purpose = next((m.get("prompt", "") for m in _menu() if m["kind"] == "chat" and m["id"] == conv.get("purpose")), "")
         cfg = {**CFG, "model": model, "persona": persona, "think": bool(body.get("think")), "effort": effort, "purpose": purpose}
         cfg.update(team.authority_cfg(business.authority(), cfg))  # the owner's "how much may Argus do alone" setting
+        if me.get("id", "owner") != "owner":  # someone else: no access to the owner's personal side
+            from argus import people
+
+            cfg.update(only_tools=people.chat_tools(list(skills.enabled_skills(cfg))), auto_memory=False,
+                       save_sessions=False, guest_name=me.get("name") or "a teammate")
         agent = Agent(cfg, approver=approver)
         agent.messages = conv.get("messages", [])
         agent.tainted = bool(conv.get("tainted"))
@@ -748,7 +953,7 @@ def brain_name(model: str) -> str:
 async def approve(request: Request):
     body = await request.json()
     item = PENDING.get(str(body.get("id", "")))
-    if not item:
+    if not item or item.get("user", "owner") != _mine(request):
         return {"error": "That request already expired."}
     item["allow"] = bool(body.get("allow"))
     item["event"].set()
@@ -1212,11 +1417,14 @@ async def team_thread_post(agent_id: str, request: Request):
     text = str(body.get("text") or "").strip()[:8000]
     if not text:
         return _bad(ValueError("empty message"))
+    me = _me(request)
+    guest = me.get("id", "owner") != "owner"
     try:
-        t = business.queue_task(agent_id, business._clean(text, 8000), source="owner", thread=True)
+        t = business.queue_task(agent_id, business._clean(text, 8000), source="member" if guest else "owner", thread=True,
+                                extra={"by": me.get("name")} if guest else None)
     except business.BusinessError as e:
         return _bad(e)
-    msg = reports.post(agent_id, "owner", text, task_id=t["id"])
+    msg = reports.post(agent_id, "owner", text, task_id=t["id"], **({"by": me.get("name")} if guest else {}))
     reports.mark_read(agent_id)
     team.kick()
     return {"ok": True, "message": msg, "task": t["id"]}
@@ -1413,6 +1621,7 @@ def outbox_list(status: str = "pending"):
 @app.post("/api/outbox/{item_id}/approve")
 async def outbox_approve(item_id: int, request: Request):
     body = await request.json()
+    security.AuditLog(st()).record("outbox_decision", item=item_id, decision="approve", by=_me(request).get("name"))
     try:
         return await asyncio.to_thread(business.approve, item_id, body.get("edits") or {})
     except Exception as e:
@@ -1424,6 +1633,7 @@ async def outbox_approve(item_id: int, request: Request):
 @app.post("/api/outbox/{item_id}/reject")
 async def outbox_reject(item_id: int, request: Request):
     body = await request.json()
+    security.AuditLog(st()).record("outbox_decision", item=item_id, decision="reject", by=_me(request).get("name"))
     try:
         return business.reject(item_id, str(body.get("note", ""))[:500])
     except Exception as e:

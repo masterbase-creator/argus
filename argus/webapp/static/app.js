@@ -260,7 +260,7 @@ const openBrainMenu = () => openMenu($("brainMenu"), () => {
   const cur = EFFORTS.find(e => e[0] === (S.state.effort || "")) || EFFORTS[0];
   const effortList = h("div", { class: "effort-list hidden" }, ...EFFORTS.map(([v, name, desc]) => h("button", {
     class: "menu-item" + (v === cur[0] ? " selected" : ""), onclick: async (ev) => { ev.stopPropagation(); S.state.effort = v;
-      await api("/api/prefs", { method: "POST", body: { effort: v } }); renderBrain(); closeMenus(); toast("Effort: " + name); } },
+      await sharedPref({ effort: v }); renderBrain(); closeMenus(); toast("Effort: " + name); } },
     h("span", {}, name, h("small", { text: desc })), v === cur[0] ? h("span", { class: "check" }, icon("check", "sm")) : null)));
   items.push(h("div", { class: "menu-sep" }),
     h("button", { class: "menu-item effort-toggle", onclick: (e) => { e.stopPropagation(); effortList.classList.toggle("hidden"); e.currentTarget.classList.toggle("open"); } },
@@ -285,16 +285,24 @@ async function openMoreModels(g) {
     setTimeout(() => q.focus(), 50);
   });
 }
-async function setBrain(v) { S.brain = v; closeMenus(); renderBrain(); await api("/api/prefs", { method: "POST", body: { brain: v } }); toast("Brain: " + brainLabel(v)); }
+// Brain, persona and effort are the owner's saved choices; someone else's pick lasts for their own visit only.
+const sharedPref = (body) => ["owner", "admin"].includes((S.state?.me || { role: "owner" }).role) ? api("/api/prefs", { method: "POST", body }) : null;
+async function setBrain(v) { S.brain = v; closeMenus(); renderBrain(); await sharedPref({ brain: v }); toast("Brain: " + brainLabel(v)); }
 function renderPersona() { $("personaLabel").textContent = S.persona; }
 const PERSONA_DESC = { witty: "Direct, curious, a little funny", fun: "Playful and irreverent", regular: "Neutral and concise",
   researcher: "Evidence first, always sourced", coder: "Senior engineer mode", teacher: "Step by step tutor" };
 $("personaBtn").onclick = () => openMenu($("personaMenu"), () => S.state.personas.map(p =>
-  h("button", { class: "menu-item", onclick: async () => { S.persona = p; renderPersona(); closeMenus(); await api("/api/prefs", { method: "POST", body: { persona: p } }); } },
+  h("button", { class: "menu-item", onclick: async () => { S.persona = p; renderPersona(); closeMenus(); await sharedPref({ persona: p }); } },
     h("span", {}, p, h("small", { text: PERSONA_DESC[p] || "Custom persona" })), p === S.persona ? h("span", { class: "check" }, icon("check", "sm")) : null)));
 
 // ---------------------------------------------------------------- welcome
+const ROLE_LABEL = { owner: "Owner", admin: "Admin", member: "Member", viewer: "Viewer" };
 function renderMe() {
+  const me = S.state.me || { role: "owner" }, owner = me.role === "owner";
+  document.body.dataset.role = me.role;
+  for (const id of ["meProfile", "meMemory", "meSecurity"]) $(id)?.classList.toggle("hidden", !owner);
+  $("meSub").textContent = owner ? "Account and settings" : `${ROLE_LABEL[me.role] || me.role} · account`;
+  document.querySelector(".me-menu-head small").textContent = owner ? "Your Argus, on this computer" : `${ROLE_LABEL[me.role] || me.role} on this Argus`;
   const name = S.state.profile.name || "";
   $("meName").textContent = $("meName2").textContent = name || "You"; $("meAvatar2").textContent = $("meAvatar").textContent = $("drawerAvatar").textContent = (name || "A")[0].toUpperCase();
   $("drawerTitle").textContent = name || "You";
@@ -312,7 +320,11 @@ function renderWelcome() {
     ["x2", "What's X saying", "Real-time public reaction", "What are people on X saying about AI this week?"],
     ["user", S.state.profile.name ? "What do you know about me?" : "Get to know me", S.state.profile.name ? "Your profile and memories" : "Set up your profile in a minute",
       S.state.profile.name ? "What do you know about me so far? Check my profile and memories." : "Ask me 5 quick questions to get to know me, and save my answers to my profile."],
-  ];
+];
+  const guest = (S.state.me || { role: "owner" }).role !== "owner";
+  if (guest) sug[3] = ["users", "Ask the team", "Give a teammate a job", "What is the team working on right now, and what's waiting for approval?"];
+  $("welcomeSub").textContent = guest ? "Ask anything. I search the web and X in real time, and work with the team's CRM, Drive, goals and teammates. Your chats are private to you."
+    : "Ask anything. I search the web and X in real time, read your files, and remember what matters to you.";
   $("suggestions").replaceChildren(...sug.map(([ic, t, sub, prompt]) => h("button", { class: "suggestion", onclick: () => {
     if (prompt.startsWith("__deep__")) { setDeep(true); prompt = prompt.slice(8); } $("input").value = prompt; autosize(); send(); } },
     icon(ic), h("div", {}, h("b", { text: t }), h("span", { text: sub })))));
@@ -851,7 +863,8 @@ window.updateBar = updateBar;
   else showWelcome(true);
   const needBrain = () => { if (!S.brain || !S.state.brain_chosen) openOnboarding(); };
   let skipped = false; try { skipped = sessionStorage.getItem("argus-skip-pw") === "1"; } catch (_) {}
-  if (!S.state.password_chosen && !skipped) openPasswordSetup(needBrain); else needBrain();
+  const owner = (S.state.me || { role: "owner" }).role === "owner";  // people the owner invited use the owner's brain and password setup
+  if (!owner) {} else if (!S.state.password_chosen && !skipped) openPasswordSetup(needBrain); else needBrain();
   input.focus();
   setTimeout(() => updateBar().catch(() => {}), 2500);
 })();

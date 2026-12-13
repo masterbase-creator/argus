@@ -5,10 +5,12 @@
 const B = { project: store.get("boardProject", ""), q: "", qTimer: null, tab: store.get("boardTab", "work") };
 // The Board is where all work shows up: single jobs (Work), long-running goals, today's briefing and alerts from watches.
 const BOARD_TABS = [["work", "Work", "kanban"], ["goals", "Goals", "target"], ["recipes", "Recipes", "layers"], ["today", "Today", "sun"], ["alerts", "Alerts", "radar"]];
-function boardTab(t) { B.tab = t; store.set("boardTab", t); if (T.view === "board") renderBoard(); else showView("board"); }
+// "Today" is the owner's own day (their inbox and calendar): nobody else sees it.
+const boardTabList = () => BOARD_TABS.filter(([k]) => k !== "today" || (S.state?.me || { role: "owner" }).role === "owner");
+function boardTab(t) { if (!boardTabList().some(([k]) => k === t)) t = "work"; B.tab = t; store.set("boardTab", t); if (T.view === "board") renderBoard(); else showView("board"); }
 window.boardTab = boardTab;
 function boardTabs() {
-  return h("div", { class: "seg" }, ...BOARD_TABS.map(([k, l, ic]) => h("button", { class: B.tab === k ? "on" : "", onclick: () => boardTab(k) },
+  return h("div", { class: "seg" }, ...boardTabList().map(([k, l, ic]) => h("button", { class: B.tab === k ? "on" : "", onclick: () => boardTab(k) },
     icon(ic, "sm"), " " + l, k === "alerts" && B.alerts ? h("span", { class: "count-badge info", text: String(B.alerts) }) : null)));
 }
 async function renderBoardPanel(soft) {
@@ -30,6 +32,7 @@ const COLS = [
 ];
 
 async function renderBoard(soft) {
+  if (!boardTabList().some(([k]) => k === B.tab)) B.tab = "work";
   if (B.tab !== "work" && window.apGoals) return renderBoardPanel(soft);
   AP.host = null;
   const qs = new URLSearchParams({ project: B.project, q: B.q });

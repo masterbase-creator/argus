@@ -491,7 +491,7 @@ async function renderMate(soft) {
   if (T.mateStick || nearBottom) { page.scrollTop = page.scrollHeight; T.mateStick = false; }
 }
 function mateMsg(m, a) {
-  if (m.role === "owner") return h("div", { class: "msg user" }, h("div", { class: "bubble", text: m.text }), h("small", { class: "muted mtime", text: ago(m.ts) }));
+  if (m.role === "owner") return h("div", { class: "msg user" }, h("div", { class: "bubble", text: m.text }), h("small", { class: "muted mtime", text: (m.by ? m.by + " · " : "") + ago(m.ts) }));
   const md = h("div", { class: "md" }); renderMd(md, m.text);
   const label = m.kind === "scheduled" ? "Scheduled run" : m.kind === "task" ? "Reply" : "Run";
   return h("div", { class: "msg assistant mmsg" }, agentIcon(a), h("div", { class: "body" },

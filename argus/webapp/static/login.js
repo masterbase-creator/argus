@@ -40,6 +40,12 @@ fetch("/api/login/info").then(r => r.json()).then(i => {
   };
 }).catch(() => {});
 
+$("asMember").onclick = () => {
+  const on = $("nameField").classList.toggle("hidden");
+  $("asMember").textContent = on ? "I was invited to this Argus" : "I'm the owner";
+  $("ownerUser").disabled = !on;
+  (on ? $("pw") : $("name")).focus();
+};
 if (new URLSearchParams(location.search).get("expired")) $("expired").classList.remove("hidden");
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
@@ -47,7 +53,7 @@ $("form").addEventListener("submit", async (e) => {
   err.classList.add("hidden"); go.disabled = true; go.textContent = "Signing in…";
   try {
     const r = await fetch("/api/login", { method: "POST", headers: { "Content-Type": "application/json", "X-Argus": "1" },
-      body: JSON.stringify({ password: $("pw").value }) });
+      body: JSON.stringify({ password: $("pw").value, name: $("nameField").classList.contains("hidden") ? "" : $("name").value }) });
     if (r.ok) { location.href = "/"; return; }
     err.textContent = (await r.json()).error || "Sign-in failed."; err.classList.remove("hidden");
   } catch (_) { err.textContent = "Can't reach Argus. Is argus-web running?"; err.classList.remove("hidden"); }
