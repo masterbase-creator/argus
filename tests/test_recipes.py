@@ -150,3 +150,17 @@ def test_recipes_move_on_without_the_daemon(fake_team, monkeypatch):
     recipes.start(r["id"])
     assert team.drain(max_wait=0) == 2
     assert recipes.get(r["id"])["runs"][0]["status"] == "ok"
+
+
+def test_recipe_publishes_its_page_each_run(fake_team):
+    from argus import pages, recipes
+
+    r = recipes.create({"title": "Weekly page", "steps": [{"agent": "chief", "text": "x"}], "deliver": {"page": True}})
+    for _ in range(2):
+        recipes.start(r["id"])
+        _work()
+        recipes.tick()
+    r = recipes.get(r["id"])
+    p = pages.get(r["page"])
+    assert p["kind"] == "recipe" and len(pages.pages()) == 1  # one page, one link, updated each run
+    assert "chief report for task 2" in pages.html_of(p["id"])

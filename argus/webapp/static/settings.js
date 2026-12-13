@@ -6,7 +6,7 @@
 
 const SET = { sec: store.get("setSec", "general") };
 const SET_SECTIONS = [
-  ["You", [["general", "General", "user"], ["company", "Company and connections", "building"], ["security", "Security and privacy", "shield"]]],
+  ["You", [["general", "General", "user"], ["company", "Company and connections", "building"], ["security", "Security and privacy", "shield"], ["pages", "Shared pages", "globe"]]],
   ["Engine", [["briefing", "Daily briefing", "sun"], ["models", "Models", "cpu"], ["learning", "Learning", "brain"],
     ["memory", "Memory", "search"], ["knowledge", "Knowledge graph", "share"], ["evidence", "Evidence", "shield"],
     ["watches", "Watches", "radar"]]],
@@ -89,6 +89,7 @@ const SET_FN = {
   watches: (soft) => apWatches(soft),
   apps: (soft) => apApps(soft),
   mcp: () => setMcp(),
+  pages: () => setPages(),
   async knowledge() {
     const d = await api("/api/graph?limit=1");
     const s = d.stats || {};
@@ -391,6 +392,40 @@ window.mcpAfterSignIn = (params) => {
   else toast(`Signed in to ${name}: ${params.get("ok") || 0} tools ready`);
   setTimeout(() => settingsOpen("mcp"), 200);
 };
+
+// ---------------------------------------------------------------- shared pages
+/* A shareable page's controls: copy link, open, download, on/off. Used by recipes, Drive reports and Settings. */
+function pageLinks(p, after) {
+  const copy = async () => { try { await navigator.clipboard.writeText(p.url); toast("Link copied"); } catch (_) { prompt("Copy the link:", p.url); } };
+  const patch = async (body, msg) => { const r = await api(`/api/pages/${p.id}`, { method: "PATCH", body }); toast(r.error || msg, !!r.error); after?.(); };
+  return h("div", { class: "pg-links" },
+    h("span", { class: "pilltag" + (p.enabled ? " allow" : ""), text: p.enabled ? `Page on · ${p.views || 0} view${p.views === 1 ? "" : "s"}` : "Page off" }),
+    p.enabled ? setBtn("Copy link", "copy", copy) : null,
+    p.enabled ? h("a", { class: "btn small ghost", href: p.url, target: "_blank", rel: "noopener" }, icon("globe", "sm"), "Open") : null,
+    h("a", { class: "btn small ghost", href: `/api/pages/${p.id}/download` }, icon("download", "sm"), "Download"),
+    setBtn(p.enabled ? "Turn off" : "Turn on", "lock", () => patch({ enabled: !p.enabled }, p.enabled ? "Page turned off: the link stops working" : "Page is on again")));
+}
+window.pageLinks = pageLinks;
+
+async function setPages() {
+  const d = await api("/api/pages");
+  const list = d.pages || [];
+  const rows = list.map(p => h("div", { class: "mcp-card" + (p.enabled ? "" : " off") },
+    h("div", { class: "mcp-head" }, h("div", { class: "mcp-title" }, h("b", { text: p.title }),
+      h("span", { class: "pilltag", text: p.kind === "recipe" ? "Recipe, updates each run" : "Report" })),
+      h("small", { class: "muted", text: `updated ${ago(p.updated)}` })),
+    pageLinks(p, renderSettings),
+    h("div", { class: "mcp-actions" },
+      setBtn("New link", "key", async () => { if (!confirm("Make a new link? The old one stops working.")) return;
+        const r = await api(`/api/pages/${p.id}`, { method: "PATCH", body: { new_link: true } }); toast(r.error || "New link made", !!r.error); renderSettings(); }),
+      setBtn("Delete", "trash", async () => { if (!confirm(`Delete the page "${p.title}"? Its link stops working.`)) return;
+        const r = await api(`/api/pages/${p.id}`, { method: "DELETE" }); toast(r.error || "Deleted", !!r.error); renderSettings(); }))));
+  return h("div", {},
+    h("p", { class: "muted", text: "Reports you turned into pages. Anyone with a page's link can read it; nobody can guess one. Pages have no scripts and load nothing from other sites. Turn a page off, or make a new link, whenever you like." }),
+    d.public ? null : h("p", { class: "mcp-warn small", text: "Argus only runs on this computer, so links open here only. To share, use Download and send the file, or run Argus with a public address (argus-web --public-url, e.g. behind Tailscale)." }),
+    list.length ? h("div", { class: "mcp-list" }, ...rows) : h("div", { class: "mcp-empty" }, h("b", { text: "No shared pages" }),
+      h("small", { class: "muted", text: "Make one from a report in Drive (Share as page), or let a recipe publish its result after every run." })));
+}
 
 // ---------------------------------------------------------------- updates
 async function setUpdates() {

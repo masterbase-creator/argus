@@ -315,7 +315,8 @@ def _deliver(r: dict, run: dict) -> None:
         try:
             from . import pages
 
-            pages.publish_recipe_run(r, run)
+            p = pages.publish_recipe_run(r, run)
+            _update(r["id"], lambda x: x.update(page=p["id"]))
         except Exception as e:  # noqa: BLE001
             security.AuditLog(skills.store()).record("recipe_page_failed", recipe=r["id"], reason=str(e)[:300])
     if deliver.get("email"):

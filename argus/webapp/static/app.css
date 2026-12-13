@@ -956,3 +956,4 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .rc-edit-steps { display: grid; gap: 8px; margin-bottom: 8px; }
 .rc-edit-step { display: flex; gap: 8px; align-items: flex-start; } .rc-edit-main { flex: 1; display: grid; gap: 6px; min-width: 0; }
 .rc-edit-btns { display: grid; gap: 4px; } .rc-n { width: 22px; height: 22px; border-radius: 50%; background: var(--line); display: grid; place-items: center; font-size: 12px; margin-top: 8px; flex: none; }
+.pg-links { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

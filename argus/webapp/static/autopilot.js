@@ -254,9 +254,9 @@ async function apRecipes(soft) {
     const history = (r.runs || []).slice(0, 5).map(x => h("details", { class: "rc-run" },
       h("summary", {}, pill(x.status, RUN_ST), h("span", { class: "muted small", text: ` ${new Date(x.finished).toLocaleString()} · ${x.reason === "schedule" ? "scheduled" : x.reason || ""}` }),
         x.tainted ? h("span", { class: "pilltag ask", title: "A step read content from outside (web, email or apps)", text: "outside content" }) : null,
-        x.page ? h("a", { href: x.page, target: "_blank", rel: "noopener", class: "small", text: " Open page" }) : null),
+        null),
       x.note ? h("p", { class: "ap-err", text: x.note }) : null,
-      x.result ? h("div", { class: "md rc-result" }, renderMd(x.result)) : null,
+      x.result ? (() => { const m = h("div", { class: "md rc-result" }); renderMd(m, x.result); return m; })() : null,
       h("ul", { class: "rc-run-steps" }, ...(x.steps || []).map(st => h("li", {}, h("b", { text: `${st.step}. ${mate(st.agent).title}` }), " ", pill(st.status, RUN_ST), h("small", { class: "muted", text: " " + (st.summary || "") }))))));
     return h("div", { class: "rc-card" + (r.enabled ? "" : " off") },
       h("div", { class: "rc-head" }, h("div", { class: "rc-title" }, h("b", { text: r.title }), h("small", { class: "muted", text: when })),
@@ -268,6 +268,9 @@ async function apRecipes(soft) {
         h("button", { class: "btn tiny ghost", onclick: () => recipeEditor(r) }, icon("edit", "sm"), "Edit"),
         h("button", { class: "btn tiny ghost", onclick: async () => { if (!confirm(`Delete the recipe "${r.title}"?`)) return;
           const x = await api(`/api/recipes/${r.id}`, { method: "DELETE" }); if (x.error) toast(x.error, true); refresh(true); } }, icon("trash", "sm"), "Delete")),
+      r.page ? pageLinks(r.page, () => { T.sig["ap-recipes"] = ""; apRerender(); })
+        : (r.runs || []).some(x => x.status === "ok") ? h("div", { class: "pg-links" }, h("small", { class: "muted", text: "Share the result: " }),
+          h("button", { class: "btn small ghost", onclick: async () => refresh(await apPost(`/api/recipes/${r.id}/page`, {}, "Page made: it updates after every run")) }, icon("globe", "sm"), "Make a page")) : null,
       history.length ? h("div", { class: "rc-history" }, h("div", { class: "section-title", text: "Recent runs" }), ...history) : null);
   };
   const scheduled = (d.recipes || []).some(r => r.enabled && r.schedule !== "manual");

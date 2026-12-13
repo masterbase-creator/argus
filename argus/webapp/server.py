@@ -121,7 +121,7 @@ async def guard(request: Request, call_next):
     if request.method not in ("GET", "HEAD"):
         if request.headers.get("origin") not in STATE["origins"] or request.headers.get("x-argus") != "1":
             return JSONResponse({"error": "cross-site request blocked"}, status_code=403)
-    public = path in PUBLIC or path.startswith("/static/login") or path.startswith("/static/vendor/") or path == "/static/app.css"
+    public = path in PUBLIC or path.startswith("/p/") or path.startswith("/static/login") or path.startswith("/static/vendor/") or path == "/static/app.css"
     if not public and not valid_session(request.cookies.get(COOKIE)):
         if path.startswith("/api/"):
             return JSONResponse({"error": "not signed in"}, status_code=401)
@@ -2134,6 +2134,105 @@ async def router_set(request: Request):
     return await asyncio.to_thread(router.overview)
 
 
+# --------------------------------------------------------------------------- shareable pages
+
+PAGE_CSP = ("sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'; "
+            "frame-ancestors 'none'")
+
+
+@app.get("/p/{token}")
+def page_public(token: str):
+    """A shared page. No sign-in: the unguessable link is the key. Off or unknown links look the same (404)."""
+    from argus import pages
+
+    p = pages.by_token(token)
+    doc = pages.html_of(p["id"]) if p else ""
+    if not doc:
+        return HTMLResponse("<!doctype html><meta charset=utf-8><title>Not found</title><p>This page doesn't exist or was "
+                            "turned off.", status_code=404, headers={"Content-Security-Policy": PAGE_CSP})
+    return HTMLResponse(doc, headers={"Content-Security-Policy": PAGE_CSP, "X-Robots-Tag": "noindex, nofollow",
+                                      "Referrer-Policy": "no-referrer", "Cache-Control": "no-cache"})
+
+
+def _page_view(p: dict) -> dict:
+    out = {k: v for k, v in p.items() if k != "token"}
+    out["url"] = f"{STATE['base']}/p/{p['token']}"
+    return out
+
+
+def _pages_list():
+    from argus import pages
+
+    return {"pages": [_page_view(p) for p in sorted(pages.pages(), key=lambda x: x.get("updated", ""), reverse=True)],
+            "public": bool(STATE["secure"])}
+
+
+@app.get("/api/pages")
+def pages_list():
+    return _pages_list()
+
+
+@app.post("/api/pages")
+async def pages_publish(request: Request):
+    """Make a page from a report ({run_id}) or from text you give ({title, text})."""
+    from argus import pages, reports
+
+    body = await request.json()
+    try:
+        if body.get("run_id"):
+            r = reports.get(str(body["run_id"]))
+            if not r:
+                raise pages.PageError("No such report.")
+            title = str(body.get("title") or "").strip() or ((r.get("report") or "").strip().splitlines() or ["Report"])[0].lstrip("# ")[:120]
+            p = pages.for_ref("run", r["id"]) or pages.publish(title, r.get("report") or "", kind="run", ref=r["id"],
+                                                                subtitle=(r.get("finished") or "")[:16].replace("T", " "),
+                                                                note="Parts of this report come from outside sources." if r.get("tainted") else "")
+        else:
+            p = pages.publish(str(body.get("title") or "Report"), str(body.get("text") or ""))
+    except pages.PageError as e:
+        return _err(e)
+    return {**_pages_list(), "page": _page_view(p)}
+
+
+@app.patch("/api/pages/{pid}")
+async def pages_edit(pid: str, request: Request):
+    from argus import pages
+
+    body = await request.json()
+    try:
+        if "enabled" in body:
+            pages.set_enabled(pid, bool(body["enabled"]))
+        if body.get("new_link"):
+            pages.new_link(pid)
+    except pages.PageError as e:
+        return _err(e, 404)
+    return _pages_list()
+
+
+@app.delete("/api/pages/{pid}")
+def pages_delete(pid: str):
+    from argus import pages
+
+    try:
+        pages.delete(pid)
+    except pages.PageError as e:
+        return _err(e, 404)
+    return _pages_list()
+
+
+@app.get("/api/pages/{pid}/download")
+def pages_download(pid: str):
+    from argus import pages
+
+    try:
+        p = pages.get(pid)
+    except pages.PageError as e:
+        return _err(e, 404)
+    name = re.sub(r"[^A-Za-z0-9._-]+", "-", p["title"]).strip("-")[:60] or "page"
+    return Response(pages.html_of(pid), media_type="text/html; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{name}.html"'})
+
+
 # --------------------------------------------------------------------------- recipes (saved multi-step automations)
 
 def _recipe_view(r: dict) -> dict:
@@ -2145,6 +2244,13 @@ def _recipe_view(r: dict) -> dict:
     except ValueError:
         nxt = None
     out["next"] = nxt.isoformat(timespec="minutes") if nxt else None
+    if r.get("page"):
+        from argus import pages
+
+        try:
+            out["page"] = _page_view(pages.get(r["page"]))
+        except pages.PageError:
+            out["page"] = None
     return out
 
 
@@ -2215,6 +2321,24 @@ def recipes_run(rid: int):
     try:
         recipes.start(rid)
     except recipes.RecipeError as e:
+        return _err(e)
+    return _recipes_list()
+
+
+@app.post("/api/recipes/{rid}/page")
+def recipes_page(rid: int):
+    """Put the latest result on the recipe's page now (and keep updating it after each run)."""
+    from argus import pages, recipes
+
+    try:
+        r = recipes.get(rid)
+        last = next((x for x in r.get("runs") or [] if x.get("status") == "ok"), None)
+        if not last:
+            raise recipes.RecipeError("Run the recipe once first: the page shows its latest result.")
+        p = pages.publish_recipe_run(r, last)
+        recipes.edit(rid, {"deliver": {**(r.get("deliver") or {}), "page": True}})
+        recipes._update(rid, lambda x: x.update(page=p["id"]))
+    except (recipes.RecipeError, pages.PageError) as e:
         return _err(e)
     return _recipes_list()
 

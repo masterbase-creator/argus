@@ -61,9 +61,15 @@ async function drReport(id) {
   modal((box, close) => {
     box.classList.add("wide");
     const md = h("div", { class: "md dr-report" }); renderMd(md, r.report || r.error || "_No report._");
+    const links = h("div");
+    const share = r.report ? h("button", { class: "btn", onclick: async () => {
+      share.disabled = true; const x = await api("/api/pages", { method: "POST", body: { run_id: id } }); share.disabled = false;
+      if (x.error) return toast(x.error, true);
+      share.remove(); links.replaceChildren(pageLinks(x.page)); toast("Page ready: copy the link or download it");
+    } }, icon("globe", "sm"), "Share as page") : "";
     box.append(h("h2", { text: r.title || "Report" }), h("p", { class: "sub", text: [r.agent, r.finished ? ago(r.finished) : "", r.model].filter(Boolean).join(" · ") }),
-      md, fileChips(r.files) || "",
-      h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Close")));
+      md, fileChips(r.files) || "", links,
+      h("div", { class: "modal-actions" }, share, h("button", { class: "btn ghost", onclick: close }, "Close")));
   });
 }
 
