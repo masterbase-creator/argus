@@ -187,8 +187,9 @@ const MCP_CATALOG = [
   ["context7", "Context7", "Up-to-date docs and code examples for thousands of libraries.", { url: "https://mcp.context7.com/mcp" }, []],
   ["github", "GitHub", "Repositories, issues, pull requests, Actions and code search.", { url: "https://api.githubcopilot.com/mcp/" },
     [["Authorization", "GitHub personal access token", "header", "Bearer "]]],
-  ["notion", "Notion", "Search, read and edit your Notion pages and databases.", { command: "npx", args: ["-y", "@notionhq/notion-mcp-server"] },
-    [["NOTION_TOKEN", "Notion integration secret", "env", ""]]],
+  ["notion", "Notion", "Search, read and edit your Notion pages and databases. You sign in with your Notion account.", { url: "https://mcp.notion.com/mcp" }, []],
+  ["linear", "Linear", "Issues, projects and cycles in Linear. You sign in with your Linear account.", { url: "https://mcp.linear.app/mcp" }, []],
+  ["atlassian", "Jira and Confluence", "Atlassian's own server for Jira issues and Confluence pages. You sign in with your Atlassian account.", { url: "https://mcp.atlassian.com/v2/mcp" }, []],
   ["stripe", "Stripe", "Customers, payments, invoices, products and subscriptions.", { url: "https://mcp.stripe.com" },
     [["Authorization", "Stripe secret or restricted key", "header", "Bearer "]]],
   ["brave-search", "Brave Search", "Web, news and local search with Brave's index.", { command: "npx", args: ["-y", "@brave/brave-search-mcp-server"] },
@@ -210,15 +211,41 @@ async function setMcp() {
       setBtn("Add an app", "plus", () => mcpAdd(), true), setBtn("Paste a config", "clipboard", () => mcpPaste())),
     list.length ? h("div", { class: "mcp-list" }, ...list.map(mcpCard)) : h("div", { class: "mcp-empty" },
       h("b", { text: "No apps connected yet" }), h("small", { class: "muted", text: "Pick a popular one below, or paste the JSON snippet from any MCP server's instructions." })),
+    mcpDirectory(),
     h("div", { class: "section-title", text: "Popular apps" }),
     h("div", { class: "mcp-catalog" }, ...MCP_CATALOG.map(([id, name, what, spec, need]) =>
       h("button", { class: "mcp-cat", onclick: () => mcpAdd({ name: id, ...spec }, need, name) },
         h("b", { text: name }), h("small", { class: "muted", text: what }),
         h("span", { class: "pilltag", text: spec.url ? "Remote" : "Local" })))),
-    h("p", { class: "muted small mcp-more" }, "Thousands more: the ",
-      h("a", { href: "https://registry.modelcontextprotocol.io", target: "_blank", rel: "noopener", text: "MCP Registry" }), " and the ",
-      h("a", { href: "https://github.com/modelcontextprotocol/servers", target: "_blank", rel: "noopener", text: "MCP servers list" }),
-      ". Copy a server's JSON snippet and use Paste a config. Only add servers you trust: a local server is a program that runs on this computer."));
+    h("p", { class: "muted small mcp-more" }, "Not in the directory? Copy a server's JSON snippet from its instructions and use Paste a config. Only add servers you trust: a local server is a program that runs on this computer."));
+}
+
+/* Search the official MCP Registry (thousands of apps). Picking a result opens the Add form, filled in. */
+function mcpDirectory() {
+  const q = h("input", { class: "input", type: "search", placeholder: "Search thousands of apps: Figma, HubSpot, Postgres, Shopify…", autocomplete: "off" });
+  const out = h("div", { class: "mcp-catalog mcp-dir" });
+  const more = h("div", { class: "mcp-dir-more" });
+  let timer = 0, seq = 0;
+  const card = (e) => h("button", { class: "mcp-cat", onclick: () => mcpAdd({ name: e.suggested_name, ...e.spec }, e.need, e.title, e) },
+    h("div", { class: "mcp-dir-head" }, h("b", { text: e.title })),
+    h("small", { class: "muted", text: e.description || "No description." }),
+    h("div", { class: "mcp-dir-tags" }, h("span", { class: "pilltag", text: e.transport === "http" ? "Remote" : `Local · ${e.runtime}` }),
+      h("span", { class: "pilltag" + (e.official ? " allow" : ""), title: e.official ? "The publisher proved it owns this domain, and the server runs on it." : "The server doesn't run on a domain its publisher proved it owns. Check who made it before adding.", text: (e.official ? "✓ " : "") + e.by })));
+  const run = async (cursor) => {
+    const my = ++seq;
+    if (!cursor) { out.replaceChildren(h("small", { class: "muted", text: "Searching…" })); more.replaceChildren(); }
+    const r = await api(`/api/mcp/directory?q=${encodeURIComponent(q.value)}${cursor ? "&cursor=" + encodeURIComponent(cursor) : ""}`);
+    if (my !== seq) return;
+    if (!cursor) out.replaceChildren();
+    if (r.error) { out.replaceChildren(h("small", { class: "mcp-err", text: r.error })); return; }
+    out.append(...r.items.map(card));
+    if (!out.children.length) out.append(h("small", { class: "muted", text: "Nothing found. Try another word, or paste the server's config." }));
+    more.replaceChildren(r.next ? setBtn("Load more", "plus", () => run(r.next)) : h("span"));
+  };
+  q.addEventListener("input", () => { clearTimeout(timer); if (!q.value.trim()) { seq++; out.replaceChildren(); more.replaceChildren(); return; } timer = setTimeout(() => run(), 350); });
+  return h("div", { class: "mcp-dir-box" }, h("div", { class: "section-title", text: "App directory" }),
+    h("p", { class: "muted small", text: "From the official MCP Registry. ✓ domain: the publisher proved it owns that domain and runs the server there. Check it's the app's own (linear.app for Linear). Others are community servers." }),
+    q, out, more);
 }
 
 function mcpCard(x) {
@@ -279,7 +306,7 @@ function mcpTools(x) {
   });
 }
 
-function mcpAdd(pre = {}, need = [], label = "") {
+function mcpAdd(pre = {}, need = [], label = "", from = null) {
   modal((box, close) => {
     let kind = pre.url ? "http" : "stdio";
     const name = h("input", { class: "input", placeholder: "notion", value: pre.name || "" });
@@ -287,7 +314,8 @@ function mcpAdd(pre = {}, need = [], label = "") {
     const args = h("input", { class: "input mono", placeholder: "-y @notionhq/notion-mcp-server", value: (pre.args || []).map(a => /\s/.test(a) ? JSON.stringify(a) : a).join(" ") });
     const url = h("input", { class: "input mono", placeholder: "https://example.com/mcp", value: pre.url || "" });
     const kv = h("textarea", { class: "input mono", rows: 3, placeholder: "NAME=value, one per line" });
-    const needInputs = need.map(([key, lab, where, prefix]) => [key, where, prefix, h("input", { class: "input", type: "password", placeholder: lab, autocomplete: "off" })]);
+    const needInputs = need.map(([key, lab, where, prefix, o = {}]) => [key, where, prefix,
+      h("input", { class: "input", type: o.secret === false ? "text" : "password", placeholder: lab, autocomplete: "off" }), !!o.optional]);
     const mode = h("select", { class: "input" }, ...MCP_MODES.map(([v, l]) => h("option", { value: v, text: l })));
     const tabs = h("div", { class: "seg" }, ...[["stdio", "Local (a command)"], ["http", "Remote (a URL)"]].map(([k, l]) =>
       h("button", { class: "seg-b" + (kind === k ? " on" : ""), onclick: (e) => { kind = k; tabs.querySelectorAll(".seg-b").forEach(b => b.classList.toggle("on", b === e.target)); sync(); } }, l)));
@@ -306,8 +334,8 @@ function mcpAdd(pre = {}, need = [], label = "") {
     const splitArgs = (s) => (s.match(/"[^"]*"|\S+/g) || []).map(a => a.startsWith('"') ? a.slice(1, -1) : a);
     const go = h("button", { class: "btn primary", onclick: async () => {
       const extra = parseKv();
-      for (const [key, where, prefix, inp] of needInputs) {
-        if (!inp.value.trim()) return toast(`${inp.placeholder} is needed`, true);
+      for (const [key, where, prefix, inp, optional] of needInputs) {
+        if (!inp.value.trim()) { if (optional) continue; return toast(`${inp.placeholder} is needed`, true); }
         if ((where === "env") === (kind === "stdio")) extra[key] = prefix + inp.value.trim();
       }
       const body = kind === "stdio" ? { name: name.value, command: command.value, args: splitArgs(args.value), env: extra, mode: mode.value }
@@ -324,7 +352,9 @@ function mcpAdd(pre = {}, need = [], label = "") {
     box.append(h("h2", { text: label ? `Connect ${label}` : "Add an app" }),
       h("p", { class: "sub", text: "Argus starts a local server for you, or connects to a remote one, and reads which tools it offers. Secrets are encrypted and never shown to a model." }),
       ...(label ? [] : [tabs]), apField("Name", name),
-      ...needInputs.map(([, , , inp]) => apField(inp.placeholder, inp, "Kept encrypted on this computer.")),
+      from ? h("p", { class: "small " + (from.official ? "muted" : "mcp-warn"), text: (from.official ? `Run by ${from.by} (verified domain). Make sure that's the company you expect.` : `Community server, published by ${from.by}. Add it only if you trust them.`)
+        + (from.transport === "stdio" ? ` It runs on this computer with ${from.runtime}.` : "") }) : null,
+      ...needInputs.map(([key, , , inp, optional]) => apField(inp.placeholder + (optional ? " (optional)" : ""), inp, `${key} · kept encrypted on this computer.`)),
       localBox, remoteBox, kvField, apField("When a tool may change something", mode, "Tools that only read always run. Ask before changes is safest."),
       h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), go));
     sync(); (label && need.length ? needInputs[0][3] : name).focus();

@@ -2036,6 +2036,17 @@ async def mcp_remove(name: str):
     return _mcp_list() if ok else _err(ValueError(f"No server called {name}"), 404)
 
 
+@app.get("/api/mcp/directory")
+async def mcp_directory(q: str = "", cursor: str = ""):
+    """Search the official MCP Registry. Each result comes with a ready-to-fill Add form; nothing is installed."""
+    from argus import mcpdirectory
+
+    try:
+        return await asyncio.to_thread(mcpdirectory.search, q, cursor)
+    except ValueError as e:
+        return _err(e, 502)
+
+
 @app.post("/api/mcp/{name}/signin")
 async def mcp_signin(name: str):
     """Start signing in to a remote app. Returns {url}: the app's own sign-in page, which sends you back to

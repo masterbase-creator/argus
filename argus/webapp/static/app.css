@@ -936,3 +936,9 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .update-bar.ok { border-color: color-mix(in srgb, var(--ok) 40%, var(--line)); background: var(--ok-soft); }
 .update-bar.err { border-color: color-mix(in srgb, var(--danger) 40%, var(--line)); background: var(--danger-soft); }
 .mcp-own { margin: 4px 0 10px; } .mcp-own summary { cursor: pointer; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.mcp-dir-box { margin-top: 18px; } .mcp-dir-box > .input { margin: 6px 0 10px; }
+.mcp-dir { margin-bottom: 8px; } .mcp-dir-more { margin-bottom: 14px; }
+.mcp-dir-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.mcp-dir-head b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mcp-dir-tags { display: flex; gap: 6px; flex-wrap: wrap; } .mcp-dir .mcp-cat small { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.mcp-warn { color: var(--warn); }
