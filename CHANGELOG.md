@@ -28,6 +28,19 @@ include breaking changes.
   knowledge graph, local files, desktop, browser logins), in chats or in jobs they give teammates. Approvals and
   sign-ins are logged with who did them.
 
+### Changed
+- **Phones and small windows:** Settings opens each section full screen with a back button (before, tapping a
+  section opened it below the bottom of the screen). Dialogs rise from the bottom as a sheet. The app uses the
+  screen's visible height, so Safari's toolbar no longer covers the message box, and tapping a text box no longer
+  zooms an iPhone in. Copy, feedback and delete buttons show on touch screens, and tab rows scroll sideways.
+- **Readable work:** Board cards show the step a teammate is on ("Research the top 5", with the goal and step number)
+  instead of the instructions it was given. A review reads "Review: approved. ..." instead of "APPROVE". Chat steps
+  show plain tool names ("Send email", "Notion: search pages").
+
+### Fixed
+- Escape closes the top dialog when two are open; dialogs have a labelled close button.
+- "1 sources" now reads "1 source", and a blocked step reads "Blocked: searching the web".
+
 ## [0.4.3] - 2026-12-13
 
 The 0.4.2 downloads had the right code but still called themselves 0.4.1; 0.4.3 is the same features with the right
