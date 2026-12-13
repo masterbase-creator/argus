@@ -2,7 +2,7 @@
 /* Plain names and groups for every tool a teammate can have (the tool picker in Edit teammate / New teammate).
    [label, group, what it does]. Tools not listed fall back to their name, so new tools still show up. */
 const TOOL_GROUPS = ["Research", "Browser", "Your knowledge", "Documents", "Code", "Sales and CRM", "Email and calendar",
-  "Social", "Money", "Team and goals", "Desktop apps", "Other"];
+  "Social", "Money", "Team and goals", "Desktop apps", "Connected apps", "Other"];
 const TOOL_LABELS = {
   web_search: ["Web search", "Research", "Search the web"], deep_search: ["Deep research", "Research", "Many searches, read and summarised"],
   news_search: ["News search", "Research"], image_search: ["Image search", "Research"], fetch_url: ["Read a web page", "Research"],
@@ -45,8 +45,10 @@ const TOOL_LABELS = {
   desktop_click: ["Click in an app", "Desktop apps"], desktop_type: ["Type in an app", "Desktop apps"], desktop_key: ["Press keys in an app", "Desktop apps"],
   desktop_menu: ["Use an app's menu", "Desktop apps"], desktop_open: ["Open an app", "Desktop apps"],
 };
-function toolLabel(t) { return (TOOL_LABELS[t] || [t.replace(/_/g, " ")])[0]; }
-function toolGroup(t) { return (TOOL_LABELS[t] || [])[1] || "Other"; }
+/* Tools from connected apps (MCP servers) are named mcp__<app>__<tool>: show "app: tool". */
+const mcpParts = (t) => { const m = /^mcp__(.+?)__(.+)$/.exec(t); return m ? [m[1], m[2]] : null; };
+function toolLabel(t) { const m = mcpParts(t); if (m) return `${m[0]}: ${m[1].replace(/_/g, " ")}`; return (TOOL_LABELS[t] || [t.replace(/_/g, " ")])[0]; }
+function toolGroup(t) { if (mcpParts(t)) return "Connected apps"; return (TOOL_LABELS[t] || [])[1] || "Other"; }
 /* A grouped picker. Returns { el, selected: Set }. */
 function toolPicker(all, chosen) {
   const sel = new Set(chosen);

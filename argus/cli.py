@@ -525,7 +525,7 @@ def cmd_outbox(rest: list[str]) -> None:
         console.print("argus outbox approve <id>   ·   argus outbox reject <id> [feedback]")
 
 
-SUBCOMMANDS = {"bip", "browser", "skills", "team", "outbox", "leads", "sandbox", "learn", "unlearn", "notes", "profile", "memory", "forget", "brief", "doctor", "audit", "rotate-key", "wipe"}
+SUBCOMMANDS = {"bip", "browser", "skills", "mcp", "team", "outbox", "leads", "sandbox", "learn", "unlearn", "notes", "profile", "memory", "forget", "brief", "doctor", "audit", "rotate-key", "wipe"}
 
 
 def cmd_skills(rest: list[str]) -> None:
@@ -550,6 +550,61 @@ def cmd_skills(rest: list[str]) -> None:
             console.print(f"{'●' if x['enabled'] else '○'} {x['name']:<24} {x['source']:<9} {x['description'][:90]}")
 
 
+def cmd_mcp(rest: list[str]) -> None:
+    """argus mcp [list | add <name> -- <command> [args...] | add <name> <https-url> | import <file.json> |
+    check <name> | tools <name> | mode <name> ask|auto|read | on|off <name> | remove <name>]"""
+    from . import mcpclient
+
+    action = rest[0] if rest else "list"
+    arg = rest[1] if len(rest) > 1 else ""
+
+    def show(v):
+        state = f"error: {v['error']}" if v.get("error") else f"{sum(t['on'] for t in v['tools'])}/{len(v['tools'])} tools"
+        where = v.get("url") or " ".join([v.get("command", "")] + v.get("args", []))
+        console.print(f"{'●' if v['enabled'] else '○'} {v['name']:<16} {v['mode']:<5} {state:<14} {where[:70]}")
+
+    try:
+        if action == "add" and arg:
+            more = rest[2:]
+            if more and more[0] == "--":
+                more = more[1:]
+            if not more:
+                raise ValueError("Usage: argus mcp add <name> -- <command> [args...]   or   argus mcp add <name> <https-url>")
+            spec = {"name": arg, "url": more[0]} if re.match(r"^https?://", more[0]) else {"name": arg, "command": more[0], "args": more[1:]}
+            name = mcpclient.save_server(spec)["name"]
+            console.print(f"Added {name}; connecting…")
+            show(mcpclient.refresh(name))
+        elif action == "import" and arg:
+            for spec in mcpclient.parse_config(Path(arg).expanduser().read_text()):
+                show(mcpclient.refresh(mcpclient.save_server(spec)["name"]))
+        elif action in ("check", "refresh") and arg:
+            show(mcpclient.refresh(arg))
+        elif action == "tools" and arg:
+            v = mcpclient.public(mcpclient.get_server(arg) or {"name": arg})
+            for t in v["tools"]:
+                console.print(f"{'●' if t['on'] else '○'} {t['argus_name']:<44} {'reads' if t['read_only'] else 'asks '} {t['description'][:60]}")
+        elif action == "mode" and arg and len(rest) > 2:
+            if rest[2] not in mcpclient.MODES:
+                raise ValueError("mode is one of: ask, auto, read")
+            mcpclient.update_server(arg, mode=rest[2])
+            console.print(f"{arg}: {rest[2]}")
+        elif action in ("on", "off") and arg:
+            mcpclient.update_server(arg, enabled=action == "on")
+            console.print(f"{arg}: {action}")
+        elif action == "remove" and arg:
+            console.print(f"Removed {arg}" if mcpclient.remove_server(arg) else f"No server called {arg}")
+        else:
+            items = mcpclient.servers()
+            if not items:
+                console.print("No apps connected. Add one: argus mcp add notion -- npx -y @notionhq/notion-mcp-server")
+            for x in items:
+                show(mcpclient.public(x))
+    except (ValueError, OSError) as e:
+        console.print(f"[red]{e}[/red]")
+    finally:
+        mcpclient.close()
+
+
 def main(argv: list[str] | None = None) -> None:
     from . import runtime
 
@@ -562,6 +617,8 @@ def main(argv: list[str] | None = None) -> None:
             cmd_team(rest)
         elif cmd == "skills":
             cmd_skills(rest)
+        elif cmd == "mcp":
+            cmd_mcp(rest)
         elif cmd == "outbox":
             cmd_outbox(rest)
         elif cmd == "leads":

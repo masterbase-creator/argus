@@ -274,9 +274,12 @@ TOOL_RISK = {
 #           Docker it is treated as exec.
 DEFAULT_POLICY = {"read": "allow", "net": "allow", "exec": "ask", "persist": "allow", "egress": "allow",
                   "record": "allow", "queue": "allow", "workspace": "allow", "sandbox": "allow", "browse": "allow",
-                  "desktop": "ask"}
-TAINT_ESCALATE = {"exec", "persist", "egress"}  # these become "ask" once untrusted content is present
-UNTRUSTED_OUTPUT = {"net", "browse"}  # browser actions return the page they lead to
+                  "desktop": "ask", "mcp": "ask", "mcp_auto": "allow"}
+# mcp = a tool from an MCP server you connected that may change something (it isn't marked read-only): asks first.
+# mcp_auto = the same, from a server you set to "Run without asking": allowed, but asks again after untrusted content.
+# (Read-only MCP tools are "net".)
+TAINT_ESCALATE = {"exec", "persist", "egress", "mcp_auto"}  # these become "ask" once untrusted content is present
+UNTRUSTED_OUTPUT = {"net", "browse", "mcp", "mcp_auto"}  # browser actions return the page they lead to; apps return outside data
 
 
 def decide(tool: str, args_json: str, cfg: dict, tainted: bool) -> tuple[str, str]:
@@ -290,6 +293,12 @@ def decide(tool: str, args_json: str, cfg: dict, tainted: bool) -> tuple[str, st
     policy = {**DEFAULT_POLICY, **(cfg.get("policy") or {})}
     decision = (cfg.get("tool_policy") or {}).get(tool) or policy.get(risk, "ask")
     reason = f"{tool} is {'an' if risk[0] in 'aeiou' else 'a'} {risk} tool (policy: {decision})"
+    if risk in ("mcp", "mcp_auto"):
+        from . import mcpclient
+
+        where = mcpclient.describe(tool)
+        if where:
+            reason = f"Argus wants to use {where[1]} in {where[0]}, which may change something there"
     leak = find_secret(args_json)
     if leak:
         return "deny", f"blocked: arguments contain a secret ({leak})"

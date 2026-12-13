@@ -43,6 +43,12 @@ def configure(cfg: dict | None = None) -> dict:
     if _STORE is None or str(_STORE.data_dir) != str(Path(CONFIG["data_dir"])):
         _STORE = Store(CONFIG["data_dir"])
         _PERSONAL = Personal(_STORE)
+        from . import mcpclient
+
+        try:
+            mcpclient.register_all()  # tools of the MCP servers you connected (from the cache: nothing is started)
+        except Exception:  # noqa: BLE001 - a broken MCP setup must never stop Argus from starting
+            pass
     return CONFIG
 
 
@@ -569,6 +575,8 @@ def _parse_doc(fn) -> tuple[str, dict[str, str]]:
 
 
 def tool_schema(fn) -> dict:
+    if getattr(fn, "__argus_schema__", None):  # a tool from an MCP server: use the server's own JSON schema
+        return fn.__argus_schema__
     desc, pdocs = _parse_doc(fn)
     hints = typing.get_type_hints(fn)
     props, required = {}, []
@@ -586,6 +594,9 @@ def tool_schema(fn) -> dict:
 
 def enabled_skills(cfg: dict | None = None) -> dict[str, typing.Callable]:
     cfg = cfg or _cfg()
+    from . import mcpclient
+
+    mcpclient.sync()  # MCP servers added in another Argus process
     out = dict(SKILLS)
     if not cfg.get("allow_shell"):
         out.pop("run_shell", None)
@@ -614,8 +625,9 @@ def call_skill(name: str, args: dict | str | None) -> str:
             return f"Invalid JSON arguments for {name}."
     if not isinstance(args, dict):
         return f"Arguments for {name} must be an object."
-    sig = inspect.signature(fn)
-    args = {k: v for k, v in args.items() if k in sig.parameters}
+    if not getattr(fn, "__argus_mcp__", None):  # MCP tools take the server's own argument names
+        sig = inspect.signature(fn)
+        args = {k: v for k, v in args.items() if k in sig.parameters}
     try:
         result = str(fn(**args))
     except TypeError as e:

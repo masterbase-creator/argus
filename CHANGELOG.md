@@ -6,6 +6,17 @@ include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Connected apps (MCP):** connect Argus to any MCP server, so your assistant and teammates can use Notion, GitHub,
+  Stripe, Airtable, Linear, databases and thousands of other apps. Add one in **Settings > Connected apps** (pick a
+  popular app, fill in a form, or paste the `mcpServers` JSON from the server's instructions) or with `argus mcp add`.
+  Local servers (`npx`, `uvx`, any command) and remote ones (an https URL, with headers such as a bearer token) both
+  work. Each tool becomes `mcp__<app>__<tool>`; tools the server marks read-only run freely, anything else asks you
+  first unless you set the app to "Run without asking" (it still asks after untrusted content) or "Read only". Turn
+  single tools off, check the connection and read the server's log. Tokens are encrypted, scrubbed from tool output
+  and refused in tool arguments; tool output is fenced as untrusted; local servers can only be added from this
+  computer, and get a minimal environment, never Argus's own.
+
 ## [0.4.1] - 2026-12-12
 
 ### Fixed

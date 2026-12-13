@@ -903,3 +903,27 @@ button.agent-name { text-align: left; } button.agent-name:hover b { color: var(-
 .mates { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; }
 .mate-list { min-height: 0; }
 .conv-list { min-height: 0; }
+
+/* connected apps (MCP) */
+.mcp-list { display: grid; gap: 12px; margin: 6px 0 8px; }
+.mcp-card { border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; background: var(--panel); display: grid; gap: 6px; }
+.mcp-card.off { opacity: .6; }
+.mcp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.mcp-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.mcp-title b { font-size: 15px; }
+.pilltag:not(.allow):not(.deny):not(.ask) { background: var(--elev); color: var(--muted); }
+.mcp-where { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: block; }
+.mcp-err { color: var(--danger); }
+.mcp-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin-top: 4px; }
+.mcp-empty { border: 1px dashed var(--line); border-radius: 14px; padding: 22px; text-align: center; display: grid; gap: 4px; margin: 6px 0 8px; }
+.mcp-catalog { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.mcp-cat { text-align: left; border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; background: var(--panel); display: grid; gap: 4px; align-content: start; }
+.mcp-cat:hover { border-color: var(--accent); }
+.mcp-cat .pilltag { justify-self: start; margin-top: 4px; }
+.mcp-more { margin-top: 12px; }
+.mcp-more a { color: var(--accent); }
+.mcp-tools { display: grid; gap: 8px; max-height: 52vh; overflow: auto; margin: 8px 0; }
+.mcp-tool { display: flex; justify-content: space-between; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; }
+.mcp-tool > div { display: grid; gap: 2px; }
+.mcp-tool b { font-size: 13.5px; } .mcp-tool .pilltag { justify-self: start; }
+.mcp-log { max-height: 50vh; overflow: auto; font-size: 12px; background: var(--elev); border-radius: 10px; padding: 12px; white-space: pre-wrap; }

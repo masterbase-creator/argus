@@ -120,6 +120,7 @@ no telemetry and no outside server involved. Your data stays encrypted on your m
 | 📋 **Board** | A kanban view of every job: to do, working, needs you, done |
 | ✅ **Approvals** | Nothing goes out without you: emails, posts, PRs, invites, payment links |
 | 🛡️ **Locked down** | Sandboxed code, prompt-injection tracking, encrypted storage, tamper-evident audit log, 300+ tests |
+| 🔌 **Connected apps** | Any MCP server (Notion, GitHub, Stripe, Airtable, Linear, databases and thousands more) becomes tools your assistant and teammates can use, behind the same approvals |
 | 🧩 **Plugs in anywhere** | Web app, terminal, MCP tools in Claude Code, an OpenAI-compatible API, or a Python library |
 
 ---
@@ -489,6 +490,32 @@ encrypted, never shown again and never sent to a model: teammates get the tools,
 | **X** (your API keys; X's API is paid) | Mentions, DMs and search, if your plan includes them | Posts and replies; replies to strangers and cold DMs always wait |
 | **Facebook & Instagram** (Page or system-user token) | Page posts and stats, comments, Messenger, Instagram comments | Posts, replies and Messenger replies (only inside Meta's 24-hour window) |
 
+**Connected apps (MCP).** Thousands of apps publish an [MCP server](https://modelcontextprotocol.io): Notion, GitHub,
+Stripe, Airtable, Linear, Sentry, databases, design tools and more. Connect any of them in **Settings > Connected
+apps**: pick a popular app, fill in a form, or paste the `mcpServers` JSON snippet from the server's instructions (the
+same one you'd give Claude Desktop or Cursor). From the terminal:
+
+```bash
+argus mcp add notion -- npx -y @notionhq/notion-mcp-server   # a local server Argus starts for you
+argus mcp add context7 https://mcp.context7.com/mcp          # a remote server
+argus mcp import ~/Library/Application\ Support/Claude/claude_desktop_config.json
+```
+
+Every tool the server offers becomes an Argus tool (`mcp__notion__search`, for example) that your assistant and your
+teammates can use; give a teammate only the apps it needs in Edit teammate > Tools.
+
+| The app is set to | Tools marked read-only | Every other tool |
+|---|---|---|
+| **Ask before changes** (default) | Run | Ask you first |
+| **Run without asking** | Run | Run, but ask again once the task has read untrusted content |
+| **Read only** | Run | Not available |
+
+Their output is treated like a web page (untrusted: it can't give orders). Tokens and keys you give a server are
+encrypted, scrubbed from every tool output and refused in every tool argument. A local server is a program running as
+you, so only add ones you trust; they can only be added from this computer, never from a remote session, and get a
+minimal environment, not Argus's own keys. Remote servers that need a browser sign-in (OAuth) aren't supported yet:
+use one that takes a token in a header.
+
 ### 7. The coding teammate
 
 Give the Software Engineer a task ("Fix issue #42 in acme/shop"), or label issues `argus` and schedule it.
@@ -692,6 +719,10 @@ argus -t -f report.pdf "find the weak arguments in this"
 | `argus outbox`, `argus outbox approve <id>`, `argus outbox reject <id> "<why>"` | Approvals from the terminal |
 | `argus leads [words]` | Search the CRM |
 | `argus skills install` | Install or update agent skills |
+| `argus mcp [list]` | Connected apps (MCP servers) and their status |
+| `argus mcp add <name> -- <command> [args...]`, `argus mcp add <name> <https-url>` | Connect a local or remote MCP server |
+| `argus mcp import <file.json>` | Connect every server in an `mcpServers` JSON file (Claude Desktop, Cursor or VS Code format) |
+| `argus mcp check \| tools \| on \| off \| remove <name>`, `argus mcp mode <name> ask\|auto\|read` | Reconnect, list tools, switch on or off, remove, or choose what it may do without asking |
 | `argus sandbox start \| stop \| status` | Argus' own Docker VM (Colima) |
 | `argus doctor` | Security self-check |
 | `argus audit [--verify]` | Show the audit log, verify its hash chain |
@@ -997,6 +1028,7 @@ argus/
   drive.py          Drive: one index over reports, documents and attachments
   keyagent.py       shares the unlocked data key with Argus's own processes (one keychain prompt per launch)
   mcp_server.py     MCP server for Claude Code
+  mcpclient.py      Connected apps: Argus as an MCP client (local and remote servers, behind Argus's approvals)
   api.py            OpenAI-compatible API
   cli.py            the `argus` command
   webapp/           the web app (FastAPI backend, vendored front end)

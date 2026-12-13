@@ -10,7 +10,7 @@ const SET_SECTIONS = [
   ["Engine", [["briefing", "Daily briefing", "sun"], ["models", "Models", "cpu"], ["learning", "Learning", "brain"],
     ["memory", "Memory", "search"], ["knowledge", "Knowledge graph", "share"], ["evidence", "Evidence", "shield"],
     ["watches", "Watches", "radar"]]],
-  ["Abilities", [["skills", "Skills", "sparkles"], ["browser", "Browser", "globe"], ["apps", "Desktop apps", "monitor"]]],
+  ["Abilities", [["mcp", "Connected apps", "plug"], ["skills", "Skills", "sparkles"], ["browser", "Browser", "globe"], ["apps", "Desktop apps", "monitor"]]],
 ];
 
 function settingsOpen(sec) { SET.sec = sec; store.set("setSec", sec); if (T.view === "settings") renderSettings(); else showView("settings"); }
@@ -87,6 +87,7 @@ const SET_FN = {
   evidence: (soft) => apEvidence(soft),
   watches: (soft) => apWatches(soft),
   apps: (soft) => apApps(soft),
+  mcp: () => setMcp(),
   async knowledge() {
     const d = await api("/api/graph?limit=1");
     const s = d.stats || {};
@@ -175,5 +176,159 @@ function browserSignIn() {
       h("p", { class: "sub", text: "Argus opens the site in its browser and hands it to you. Sign in yourself (Argus never sees or types your password), then press \"Hand back\". The sign-in stays, encrypted, for every teammate." }),
       apField("Site", url), h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), go));
     url.focus();
+  });
+}
+
+// ---------------------------------------------------------------- connected apps (MCP servers)
+/* Popular servers, as starting points: picking one fills in the form; you can change anything before adding.
+   [id, name, what it does, spec, fields you must fill ([key, label, "env"|"header", prefix])] */
+const MCP_CATALOG = [
+  ["context7", "Context7", "Up-to-date docs and code examples for thousands of libraries.", { url: "https://mcp.context7.com/mcp" }, []],
+  ["github", "GitHub", "Repositories, issues, pull requests, Actions and code search.", { url: "https://api.githubcopilot.com/mcp/" },
+    [["Authorization", "GitHub personal access token", "header", "Bearer "]]],
+  ["notion", "Notion", "Search, read and edit your Notion pages and databases.", { command: "npx", args: ["-y", "@notionhq/notion-mcp-server"] },
+    [["NOTION_TOKEN", "Notion integration secret", "env", ""]]],
+  ["stripe", "Stripe", "Customers, payments, invoices, products and subscriptions.", { url: "https://mcp.stripe.com" },
+    [["Authorization", "Stripe secret or restricted key", "header", "Bearer "]]],
+  ["brave-search", "Brave Search", "Web, news and local search with Brave's index.", { command: "npx", args: ["-y", "@brave/brave-search-mcp-server"] },
+    [["BRAVE_API_KEY", "Brave Search API key", "env", ""]]],
+  ["airtable", "Airtable", "Read and write your Airtable bases and records.", { command: "npx", args: ["-y", "airtable-mcp-server"] },
+    [["AIRTABLE_API_KEY", "Airtable personal access token", "env", ""]]],
+  ["filesystem", "Files on this computer", "Read and write files in one folder you choose.", { command: "npx", args: ["-y", "@modelcontextprotocol/server-filesystem", "~/Documents"] }, []],
+  ["time", "Time zones", "Current time and conversions between time zones.", { command: "uvx", args: ["mcp-server-time"] }, []],
+];
+const MCP_MODES = [["ask", "Ask before changes"], ["auto", "Run without asking"], ["read", "Read only"]];
+
+async function setMcp() {
+  const d = await api("/api/mcp");
+  const list = d.servers || [];
+  const total = list.reduce((n, x) => n + (x.enabled ? x.tools.filter(t => t.on).length : 0), 0);
+  return h("div", {},
+    h("p", { class: "muted", text: "Connect Argus to other apps through MCP, the open standard thousands of apps support (Notion, GitHub, Stripe, Airtable, Linear, databases, design tools and more). Their tools become tools your assistant and teammates can use. Anything that may change something in an app asks you first, unless you say otherwise." }),
+    h("div", { class: "ap-bar" }, h("span", { class: "muted small", text: list.length ? `${list.length} app${list.length === 1 ? "" : "s"} · ${total} tools available` : "" }), h("span", { class: "spacer" }),
+      setBtn("Add an app", "plus", () => mcpAdd(), true), setBtn("Paste a config", "clipboard", () => mcpPaste())),
+    list.length ? h("div", { class: "mcp-list" }, ...list.map(mcpCard)) : h("div", { class: "mcp-empty" },
+      h("b", { text: "No apps connected yet" }), h("small", { class: "muted", text: "Pick a popular one below, or paste the JSON snippet from any MCP server's instructions." })),
+    h("div", { class: "section-title", text: "Popular apps" }),
+    h("div", { class: "mcp-catalog" }, ...MCP_CATALOG.map(([id, name, what, spec, need]) =>
+      h("button", { class: "mcp-cat", onclick: () => mcpAdd({ name: id, ...spec }, need, name) },
+        h("b", { text: name }), h("small", { class: "muted", text: what }),
+        h("span", { class: "pilltag", text: spec.url ? "Remote" : "Local" })))),
+    h("p", { class: "muted small mcp-more" }, "Thousands more: the ",
+      h("a", { href: "https://registry.modelcontextprotocol.io", target: "_blank", rel: "noopener", text: "MCP Registry" }), " and the ",
+      h("a", { href: "https://github.com/modelcontextprotocol/servers", target: "_blank", rel: "noopener", text: "MCP servers list" }),
+      ". Copy a server's JSON snippet and use Paste a config. Only add servers you trust: a local server is a program that runs on this computer."));
+}
+
+function mcpCard(x) {
+  const on = x.tools.filter(t => t.on).length;
+  const patch = async (body) => { const r = await api(`/api/mcp/${encodeURIComponent(x.name)}`, { method: "PATCH", body }); toast(r.error || "Saved", !!r.error); renderSettings(); };
+  const mode = h("select", { class: "input ap-time", onchange: (e) => patch({ mode: e.target.value }) }, ...MCP_MODES.map(([v, l]) => h("option", { value: v, text: l })));
+  mode.value = x.mode || "ask";
+  const status = x.error ? h("small", { class: "mcp-err", text: x.error })
+    : h("small", { class: "muted", text: `${on} of ${x.tools.length} tools on` + (x.server_info?.name ? ` · ${x.server_info.name} ${x.server_info.version || ""}` : "") + (x.checked ? ` · checked ${new Date(x.checked * 1000).toLocaleString()}` : "") });
+  const where = x.transport === "http" ? x.url : [x.command, ...(x.args || [])].join(" ");
+  return h("div", { class: "mcp-card" + (x.enabled ? "" : " off") },
+    h("div", { class: "mcp-head" },
+      h("div", { class: "mcp-title" }, h("b", { text: x.name }), h("span", { class: "pilltag", text: x.transport === "http" ? "Remote" : "Local" }),
+        x.error ? h("span", { class: "pilltag deny", text: "Not connected" }) : null),
+      switchEl(x.enabled, (v) => patch({ enabled: v }), "On or off")),
+    h("code", { class: "mcp-where", text: where }), status,
+    h("div", { class: "mcp-actions" }, mode,
+      setBtn("Tools", "sliders", () => mcpTools(x)), setBtn("Check again", "activity", async (e) => {
+        e.target.closest("button").disabled = true; const r = await api(`/api/mcp/${encodeURIComponent(x.name)}/refresh`, { method: "POST" });
+        const s = (r.servers || []).find(y => y.name === x.name); toast(r.error || (s?.error ? "Couldn't connect" : `Connected: ${s?.tools.length || 0} tools`), !!(r.error || s?.error)); renderSettings(); }),
+      setBtn("Log", "file", async () => { const r = await api(`/api/mcp/${encodeURIComponent(x.name)}/log`);
+        modal((box, close) => box.append(h("h2", { text: `${x.name}: log` }), h("pre", { class: "mcp-log", text: r.log || r.error || "" }),
+          h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Close")))); }),
+      setBtn("Remove", "trash", async () => { if (!confirm(`Disconnect ${x.name}? Its tools disappear from Argus and your teammates.`)) return;
+        const r = await api(`/api/mcp/${encodeURIComponent(x.name)}`, { method: "DELETE" }); toast(r.error || "Removed", !!r.error); renderSettings(); })));
+}
+
+function mcpTools(x) {
+  modal((box, close) => {
+    const off = new Set(x.tools.filter(t => !t.on).map(t => t.name));
+    const rows = x.tools.map(t => {
+      const sw = switchEl(t.on, (v) => { v ? off.delete(t.name) : off.add(t.name); });
+      return h("div", { class: "mcp-tool" }, h("div", {}, h("b", { text: t.title || t.name }),
+        h("span", { class: "pilltag" + (t.read_only ? " allow" : ""), text: t.read_only ? "reads" : (x.mode === "auto" ? "changes" : "asks you") }),
+        h("small", { class: "muted", text: t.description })), sw);
+    });
+    const save = h("button", { class: "btn primary", onclick: async () => {
+      const r = await api(`/api/mcp/${encodeURIComponent(x.name)}`, { method: "PATCH", body: { disabled_tools: [...off] } });
+      toast(r.error || "Saved", !!r.error); close(); renderSettings(); } }, "Save");
+    box.append(h("h2", { text: `${x.name}: tools` }),
+      h("p", { class: "sub", text: "Turn off tools you don't want Argus to use. Fewer tools also make answers faster and cheaper. \"Reads\" tools run without asking; the others ask you first (unless the app is set to run without asking)." }),
+      x.tools.length ? h("div", { class: "mcp-tools" }, ...rows) : h("p", { class: "muted", text: "No tools yet: press Check again." }),
+      h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), save));
+  });
+}
+
+function mcpAdd(pre = {}, need = [], label = "") {
+  modal((box, close) => {
+    let kind = pre.url ? "http" : "stdio";
+    const name = h("input", { class: "input", placeholder: "notion", value: pre.name || "" });
+    const command = h("input", { class: "input mono", placeholder: "npx", value: pre.command || "" });
+    const args = h("input", { class: "input mono", placeholder: "-y @notionhq/notion-mcp-server", value: (pre.args || []).map(a => /\s/.test(a) ? JSON.stringify(a) : a).join(" ") });
+    const url = h("input", { class: "input mono", placeholder: "https://example.com/mcp", value: pre.url || "" });
+    const kv = h("textarea", { class: "input mono", rows: 3, placeholder: "NAME=value, one per line" });
+    const needInputs = need.map(([key, lab, where, prefix]) => [key, where, prefix, h("input", { class: "input", type: "password", placeholder: lab, autocomplete: "off" })]);
+    const mode = h("select", { class: "input" }, ...MCP_MODES.map(([v, l]) => h("option", { value: v, text: l })));
+    const tabs = h("div", { class: "seg" }, ...[["stdio", "Local (a command)"], ["http", "Remote (a URL)"]].map(([k, l]) =>
+      h("button", { class: "seg-b" + (kind === k ? " on" : ""), onclick: (e) => { kind = k; tabs.querySelectorAll(".seg-b").forEach(b => b.classList.toggle("on", b === e.target)); sync(); } }, l)));
+    const localBox = h("div", {}, apField("Command", command, "Usually npx (needs Node.js) or uvx (needs uv)."), apField("Arguments", args));
+    const remoteBox = h("div", {}, apField("Server URL", url));
+    const kvField = apField("", kv);
+    const sync = () => { localBox.hidden = kind !== "stdio"; remoteBox.hidden = kind !== "http";
+      kvField.querySelector("label").textContent = kind === "stdio" ? "Environment variables (optional)" : "HTTP headers (optional)";
+      kv.placeholder = kind === "stdio" ? "NAME=value, one per line" : "Authorization: Bearer your-token"; };
+    const parseKv = () => Object.fromEntries(kv.value.split("\n").map(l => l.trim()).filter(Boolean).map(l => {
+      const i = kind === "stdio" ? l.indexOf("=") : l.indexOf(":"); return i < 0 ? [l, ""] : [l.slice(0, i).trim(), l.slice(i + 1).trim()]; }));
+    const splitArgs = (s) => (s.match(/"[^"]*"|\S+/g) || []).map(a => a.startsWith('"') ? a.slice(1, -1) : a);
+    const go = h("button", { class: "btn primary", onclick: async () => {
+      const extra = parseKv();
+      for (const [key, where, prefix, inp] of needInputs) {
+        if (!inp.value.trim()) return toast(`${inp.placeholder} is needed`, true);
+        if ((where === "env") === (kind === "stdio")) extra[key] = prefix + inp.value.trim();
+      }
+      const body = kind === "stdio" ? { name: name.value, command: command.value, args: splitArgs(args.value), env: extra, mode: mode.value }
+        : { name: name.value, url: url.value, headers: extra, mode: mode.value };
+      go.disabled = true; go.textContent = "Connecting…";
+      const r = await api("/api/mcp", { method: "POST", body });
+      go.disabled = false; go.textContent = "Add and connect";
+      if (r.error) return toast(r.error, true);
+      const s = (r.servers || []).find(y => r.added?.includes(y.name));
+      toast(s?.error ? `Added, but it couldn't connect yet: ${s.error}` : `Connected: ${s?.tools.length || 0} tools ready`, !!s?.error);
+      close(); renderSettings();
+    } }, "Add and connect");
+    box.append(h("h2", { text: label ? `Connect ${label}` : "Add an app" }),
+      h("p", { class: "sub", text: "Argus starts a local server for you, or connects to a remote one, and reads which tools it offers. Secrets are encrypted and never shown to a model." }),
+      ...(label ? [] : [tabs]), apField("Name", name),
+      ...needInputs.map(([, , , inp]) => apField(inp.placeholder, inp, "Kept encrypted on this computer.")),
+      localBox, remoteBox, kvField, apField("When a tool may change something", mode, "Tools that only read always run. Ask before changes is safest."),
+      h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), go));
+    sync(); (label && need.length ? needInputs[0][3] : name).focus();
+  });
+}
+
+function mcpPaste() {
+  modal((box, close) => {
+    const ta = h("textarea", { class: "input mono", rows: 12, placeholder: '{\n  "mcpServers": {\n    "notion": {\n      "command": "npx",\n      "args": ["-y", "@notionhq/notion-mcp-server"],\n      "env": { "NOTION_TOKEN": "ntn_..." }\n    }\n  }\n}' });
+    const mode = h("select", { class: "input" }, ...MCP_MODES.map(([v, l]) => h("option", { value: v, text: l })));
+    const go = h("button", { class: "btn primary", onclick: async () => {
+      go.disabled = true; go.textContent = "Connecting…";
+      const r = await api("/api/mcp", { method: "POST", body: { config: ta.value, mode: mode.value } });
+      go.disabled = false; go.textContent = "Add and connect";
+      if (r.error) return toast(r.error, true);
+      const added = (r.servers || []).filter(y => r.added?.includes(y.name));
+      const bad = added.filter(y => y.error);
+      toast(bad.length ? `Added ${added.length}; ${bad.map(y => y.name).join(", ")} couldn't connect yet` : `Connected ${added.length} app${added.length === 1 ? "" : "s"}`, !!bad.length);
+      close(); renderSettings();
+    } }, "Add and connect");
+    box.append(h("h2", { text: "Paste a config" }),
+      h("p", { class: "sub", text: "Paste the JSON from a server's instructions: the mcpServers block for Claude Desktop or Cursor, or the servers block for VS Code. Several servers at once is fine." }),
+      ta, apField("When a tool may change something", mode),
+      h("div", { class: "modal-actions" }, h("button", { class: "btn ghost", onclick: close }, "Cancel"), go));
+    ta.focus();
   });
 }

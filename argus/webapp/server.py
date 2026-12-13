@@ -1900,6 +1900,95 @@ async def browser_settings_set(request: Request):
     return browser_settings()
 
 
+# --------------------------------------------------------------------------- connected apps (MCP servers)
+
+def _mcp_list():
+    from argus import mcpclient
+
+    return {"servers": [mcpclient.public(x) for x in mcpclient.servers()]}
+
+
+def _mcp_guard_local(request: Request, specs: list[dict]):
+    """A local MCP server is a program Argus starts on this computer: only set one up from this computer, never
+    from a remote session (a stolen sign-in must not be able to run programs)."""
+    if any(x.get("command") for x in specs) and not _local_request(request):
+        return _err(ValueError("Local servers run a program on this computer, so add or change them in Argus on this "
+                               "computer. Remote servers (an https URL) can be added from anywhere."), 403)
+    return None
+
+
+@app.get("/api/mcp")
+def mcp_list():
+    return _mcp_list()
+
+
+@app.post("/api/mcp")
+async def mcp_add(request: Request):
+    """Add servers from a form ({name, command, args, env} or {name, url, headers}) or a pasted JSON snippet
+    ({"config": "{\"mcpServers\": ...}"}). Each new server is connected once to read its tools."""
+    from argus import mcpclient
+
+    body = await request.json()
+    try:
+        specs = mcpclient.parse_config(body["config"]) if body.get("config") else [body]
+        for x in specs:
+            x.setdefault("mode", body.get("mode") or "ask")
+        bad = _mcp_guard_local(request, specs)
+        if bad:
+            return bad
+        saved = [mcpclient.save_server(x, replace=body.get("replace")) for x in specs]
+    except (KeyError, TypeError, ValueError) as e:
+        return _err(e)
+    for x in saved:
+        await asyncio.to_thread(mcpclient.refresh, x["name"])
+    out = _mcp_list()
+    out["added"] = [x["name"] for x in saved]
+    return out
+
+
+@app.patch("/api/mcp/{name}")
+async def mcp_update(name: str, request: Request):
+    from argus import mcpclient
+
+    body = await request.json()
+    try:
+        mcpclient.update_server(name, **{k: body[k] for k in ("enabled", "mode", "disabled_tools") if k in body})
+    except (TypeError, ValueError) as e:
+        return _err(e)
+    return _mcp_list()
+
+
+@app.post("/api/mcp/{name}/refresh")
+async def mcp_refresh(name: str):
+    from argus import mcpclient
+
+    try:
+        await asyncio.to_thread(mcpclient.close, name)
+        await asyncio.to_thread(mcpclient.refresh, name)
+    except ValueError as e:
+        return _err(e, 404)
+    return _mcp_list()
+
+
+@app.delete("/api/mcp/{name}")
+async def mcp_remove(name: str):
+    from argus import mcpclient
+
+    ok = await asyncio.to_thread(mcpclient.remove_server, name)
+    return _mcp_list() if ok else _err(ValueError(f"No server called {name}"), 404)
+
+
+@app.get("/api/mcp/{name}/log")
+def mcp_log(name: str):
+    from argus import mcpclient
+
+    if not mcpclient.get_server(name):
+        return _err(ValueError(f"No server called {name}"), 404)
+    p = mcpclient._log_path(name)
+    text = p.read_text(errors="replace")[-8000:] if p.exists() else ""
+    return {"log": security.redact(text) or "(nothing logged yet)"}
+
+
 # --------------------------------------------------------------------------- drive
 
 @app.get("/api/drive")
