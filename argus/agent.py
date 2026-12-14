@@ -50,6 +50,7 @@ class Agent:
         self.claude_session: str | None = None
         self.tainted = False
         self._tools_supported = True
+        self.pending = None  # an understood request still waiting for one of its arguments (argus.understand)
         self.audit = security.AuditLog(skills.store())
 
     # ------------------------------------------------------------------ settings
@@ -72,6 +73,7 @@ class Agent:
         self.messages.clear()
         self.claude_session = None
         self.tainted = False
+        self.pending = None
 
     def system(self) -> str:
         from .agentskills import prompt_block
@@ -104,6 +106,14 @@ class Agent:
     # ------------------------------------------------------------------ public
     def chat(self, text: str, attachments: list[str] | None = None) -> Iterator[dict]:
         attachments = attachments or []
+        mode = self.understand_mode()
+        if not attachments and mode != "off":
+            handled = yield from self._understood_turn(text, only=mode == "only")
+            if handled:
+                return
+            if mode == "only":
+                yield from self._offline_suggestions(text)
+                return
         if self.is_claude_code:
             yield from self._chat_claude_code(text, attachments)
         else:
@@ -113,9 +123,97 @@ class Agent:
                 yield {"type": "error", "text": f"Attachment refused: {e}"}
                 return
             self.messages.append({"role": "user", "content": content})
-            yield from self._chat_litellm()
+            start = len(self.messages)
+            answered = False
+            for ev in self._chat_litellm():
+                if ev["type"] == "error" and not answered and not attachments and mode != "off" and _looks_unreachable(ev["text"]):
+                    # No AI reachable (offline, no key, provider down): the command engine answers instead.
+                    del self.messages[start - 1:]
+                    handled = yield from self._understood_turn(text, only=True)
+                    if not handled:
+                        yield ev
+                        yield from self._offline_suggestions(text)
+                    return
+                answered = answered or ev["type"] in ("text", "tool_call")
+                yield ev
+            self._learn_from_turn(text, start)
         if self.cfg.get("auto_memory"):
             self._auto_memory(text)
+
+    # ------------------------------------------------------------------ understanding without a model
+    def understand_mode(self) -> str:
+        """"auto": run what the command engine is sure of, ask the AI the rest. "only": never call an AI (offline).
+        "off": always the AI. With no model chosen, "only"."""
+        mode = str(self.cfg.get("understand", "auto")).lower()
+        if mode not in ("auto", "only", "off"):
+            mode = "auto"
+        return "only" if mode == "auto" and not self.model else mode
+
+    def _understood_turn(self, text: str, only: bool = False) -> Iterator[dict]:
+        from . import understand
+
+        eng = understand.engine_for(self.cfg)
+        today = datetime.now().date().isoformat()
+        day_first = str(self.cfg.get("date_order", "dmy")).lower() != "mdy"
+        u = None
+        if self.pending is not None:
+            fresh = eng.understand(text, today, day_first)
+            u = fresh if fresh and fresh.tool != self.pending.tool else eng.fill_missing(self.pending, text, today, day_first)
+            self.pending = None
+        else:
+            u = eng.understand(text, today, day_first, understand.POSSIBLE if only else understand.CONFIDENT)
+        if u is None:
+            return False
+        self.messages.append({"role": "user", "content": text})
+        if u.missing:
+            self.pending = u
+            answer = _question_for(u)
+            yield {"type": "text", "text": answer}
+            self.messages.append({"role": "assistant", "content": answer})
+            return True
+        args = json.dumps(u.args, ensure_ascii=False)
+        yield {"type": "tool_call", "name": u.tool, "args": args, "understood": understand.describe(u)}
+        ok, reason = self.authorize(u.tool, args)
+        if ok:
+            self._skill_context()
+            result = skills.call_skill(u.tool, args)
+            if security.TOOL_RISK.get(u.tool) in security.UNTRUSTED_OUTPUT:
+                self.tainted = True
+            yield {"type": "tool_result", "name": u.tool, "result": result}
+            answer = _plain_result(result)
+        else:
+            yield {"type": "blocked", "name": u.tool, "reason": reason}
+            answer = f"Not done: {reason}."
+        yield {"type": "text", "text": answer}
+        self.messages.append({"role": "assistant", "content": answer})
+        return True
+
+    def _offline_suggestions(self, text: str) -> Iterator[dict]:
+        from . import understand
+
+        ranked = understand.engine_for(self.cfg).rank(text)[:3]
+        if ranked:
+            tips = "\n".join(f"- {understand.describe(u)}" for u in ranked)
+            answer = f"No AI is connected, so I can only run commands. Did you mean one of these?\n{tips}"
+        else:
+            answer = ("No AI is connected, so I can only run commands, and I didn't recognise this one. Try something like "
+                      "\"income summary last month\" or \"remember that the office opens at 9\".")
+        yield {"type": "text", "text": answer}
+
+    def _learn_from_turn(self, text: str, start: int) -> None:
+        """A request the AI answered with exactly one tool, which ran, is kept so it's understood offline next time."""
+        if self.cfg.get("team_agent") or not self.cfg.get("understand_learn", True):
+            return
+        calls = [c["function"]["name"] for m in self.messages[start:] for c in (m.get("tool_calls") or [])]
+        results = [m for m in self.messages[start:] if m.get("role") == "tool"]
+        if len(calls) != 1 or len(results) != 1 or str(results[0].get("content", "")).startswith("Not run"):
+            return
+        try:
+            from . import understand
+
+            understand.learn(text, calls[0])
+        except Exception:  # noqa: BLE001 - learning is a bonus, never a failure
+            pass
 
     def ask(self, text: str, attachments: list[str] | None = None) -> str:
         """Non-streaming convenience: returns the final answer text."""
@@ -437,3 +535,40 @@ class Agent:
             if bridge:
                 bridge.close()
         self.messages.append({"role": "assistant", "content": "".join(answer).strip()})
+
+
+# ---------------------------------------------------------------------------------------------- helpers
+_UNREACHABLE = re.compile(r"connect|network|timed? ?out|resolve|unreachable|offline|api[ _-]?key|authenticat|unauthori[sz]ed"
+                          r"|no such host|name or service|getaddrinfo|ollama.*(not running|refused)|refused", re.I)
+
+
+def _looks_unreachable(error: str) -> bool:
+    """A model error that means "no AI to ask right now", as opposed to a bad request."""
+    return bool(_UNREACHABLE.search(error or ""))
+
+
+_ASK = {"date": "Which date?", "from": "From which date?", "to": "Until which date?", "period": "For which period? (e.g. last month)",
+        "money": "How much?", "amount": "How much?", "name": "Who is it for?", "email": "Which email address?",
+        "items": "What should the lines be? (e.g. 10 hours design at 50)", "number": "How many?"}
+
+
+def _question_for(u) -> str:
+    arg = u.missing[0]
+    typ = u.intent.slots.get(arg, "text")
+    q = _ASK.get(typ) or f"What should {arg.replace('_', ' ')} be?"
+    if typ == "name" and arg not in ("name", "who"):
+        q = f"Which {arg.replace('_', ' ')}?"
+    return q
+
+
+def _plain_result(result: str) -> str:
+    """A tool's answer as chat text: untrusted fences dropped (the result is shown, not obeyed), long output cut."""
+    text = re.sub(r"^<untrusted_content[^>]*>\n?", "", (result or "").strip())
+    text = re.sub(r"\n?</untrusted_content>.*$", "", text, flags=re.S)
+    try:
+        data = json.loads(text)
+        if isinstance(data, dict) and isinstance(data.get("message"), str):
+            text = data["message"] + (f"\n{data['link']}" if isinstance(data.get("link"), str) else "")
+    except (ValueError, TypeError):
+        pass
+    return text if len(text) <= 4000 else text[:4000] + "…"

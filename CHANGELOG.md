@@ -6,6 +6,15 @@ include breaking changes.
 
 ## [Unreleased]
 
+### Added
+- **Commands without an AI:** Argus understands everyday requests in English, Bangla and Banglish with no model
+  (dates, periods, amounts, invoice lines, names), runs what it is sure of through the usual approvals, answers
+  offline when no AI can be reached, asks for anything missing, and learns phrasings the AI handled. Settings
+  `understand`, `understand_learn`, `date_order`.
+- **Add Argus to your product** ([docs/EMBEDDING.md](docs/EMBEDDING.md)): apps can describe their MCP tools for the
+  offline engine with `_meta["argus/intent"]`, and subscribed repositories get an `argus-updated` event when `main`
+  passes its tests (`ARGUS_DOWNSTREAM_REPOS`, `ARGUS_DOWNSTREAM_TOKEN`).
+
 ## [0.5.0] - 2026-12-13
 
 ### Added

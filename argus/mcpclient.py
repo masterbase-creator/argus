@@ -695,7 +695,23 @@ def _tool_entry(t) -> dict:
     return {"name": t.name, "title": getattr(t, "title", None) or (getattr(ann, "title", None) if ann else None) or "",
             "description": (t.description or "")[:2000], "input_schema": schema or {"type": "object", "properties": {}},
             "read_only": bool(ann and getattr(ann, "read_only_hint", False)),
-            "destructive": bool(ann and getattr(ann, "destructive_hint", False))}
+            "destructive": bool(ann and getattr(ann, "destructive_hint", False)),
+            **({"intent": intent} if (intent := _intent_meta(t)) else {})}
+
+
+def _intent_meta(t) -> dict | None:
+    """How a tool asks to be understood without a model: `_meta["argus/intent"]` (examples and argument types).
+    Only used for matching requests to tools (argus/understand), never shown to a model, and size-capped."""
+    meta = getattr(t, "meta", None) or getattr(t, "_meta", None)
+    if hasattr(meta, "model_dump"):
+        meta = meta.model_dump()
+    spec = meta.get("argus/intent") if isinstance(meta, dict) else None
+    if not isinstance(spec, dict):
+        return None
+    examples = [str(e)[:200] for e in (spec.get("examples") or []) if isinstance(e, str)][:24]
+    slots = {str(k)[:64]: str(v)[:16] for k, v in list((spec.get("slots") or {}).items())[:30] if isinstance(v, str)}
+    defaults = {str(k)[:64]: v for k, v in list((spec.get("defaults") or {}).items())[:10] if isinstance(v, (str, int, float, bool))}
+    return {"examples": examples, "slots": slots, "defaults": defaults} if examples or slots else None
 
 
 def _explain(e: BaseException, name: str | None = None) -> str:

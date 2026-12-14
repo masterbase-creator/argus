@@ -32,3 +32,32 @@ jobs:
         run: |
           set -o pipefail
           python -m pytest -q -rfE tests 2>&1 | tee pytest.log || { grep -E "^(FAILED|ERROR) |Error|error" pytest.log | tail -n 60 | python packaging/ci_annotate.py "Tests failed"; exit 1; }
+
+  # Products that embed Argus can follow it automatically (docs/EMBEDDING.md, "Update events"): when main passes on
+  # every platform, send them `argus-updated` with the commit. Repositories come from the ARGUS_DOWNSTREAM_REPOS
+  # variable (comma-separated owner/name); the ARGUS_DOWNSTREAM_TOKEN secret must be allowed to dispatch to them.
+  # With neither set, this does nothing.
+  notify-downstream:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ARGUS_DOWNSTREAM_REPOS != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send argus-updated
+        env:
+          TOKEN: ${{ secrets.ARGUS_DOWNSTREAM_TOKEN }}
+          REPOS: ${{ vars.ARGUS_DOWNSTREAM_REPOS }}
+        run: |
+          if [ -z "$TOKEN" ]; then echo "::warning::ARGUS_DOWNSTREAM_TOKEN is not set: no events sent"; exit 0; fi
+          version=$(python3 -c "import re;print(re.search(r'__version__ = \"(.+?)\"', open('argus/__init__.py').read()).group(1))")
+          status=0
+          for repo in $(echo "$REPOS" | tr ',' ' '); do
+            if curl -fsS -o /dev/null -X POST -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.github+json" \
+                 "https://api.github.com/repos/$repo/dispatches" \
+                 -d "{\"event_type\":\"argus-updated\",\"client_payload\":{\"sha\":\"$GITHUB_SHA\",\"version\":\"$version\"}}"; then
+              echo "sent to $repo"
+            else
+              echo "::warning::couldn't send to $repo"; status=1
+            fi
+          done
+          exit $status

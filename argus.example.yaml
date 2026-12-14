@@ -80,6 +80,9 @@ desktop_apps:            # Argus operating native apps (also Autopilot -> Apps).
 auto_memory: false       # learn facts from YOUR messages automatically (uses helper_model)
 save_sessions: true      # encrypted transcripts
 cli_history: false       # plaintext arrow-up history file (off = more private)
+understand: auto         # commands without an AI: auto (sure -> run, else AI), only (never an AI), off
+understand_learn: true   # remember requests the AI answered with one tool, so they work offline next time
+date_order: dmy          # how 01/03 reads: dmy (1 March) or mdy (January 3)
 
 personas:
   bangla: "You are argus. Always reply in Bangla, warm and witty, with English technical terms where clearer."
